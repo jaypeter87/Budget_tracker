@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Custos por evento</title>
+<meta name="description" content="Gestão de custos por evento com orçamento opcional, fornecedores, tipos de custo e pagamentos.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A6B68'/%3E%3Cpath d='M9 22v-8m7 8V9m7 13v-5' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: barra lateral de módulos + área principal; em ecrãs estreitos a navegação passa para uma faixa horizontal. */
+:root{
+  --bg:#F2F6F5; --surface:#FFFFFF; --sunk:#E8EFEE; --fg:#0F1F1E; --muted:#58706E; --line:#D3DEDC;
+  --accent:#0A6B68; --accent-fg:#FFFFFF; --accent-soft:#D6ECEA;
+  --good:#1B7A4B; --good-soft:#DDF1E6; --warn:#9A5B00; --warn-soft:#FBEBCF; --bad:#B3261E; --bad-soft:#FADDDA;
+  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B1413; --surface:#111D1C; --sunk:#182827; --fg:#E4EEED; --muted:#8FA6A3; --line:#263F3D;
+    --accent:#46BDB6; --accent-fg:#04201E; --accent-soft:#12403E;
+    --good:#52C58A; --good-soft:#12362A; --warn:#E5A24B; --warn-soft:#3B2C10; --bad:#F2877F; --bad-soft:#40201D;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B1413; --surface:#111D1C; --sunk:#182827; --fg:#E4EEED; --muted:#8FA6A3; --line:#263F3D;
+  --accent:#46BDB6; --accent-fg:#04201E; --accent-soft:#12403E;
+  --good:#52C58A; --good-soft:#12362A; --warn:#E5A24B; --warn-soft:#3B2C10; --bad:#F2877F; --bad-soft:#40201D;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+img{max-width:100%}
+h1,h2,h3,p{margin:0}
+h1{font-size:1.65rem;line-height:1.2;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:1.05rem;font-weight:600;text-wrap:balance}
+h3{font-size:.95rem;font-weight:600}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}
+.sub{color:var(--muted);font-size:.82rem}
+
+.shell{max-width:1260px;margin:0 auto;display:grid;grid-template-columns:208px minmax(0,1fr);gap:32px;
+  padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{min-width:0;display:flex;flex-direction:column;gap:20px}
+.side{display:flex;flex-direction:column;gap:20px;position:sticky;top:24px;align-self:start}
+.brand{font-weight:600;font-size:1.02rem;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.brand i{width:26px;height:26px;border-radius:6px;background:var(--accent);display:grid;place-items:center;flex:none}
+.brand i svg{display:block}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-label{font-size:.7rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);padding:10px 10px 4px}
+.nav-item{display:block;padding:8px 10px;border-radius:var(--r);color:var(--fg);text-decoration:none;font-weight:500;white-space:nowrap}
+.nav-item:hover{background:var(--sunk)}
+.nav-item[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.syncline{font-size:.78rem;color:var(--muted);padding:0 10px}
+@media (max-width:820px){
+  .shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-block:16px 48px}
+  .side{position:static;gap:10px}
+  .nav{flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:2px}
+  .nav-label{display:none}
+  .syncline{padding:0}
+}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 14px;border-radius:var(--r);
+  border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:500;text-decoration:none;color:var(--fg);white-space:nowrap}
+.btn:hover{background:var(--sunk)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+.btn.danger.solid{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.sm{min-height:30px;padding:3px 10px;font-size:.85rem}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--sunk)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 20px;flex-wrap:wrap}
+.head .actions{display:flex;gap:8px;flex-wrap:wrap}
+.crumb{font-size:.85rem;margin-bottom:6px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.card-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px}
+@media (max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.kpi .l{font-size:.75rem;color:var(--muted);letter-spacing:.02em}
+.kpi .v{font-family:var(--mono);font-weight:500;font-size:1.15rem;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .n{font-size:.78rem;color:var(--muted);margin-top:2px}
+.kpi.bad .v{color:var(--bad)} .kpi.good .v{color:var(--good)}
+
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:.76rem;font-weight:500;white-space:nowrap;background:var(--sunk);color:var(--muted)}
+.pill.accent{background:var(--accent-soft);color:var(--accent)}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+
+.tscroll{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:500;text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl .num{text-align:right;font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl tfoot td{border-top:2px solid var(--line);border-bottom:0;font-weight:600}
+.tbl .acts{text-align:right;white-space:nowrap}
+.tbl th button{all:unset;cursor:pointer;display:inline-flex;gap:4px;align-items:center;text-transform:inherit;letter-spacing:inherit}
+.tbl th button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rowlink{font-weight:500;color:var(--fg);text-decoration:none}
+.rowlink:hover{color:var(--accent);text-decoration:underline}
+.neg{color:var(--bad)} .pos{color:var(--good)}
+
+.gauge{display:flex;align-items:center;gap:10px;min-width:150px}
+.gauge .track{flex:1;height:8px;border-radius:99px;background:var(--sunk);overflow:hidden;min-width:70px}
+.gauge .fill{height:100%;border-radius:99px;background:var(--accent)}
+.gauge .fill.warn{background:var(--warn)} .gauge .fill.bad{background:var(--bad)}
+.gauge .gv{font-family:var(--mono);font-size:.82rem;font-weight:500;min-width:3.6em;text-align:right}
+.gauge.big .track{height:14px}
+
+.payw{position:relative;padding-top:6px}
+.paybar{display:flex;height:14px;border-radius:99px;background:var(--sunk);overflow:hidden}
+.paybar .pd{flex:none;background:var(--accent)}
+.paybar .pu{flex:none;background:repeating-linear-gradient(45deg,var(--warn) 0 3px,var(--warn-soft) 3px 7px)}
+.payw .pm{position:absolute;top:0;height:26px;width:2px;margin-left:-1px;background:var(--fg);border-radius:1px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:.85rem}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px}
+.legend .sw.pd{background:var(--accent)}
+.legend .sw.pu{background:repeating-linear-gradient(45deg,var(--warn) 0 3px,var(--warn-soft) 3px 7px)}
+.legend .sw.pm{width:2px;height:14px;border-radius:1px;background:var(--fg)}
+
+.brows{display:flex;flex-direction:column;gap:14px}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px}
+.brow .lb{font-weight:500;overflow-wrap:anywhere}
+.brow .vl{font-family:var(--mono);font-weight:500;text-align:right;white-space:nowrap}
+.brow .bt{grid-column:1/-1;height:10px;border-radius:99px;background:var(--sunk);overflow:hidden}
+.brow .bt i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.brow .mt{grid-column:1/-1;font-size:.8rem;color:var(--muted)}
+
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;padding:6px 14px;cursor:pointer;font-weight:500;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.toolbar .grow{flex:1 1 220px;min-width:0}
+.field,.toolbar input,.toolbar select{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:7px 10px;min-height:36px;min-width:0;width:100%}
+.toolbar .fx{width:auto}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.filters label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--muted);min-width:0}
+.filters select,.filters input{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:7px 10px;min-height:36px;width:100%;min-width:0;color:var(--fg)}
+
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:10px 14px;cursor:pointer;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button[aria-current="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.tabs button:hover{color:var(--fg)}
+
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.strip>div{padding:12px 14px;background:var(--surface);min-width:0}
+.strip .l{font-size:.75rem;color:var(--muted)}
+.strip .v{font-family:var(--mono);font-weight:500;font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+.empty{border:1px dashed var(--line);border-radius:10px;padding:28px 20px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:10px;align-items:center}
+.empty strong{color:var(--fg)}
+.notice{border-radius:var(--r);padding:10px 14px;background:var(--warn-soft);color:var(--warn);font-size:.9rem}
+.notice.info{background:var(--accent-soft);color:var(--accent)}
+.notice .btn{margin-left:8px}
+.onboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:700px){.onboard{grid-template-columns:minmax(0,1fr)}}
+.onboard .opt{border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:var(--surface)}
+
+.overlay{position:fixed;inset:0;background:rgba(5,15,14,.55);display:flex;align-items:center;justify-content:center;z-index:50;
+  padding:16px max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.dialog{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;width:min(560px,100%);max-height:100%;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+.dialog.wide{width:min(760px,100%)}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form .f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.form .f.full{grid-column:1/-1}
+.form .f[hidden]{display:none}
+.form label{font-size:.82rem;font-weight:500}
+.form .req{color:var(--bad)}
+.form input,.form select,.form textarea{border:1px solid var(--line);background:var(--bg);border-radius:var(--r);padding:8px 10px;min-height:38px;width:100%;min-width:0;color:var(--fg)}
+.form .hint{font-size:.78rem;color:var(--muted)}
+.form-err{grid-column:1/-1;color:var(--bad);background:var(--bad-soft);padding:8px 12px;border-radius:var(--r)}
+.dfoot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;grid-column:1/-1;margin-top:4px}
+@media (max-width:560px){.form{grid-template-columns:minmax(0,1fr)}}
+
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:99px;
+  font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:calc(100vw - 32px);text-align:center}
+#toast.show{opacity:1}
+#toast.bad{background:var(--bad);color:#fff}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+
+.loginw{min-height:100vh;display:grid;place-items:center;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.loginw .card{width:min(420px,100%);display:flex;flex-direction:column;gap:18px;padding:24px}
+.form.single{grid-template-columns:minmax(0,1fr)}
+.syncline .btn{padding-left:0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="supabase.js"></script>
+<script>
+(()=>{
+'use strict';
+
+/* ---------- utilidades ---------- */
+const $=(s,el=document)=>el.querySelector(s);
+function h(tag,props,...kids){
+  const el=document.createElement(tag);
+  if(props) for(const k of Object.keys(props)){
+    const v=props[k];
+    if(v==null||v===false) continue;
+    if(k==='class') el.className=v;
+    else if(k==='text') el.textContent=v;
+    else if(k==='style') el.style.cssText=v;
+    else if(k.slice(0,2)==='on') el.addEventListener(k.slice(2),v);
+    else if(k==='value'||k==='checked'||k==='disabled'||k==='selected') el[k]=v;
+    else el.setAttribute(k,v===true?'':String(v));
+  }
+  const add=x=>{ if(x==null||x===false) return; if(Array.isArray(x)) x.forEach(add); else el.append(x.nodeType?x:document.createTextNode(String(x))); };
+  kids.forEach(add);
+  return el;
+}
+const EUR=new Intl.NumberFormat('pt-PT',{style:'currency',currency:'EUR'});
+const PCT=new Intl.NumberFormat('pt-PT',{style:'percent',minimumFractionDigits:0,maximumFractionDigits:1});
+const money=c=>EUR.format(c/100);
+const pct=x=>PCT.format(x);
+const coll=new Intl.Collator('pt',{sensitivity:'base'});
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const fdate=s=>{ if(!s) return '—'; const p=s.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; };
+const uid=()=>{ try{ if(window.crypto&&crypto.randomUUID) return crypto.randomUUID(); }catch(e){} return 'id-'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6); };
+const sum=l=>l.reduce((a,c)=>a+c.valorCent,0);
+const paidOf=c=>c.pagamento==='pago'?c.valorCent:(c.pagamento==='parcial'?Math.min(c.valorPagoCent||0,c.valorCent):0);
+const sumPaid=l=>l.reduce((a,c)=>a+paidOf(c),0);
+const payRank=c=>c.pagamento==='pago'?2:(c.pagamento==='parcial'?1:0);
+function parseMoney(s){
+  let t=String(s).replace(/[€\s]/g,'');
+  if(!t) return null;
+  if(t.indexOf(',')>=0) t=t.replace(/\./g,'').replace(',','.');
+  if(!/^\d+(\.\d{1,2})?$/.test(t)) return NaN;
+  return Math.round(parseFloat(t)*100);
+}
+const toInput=c=>(c/100).toFixed(2).replace('.',',');
+function nifDigit(b8){ let s=0; for(let i=0;i<8;i++) s+=Number(b8[i])*(9-i); const c=11-(s%11); return c>=10?0:c; }
+function nifValid(n){ return /^\d{9}$/.test(n) && nifDigit(n.slice(0,8))===Number(n[8]); }
+const withCheck=b8=>b8+nifDigit(b8);
+
+/* ---------- ligação ao Supabase ---------- */
+// O endereço e a chave "publishable" são públicos por desenho. A proteção dos
+// dados vem do login e das regras (Row Level Security) criadas no SQL.
+const SUPABASE_URL='https://kgpooruxgncxfmmsqpkp.supabase.co';
+const SUPABASE_KEY='sb_publishable_ZD0_hrj4VwiRRGamo2fq7g_ysv8gZx7';
+
+const KINDS=['events','costs','suppliers','types'];
+const S={events:[],costs:[],suppliers:[],types:[]};
+const sync={mode:'init',userId:null,email:'',err:''};
+let sb=null, rt=null;
+
+const toCents=x=>Math.round(Number(x)*100);
+const toEur=c=>Math.round(c)/100;
+const iso=ms=>new Date(ms||Date.now()).toISOString();
+const nz=v=>(v===''||v==null)?null:v;
+
+// Conversão entre os objetos da aplicação (valores em cêntimos) e as linhas da base de dados (euros).
+const MAP={
+  events:{table:'eventos',
+    to:o=>({id:o.id,nome:o.nome,localizacao:o.local||'',data_inicio:nz(o.dataInicio),data_fim:nz(o.dataFim),descricao:o.descricao||'',
+      orcamento_previsto:o.orcamento==null?null:toEur(o.orcamento),estado:o.estado||'ativo',exemplo:!!o.exemplo,criado_em:iso(o.criadoEm)}),
+    from:r=>({id:r.id,nome:r.nome,local:r.localizacao||'',dataInicio:r.data_inicio||'',dataFim:r.data_fim||'',descricao:r.descricao||'',
+      orcamento:r.orcamento_previsto==null?null:toCents(r.orcamento_previsto),estado:r.estado,exemplo:!!r.exemplo,criadoEm:Date.parse(r.criado_em)})},
+  costs:{table:'custos',
+    to:o=>({id:o.id,evento_id:o.eventoId,tipo_id:o.tipoId,fornecedor_id:o.fornecedorId||null,descricao:o.descricao,valor:toEur(o.valorCent),
+      data_custo:o.data,notas:o.notas||'',pagamento:o.pagamento||'nao_pago',valor_pago:toEur(paidOf(o)),exemplo:!!o.exemplo,criado_em:iso(o.criadoEm)}),
+    from:r=>({id:r.id,eventoId:r.evento_id,tipoId:r.tipo_id,fornecedorId:r.fornecedor_id||null,descricao:r.descricao,valorCent:toCents(r.valor),
+      data:r.data_custo,notas:r.notas||'',pagamento:r.pagamento,valorPagoCent:toCents(r.valor_pago),exemplo:!!r.exemplo,criadoEm:Date.parse(r.criado_em)})},
+  suppliers:{table:'fornecedores',
+    to:o=>({id:o.id,nome:o.nome,nif:nz(o.nif),telefone:o.telefone||'',email:o.email||'',ativo:o.ativo!==false,exemplo:!!o.exemplo,criado_em:iso(o.criadoEm)}),
+    from:r=>({id:r.id,nome:r.nome,nif:r.nif||'',telefone:r.telefone||'',email:r.email||'',ativo:r.ativo,exemplo:!!r.exemplo,criadoEm:Date.parse(r.criado_em)})},
+  types:{table:'tipos_custo',
+    to:o=>({id:o.id,nome:o.nome,ativo:o.ativo!==false}),
+    from:r=>({id:r.id,nome:r.nome,ativo:r.ativo})}
+};
+
+function errMsg(e){
+  const c=e&&e.code, m=(e&&e.message)||'';
+  if(c==='23505') return 'Já existe um registo com o mesmo nome ou NIF.';
+  if(c==='23503') return 'Não é possível: há registos associados, ou o registo associado já não existe.';
+  if(c==='23514') return 'Os dados não cumprem as regras da base de dados (valores, datas ou estado de pagamento).';
+  if(c==='42501'||/jwt|permission denied|row-level security/i.test(m)) return 'Sem permissão. Termine a sessão e entre de novo.';
+  if(/failed to fetch|networkerror|load failed/i.test(m)) return 'Sem ligação à internet ou ao Supabase. Tente novamente.';
+  return m||'Ocorreu um erro inesperado.';
+}
+
+async function fetchAll(table){
+  const out=[], step=1000;
+  for(let from=0;;from+=step){
+    const r=await sb.from(table).select('*').order('id').range(from,from+step-1);
+    if(r.error) throw r.error;
+    for(const row of r.data) out.push(row);
+    if(r.data.length<step) break;
+  }
+  return out;
+}
+async function loadKind(k){ S[k]=(await fetchAll(MAP[k].table)).map(MAP[k].from); }
+async function reload(kinds){
+  const before=JSON.stringify(kinds.map(k=>S[k]));
+  await Promise.all(kinds.map(loadKind));
+  if(sync.mode==='ready'&&JSON.stringify(kinds.map(k=>S[k]))!==before) render();
+}
+
+async function put(kind,obj){
+  S[kind]=S[kind].some(x=>x.id===obj.id)?S[kind].map(x=>x.id===obj.id?obj:x):S[kind].concat([obj]);
+  render();
+  const r=await sb.from(MAP[kind].table).upsert(MAP[kind].to(obj),{onConflict:'id'});
+  if(r.error){ try{ await reload([kind]); }catch(e){} throw r.error; }
+}
+async function del(kind,id){
+  S[kind]=S[kind].filter(x=>x.id!==id);
+  render();
+  const r=await sb.from(MAP[kind].table).delete().eq('id',id);
+  if(r.error){ try{ await reload(kind==='events'?['events','costs']:[kind]); }catch(e){} throw r.error; }
+}
+const allConfirmed=()=>sync.mode==='ready';
+const ready=()=>sync.mode==='ready';
+
+/* tempo real: quando a outra pessoa altera algo, recarrega essa tabela */
+const timers={};
+function scheduleReload(k){ clearTimeout(timers[k]); timers[k]=setTimeout(()=>{ reload([k]).catch(()=>{}); },250); }
+function startRealtime(){
+  stopRealtime();
+  try{
+    rt=sb.channel('alteracoes');
+    KINDS.forEach(k=>rt.on('postgres_changes',{event:'*',schema:'public',table:MAP[k].table},()=>scheduleReload(k)));
+    rt.subscribe();
+  }catch(e){ rt=null; }
+}
+function stopRealtime(){ if(rt&&sb){ try{ sb.removeChannel(rt); }catch(e){} } rt=null; }
+
+/* sessão */
+async function onSession(s){
+  if(!s){
+    if(sync.mode==='login') return;
+    stopRealtime(); KINDS.forEach(k=>{ S[k]=[]; });
+    sync.mode='login'; sync.userId=null; sync.email=''; render(); return;
+  }
+  sync.email=s.user.email||'';
+  if(sync.userId===s.user.id&&(sync.mode==='ready'||sync.mode==='loading')) return;
+  sync.userId=s.user.id; sync.mode='loading'; render();
+  try{ await loadAll(); sync.mode='ready'; startRealtime(); }
+  catch(e){ sync.mode='error'; sync.err=errMsg(e); }
+  render();
+}
+async function loadAll(){ await Promise.all(KINDS.map(loadKind)); }
+async function logout(){ try{ await sb.auth.signOut(); }catch(e){ toast(errMsg(e),true); } }
+
+function init(){
+  render();
+  if(!(window.supabase&&window.supabase.createClient)){ sync.mode='nolib'; render(); return; }
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  sb.auth.onAuthStateChange((ev,s)=>{ setTimeout(()=>{ onSession(s); },0); });
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&sync.mode==='ready') reload(KINDS).catch(()=>{}); });
+  setInterval(()=>{ if(sync.mode==='ready'&&!document.hidden) reload(KINDS).catch(()=>{}); },60000);
+}
+window.addEventListener('unhandledrejection',ev=>{ ev.preventDefault(); toast(errMsg(ev.reason),true); });
+
+/* ---------- ecrãs de entrada ---------- */
+function brandEl(){
+  const b=h('div',{class:'brand'},h('i'),h('span',{text:'Custos por evento'}));
+  b.firstChild.innerHTML='<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 12V7m5 5V3m5 9V9" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
+  return b;
+}
+function viewLogin(){
+  const err=h('p',{class:'form-err',role:'alert',hidden:true});
+  const form=h('form',{class:'form single',novalidate:true},
+    h('div',{class:'f'},h('label',{for:'lg-email',text:'Email'}),h('input',{id:'lg-email',type:'email',autocomplete:'username',inputmode:'email'})),
+    h('div',{class:'f'},h('label',{for:'lg-pass',text:'Palavra-passe'}),h('input',{id:'lg-pass',type:'password',autocomplete:'current-password'})),
+    err,
+    h('div',{class:'dfoot'},h('button',{type:'submit',class:'btn primary',text:'Entrar'})));
+  form.addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    const email=$('#lg-email').value.trim(), pass=$('#lg-pass').value;
+    const fail=m=>{ err.textContent=m; err.hidden=false; };
+    if(!email||!pass){ fail('Indique o email e a palavra-passe.'); return; }
+    const btn=form.querySelector('button[type=submit]'); btn.disabled=true; err.hidden=true;
+    const r=await sb.auth.signInWithPassword({email:email,password:pass});
+    if(r.error){
+      btn.disabled=false;
+      fail(/invalid login|invalid credentials/i.test(r.error.message||'')?'Email ou palavra-passe incorretos.':errMsg(r.error));
+    }
+  });
+  return h('div',{class:'loginw'},h('div',{class:'card'},brandEl(),
+    h('div',null,h('h1',{text:'Entrar'}),h('p',{class:'muted',style:'margin-top:4px',text:'Acesso reservado. Use a conta que lhe foi criada.'})),form));
+}
+function statusView(){
+  if(sync.mode==='login') return viewLogin();
+  const wrap=c=>h('div',{class:'loginw'},h('div',{class:'card'},brandEl(),c));
+  if(sync.mode==='nolib') return wrap(empty('Não foi possível carregar o Supabase','O ficheiro supabase.js tem de estar na mesma pasta do index.html.'));
+  if(sync.mode==='error') return wrap(h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+    h('p',{class:'form-err',text:'Não foi possível carregar os dados: '+sync.err}),
+    h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},
+      h('button',{class:'btn primary',text:'Tentar de novo',onclick:()=>location.reload()}),
+      h('button',{class:'btn',text:'Terminar sessão',onclick:logout}))));
+  return wrap(h('p',{class:'muted',text:'A ligar…'}));
+}
+
+/* ---------- importar e exportar ---------- */
+function exportData(){
+  const payload={app:'custos-eventos',versao:1,exportadoEm:new Date().toISOString(),events:S.events,costs:S.costs,suppliers:S.suppliers,types:S.types};
+  const blob=new Blob([JSON.stringify(payload,null,1)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=h('a',{href:url,download:'custos-eventos-'+todayISO()+'.json'});
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+  toast('Ficheiro exportado');
+}
+async function importFile(file){
+  let j;
+  try{ j=JSON.parse(await file.text()); }catch(e){ toast('O ficheiro não é um JSON válido.',true); return; }
+  if(!j||j.app!=='custos-eventos'||!Array.isArray(j.events)||!Array.isArray(j.costs)||!Array.isArray(j.suppliers)||!Array.isArray(j.types)){
+    toast('Este ficheiro não foi exportado pela aplicação de custos.',true); return;
+  }
+  confirmModal({title:'Importar dados',
+    text:'Vai importar '+j.events.length+' eventos, '+j.costs.length+' custos, '+j.suppliers.length+' fornecedores e '+j.types.length+' tipos de custo. Os dados que já existem mantêm-se. Importar o mesmo ficheiro outra vez não duplica registos.',
+    label:'Importar',onConfirm:()=>runImport(j)});
+}
+async function runImport(j){
+  toast('A importar…');
+  const tmap={}, smap={}, types=[], sups=[];
+  for(const t of j.types){
+    const ex=S.types.find(x=>coll.compare(x.nome,t.nome)===0);
+    if(ex) tmap[t.id]=ex.id; else { tmap[t.id]=t.id; types.push({id:t.id,nome:t.nome,ativo:t.ativo!==false}); }
+  }
+  for(const f of j.suppliers){
+    const ex=f.nif?S.suppliers.find(x=>x.nif===f.nif):null;
+    if(ex) smap[f.id]=ex.id; else { smap[f.id]=f.id; sups.push(f); }
+  }
+  const costs=j.costs.map(c=>Object.assign({},c,{tipoId:tmap[c.tipoId]||c.tipoId,fornecedorId:c.fornecedorId?(smap[c.fornecedorId]||c.fornecedorId):null}));
+  const bulk=async(kind,list)=>{
+    const rows=list.map(MAP[kind].to);
+    for(let i=0;i<rows.length;i+=200){
+      const r=await sb.from(MAP[kind].table).upsert(rows.slice(i,i+200),{onConflict:'id'});
+      if(r.error) throw r.error;
+    }
+  };
+  try{
+    await bulk('types',types); await bulk('suppliers',sups); await bulk('events',j.events); await bulk('costs',costs);
+  }finally{
+    await loadAll(); render();
+  }
+  toast('Dados importados');
+}
+function viewData(){
+  const inp=h('input',{id:'imp-file',type:'file',accept:'application/json,.json',hidden:true,
+    onchange:ev=>{ const f=ev.target.files[0]; ev.target.value=''; if(f) importFile(f); }});
+  return [
+    h('div',{class:'head'},h('div',null,h('h1',{text:'Importar e exportar'}),
+      h('p',{class:'muted',text:'Cópia de segurança dos dados e passagem de dados de uma versão anterior.'}))),
+    h('section',{class:'card',style:'display:flex;flex-direction:column;gap:12px'},
+      h('h2',{text:'Exportar'}),
+      h('p',{class:'muted',text:'Guarda um ficheiro com todos os eventos, custos, fornecedores e tipos de custo.'}),
+      h('div',null,h('button',{class:'btn primary',text:'Exportar para ficheiro',onclick:exportData}))),
+    h('section',{class:'card',style:'display:flex;flex-direction:column;gap:12px'},
+      h('h2',{text:'Importar'}),
+      h('p',{class:'muted',text:'Escolha um ficheiro exportado por esta aplicação ou pela versão anterior, que estava no Claude.'}),
+      h('div',null,inp,h('button',{class:'btn',text:'Escolher ficheiro…',onclick:()=>inp.click()})))
+  ];
+}
+
+/* ---------- consultas ---------- */
+const costsOf=eid=>S.costs.filter(c=>c.eventoId===eid);
+const typeOf=id=>S.types.find(t=>t.id===id);
+const supOf=id=>S.suppliers.find(s=>s.id===id);
+const evOf=id=>S.events.find(e=>e.id===id);
+const typeName=id=>{const t=typeOf(id);return t?t.nome:'—';};
+const supName=id=>{ if(!id) return 'Sem fornecedor'; const s=supOf(id); return s?s.nome:'—'; };
+function metrics(e,list){
+  const cs=list||costsOf(e.id), total=sum(cs), paid=sumPaid(cs), b=e.orcamento==null?null:e.orcamento;
+  return {total,paid,unpaid:total-paid,n:cs.length,forn:new Set(cs.filter(c=>c.fornecedorId).map(c=>c.fornecedorId)).size,
+    budget:b,avail:b==null?null:b-total,pct:b==null?null:total/b,over:b!=null&&total>b,dev:b==null?null:paid-b,devPct:b==null?null:(paid-b)/b};
+}
+
+/* ---------- estado da interface ---------- */
+const ui={evQ:'',evState:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'resumo',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cur:null};
+function route(){
+  const x=location.hash.replace(/^#/,'');
+  if(x.indexOf('evento-')===0) return {name:'evento',id:x.slice(7)};
+  if(x==='eventos'||x==='fornecedores'||x==='configuracoes'||x==='dados') return {name:x};
+  return {name:'dashboard'};
+}
+
+/* ---------- componentes ---------- */
+function toast(msg,bad){
+  const t=$('#toast'); t.textContent=msg; t.className='show'+(bad?' bad':'');
+  clearTimeout(toast.t); toast.t=setTimeout(()=>{t.className='';},3400);
+}
+const pill=(text,tone)=>h('span',{class:'pill'+(tone?' '+tone:''),text});
+const na=()=>h('span',{class:'muted',text:'n/a',title:'Não aplicável: o evento não tem orçamento'});
+const statePill=e=>e.estado==='concluido'?pill('Concluído'):pill('Ativo','accent');
+function gauge(m,big){
+  if(m.pct==null) return h('span',{class:'muted',text:'Sem orçamento'});
+  const tone=m.pct>1?'bad':(m.pct>=.85?'warn':'');
+  return h('div',{class:'gauge'+(big?' big':'')},
+    h('div',{class:'track'},h('div',{class:'fill '+tone,style:'width:'+(Math.min(m.pct,1)*100)+'%'})),
+    h('span',{class:'gv',text:pct(m.pct)}));
+}
+function diffCell(m){
+  if(m.avail==null) return h('td',{class:'num'},na());
+  return h('td',{class:'num '+(m.avail<0?'neg':'pos'),text:money(m.avail)});
+}
+const signed=c=>(c>0?'+':(c<0?'−':''))+money(Math.abs(c));
+function devCell(m){
+  if(m.dev==null) return h('td',{class:'num'},na());
+  return h('td',{class:'num'+(m.dev>0?' neg':''),text:signed(m.dev),title:m.dev>0?'Pago acima do orçamento previsto':'Pago face ao orçamento previsto'});
+}
+const th=(l,num)=>h('th',{class:num?'num':null,text:l,style:num?'text-align:right':null});
+function empty(title,text,btn){
+  return h('div',{class:'empty'},h('strong',{text:title}),text?h('span',{text}):null,btn||null);
+}
+function seg(opts,cur,on){
+  return h('div',{class:'seg',role:'group'},opts.map(o=>h('button',{type:'button','aria-pressed':String(cur===o[0]),text:o[1],onclick:()=>on(o[0])})));
+}
+function barRows(items,total){
+  if(!items.length) return empty('Sem custos neste filtro','Ajuste os filtros ou adicione despesas ao evento.');
+  const max=Math.max.apply(null,items.map(i=>i.value))||1;
+  return h('div',{class:'brows'},items.map(i=>h('div',{class:'brow'},
+    h('div',{class:'lb',text:i.label}),
+    h('div',{class:'vl',text:money(i.value)}),
+    h('div',{class:'bt'},h('i',{style:'width:'+(i.value/max*100)+'%'})),
+    h('div',{class:'mt',text:i.n+(i.n===1?' despesa':' despesas')+' · '+(total?pct(i.value/total):'0 %')+' do total'}))));
+}
+function groupBy(list,keyFn,labelFn){
+  const m=new Map();
+  list.forEach(c=>{ const k=keyFn(c); const g=m.get(k)||{key:k,label:labelFn(k),value:0,n:0}; g.value+=c.valorCent; g.n++; m.set(k,g); });
+  return Array.from(m.values()).sort((a,b)=>b.value-a.value);
+}
+
+/* ---------- janelas ---------- */
+let lastFocus=null;
+function closeModal(){ $('#modal-root').replaceChildren(); document.removeEventListener('keydown',escKey); if(lastFocus&&lastFocus.focus) try{lastFocus.focus();}catch(e){} }
+function escKey(ev){ if(ev.key==='Escape') closeModal(); }
+function openModal(title,body,wide){
+  lastFocus=document.activeElement;
+  const dlg=h('div',{class:'dialog'+(wide?' wide':''),role:'dialog','aria-modal':'true','aria-label':title},h('h2',{text:title}),body);
+  const ov=h('div',{class:'overlay',onmousedown:ev=>{ if(ev.target===ov) closeModal(); }},dlg);
+  $('#modal-root').replaceChildren(ov);
+  document.addEventListener('keydown',escKey);
+  const first=dlg.querySelector('input,select,textarea,button'); if(first) first.focus();
+}
+function formModal(o){
+  const init=o.initial||{};
+  const err=h('p',{class:'form-err',role:'alert',hidden:true});
+  const form=h('form',{class:'form',novalidate:true});
+  o.fields.forEach(f=>{
+    const id='fm-'+f.k; let inp;
+    if(f.type==='textarea') inp=h('textarea',{id,name:f.k,rows:3});
+    else if(f.type==='select') inp=h('select',{id,name:f.k},f.options.map(x=>h('option',{value:x.v,text:x.l})));
+    else inp=h('input',{id,name:f.k,type:f.type||'text',autocomplete:'off',inputmode:f.inputmode});
+    inp.value=init[f.k]==null?'':init[f.k];
+    form.append(h('div',{class:'f'+(f.full?' full':''),'data-when':f.showWhen?f.showWhen.k+'='+f.showWhen.v:null,hidden:f.showWhen&&String(init[f.showWhen.k]==null?'':init[f.showWhen.k])!==f.showWhen.v},
+      h('label',{for:id},f.label,f.required?h('span',{class:'req',text:' *','aria-hidden':'true'}):null),inp,f.hint?h('span',{class:'hint',text:f.hint}):null));
+  });
+  form.addEventListener('change',()=>{ form.querySelectorAll('[data-when]').forEach(w=>{ const p=w.getAttribute('data-when').split('='); w.hidden=(form.elements[p[0]].value!==p[1]); }); });
+  form.append(err,h('div',{class:'dfoot'},
+    h('button',{type:'button',class:'btn',text:'Cancelar',onclick:closeModal}),
+    h('button',{type:'submit',class:'btn primary',text:o.submitLabel||'Guardar'})));
+  form.addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    const v={}; o.fields.forEach(f=>{ v[f.k]=form.elements[f.k].value.trim(); });
+    const btn=form.querySelector('button[type=submit]'); btn.disabled=true;
+    let msg; try{ msg=await o.onSubmit(v); }catch(ex){ msg=errMsg(ex); }
+    btn.disabled=false;
+    if(msg){ err.textContent=msg; err.hidden=false; } else closeModal();
+  });
+  if(o.intro) openModal(o.title,h('div',{style:'display:flex;flex-direction:column;gap:12px'},h('p',{class:'muted',text:o.intro}),form),o.wide);
+  else openModal(o.title,form,o.wide);
+}
+function confirmModal(o){
+  openModal(o.title,h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+    h('p',{text:o.text}),
+    h('div',{class:'dfoot',style:'display:flex;justify-content:flex-end;gap:8px'},
+      h('button',{type:'button',class:'btn',text:'Cancelar',onclick:closeModal}),
+      h('button',{type:'button',class:'btn '+(o.danger?'danger solid':'primary'),text:o.label,onclick:async()=>{ closeModal(); try{ await o.onConfirm(); }catch(ex){ toast(errMsg(ex),true); } }}))));
+}
+
+/* ---------- barra lateral ---------- */
+function sidebar(r){
+  const item=(href,label,on)=>h('a',{class:'nav-item',href:'#'+href,'aria-current':on?'page':null,text:label});
+  const b=brandEl();
+  return h('aside',{class:'side'},b,
+    h('nav',{class:'nav','aria-label':'Módulos'},
+      item('dashboard','Dashboard',r.name==='dashboard'),
+      item('eventos','Eventos',r.name==='eventos'||r.name==='evento'),
+      item('fornecedores','Fornecedores',r.name==='fornecedores'),
+      h('div',{class:'nav-label',text:'Configurações'}),
+      item('configuracoes','Tipos de custo',r.name==='configuracoes'),
+      item('dados','Importar / exportar',r.name==='dados')),
+    h('div',{class:'syncline'},h('div',{text:'Dados partilhados'}),h('div',{text:sync.email,style:'overflow-wrap:anywhere'}),
+      h('button',{class:'btn sm ghost',style:'margin-top:4px',text:'Terminar sessão',onclick:logout})));
+}
+
+/* ---------- dashboard ---------- */
+function evTable(list){
+  if(!list.length) return empty('Ainda não há eventos','Crie o primeiro evento para começar a registar custos.',h('button',{class:'btn primary',text:'Criar evento',onclick:()=>eventForm()}));
+  return h('div',{class:'tscroll'},h('table',{class:'tbl'},
+    h('thead',null,h('tr',null,th('Evento'),th('Estado'),th('Orçamento',1),th('Custos',1),th('Diferença',1),th('Pago',1),th('Desvio pago',1),th('Execução'))),
+    h('tbody',null,list.map(e=>{
+      const m=metrics(e);
+      return h('tr',null,
+        h('td',null,h('a',{class:'rowlink',href:'#evento-'+e.id,text:e.nome}),h('div',{class:'sub',text:[e.local,e.dataInicio?fdate(e.dataInicio)+(e.dataFim&&e.dataFim!==e.dataInicio?' – '+fdate(e.dataFim):''):''].filter(Boolean).join(' · ')})),
+        h('td',null,statePill(e)),
+        h('td',{class:'num'},m.budget!=null?money(m.budget):na()),
+        h('td',{class:'num',text:money(m.total)}),
+        diffCell(m),
+        h('td',{class:'num',text:money(m.paid)}),
+        devCell(m),
+        h('td',null,gauge(m)));
+    }))));
+}
+function viewDashboard(){
+  const evs=S.events.slice().sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0));
+  const withB=evs.filter(e=>e.orcamento!=null);
+  const over=evs.filter(e=>metrics(e).over).length;
+  const budSum=withB.reduce((a,e)=>a+e.orcamento,0), paidWB=withB.reduce((a,e)=>a+metrics(e).paid,0), devAll=paidWB-budSum;
+  const latest=S.costs.slice().sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0)).slice(0,8);
+  const out=[];
+  out.push(h('div',{class:'head'},h('div',null,h('h1',{text:'Dashboard'}),h('p',{class:'muted',text:'Situação financeira de todos os eventos, em euros.'})),
+    h('div',{class:'actions'},h('button',{class:'btn primary',text:'Novo evento',onclick:()=>eventForm()}))));
+  if(allConfirmed() && !S.events.length && !S.costs.length && !S.suppliers.length){
+    out.push(h('div',{class:'card'},h('h2',{text:'Comece por aqui'}),
+      h('p',{class:'muted',style:'margin:4px 0 14px',text:'Ainda não há dados. Pode configurar os tipos de custo habituais ou explorar a aplicação com um conjunto de exemplo.'}),
+      h('div',{class:'onboard'},
+        h('div',{class:'opt'},h('strong',{text:'Tipos de custo predefinidos'}),h('span',{class:'muted',text:'Cria as oito categorias habituais: espaço, catering, comunicação, equipamentos, logística, alojamento, serviços externos e outros.'}),
+          h('button',{class:'btn',text:'Criar tipos de custo',onclick:createDefaultTypes})),
+        h('div',{class:'opt'},h('strong',{text:'Dados de exemplo'}),h('span',{class:'muted',text:'Quatro eventos com fornecedores e despesas, para ver os indicadores em funcionamento. Pode removê-los depois.'}),
+          h('button',{class:'btn primary',text:'Carregar exemplo',onclick:loadSample})))));
+  }
+  const sampleN=S.events.filter(e=>e.exemplo).length;
+  if(sampleN) out.push(h('div',{class:'notice info'},'Está a ver dados de exemplo.',h('button',{class:'btn sm',text:'Remover dados de exemplo',onclick:()=>confirmModal({title:'Remover dados de exemplo',text:'Os eventos de exemplo e as suas despesas serão eliminados. Os dados que criou não são afetados.',label:'Remover',danger:true,onConfirm:removeSample})})));
+  out.push(h('div',{class:'kpis'},
+    kpi('Eventos',String(evs.length)),
+    kpi('Eventos ativos',String(evs.filter(e=>e.estado!=='concluido').length)),
+    kpi('Custos registados',money(sum(S.costs)),S.costs.length+' despesas'),
+    kpi('Total pago',money(sumPaid(S.costs)),money(sum(S.costs)-sumPaid(S.costs))+' por pagar'),
+    kpi('Orçamento previsto',money(withB.reduce((a,e)=>a+e.orcamento,0)),withB.length+(withB.length===1?' evento com orçamento':' eventos com orçamento')),
+    kpi('Desvio pago vs previsto',withB.length?signed(devAll):'n/a',withB.length?'Eventos com orçamento · '+(devAll>0?'acima do previsto':'abaixo do previsto'):'Sem eventos com orçamento',withB.length&&devAll>0?'bad':null),
+    kpi('Orçamento ultrapassado',String(over),over===1?'evento':'eventos',over>0?'bad':null)));
+  out.push(h('div',{class:'cols'},
+    h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Eventos'}),h('a',{href:'#eventos',text:'Ver todos'})),evTable(evs.slice(0,8))),
+    h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Últimos custos registados'})),
+      latest.length?h('div',{style:'display:flex;flex-direction:column;gap:12px'},latest.map(c=>{
+        const e=evOf(c.eventoId);
+        return h('div',{style:'display:flex;justify-content:space-between;gap:12px'},
+          h('div',{style:'min-width:0'},h('div',{style:'font-weight:500;overflow-wrap:anywhere',text:c.descricao}),h('div',{class:'sub',text:(e?e.nome:'—')+' · '+fdate(c.data)})),
+          h('div',{style:'font-family:var(--mono);font-weight:500;white-space:nowrap',text:money(c.valorCent)}));
+      })):empty('Sem despesas','As despesas registadas aparecem aqui.'))));
+  return out;
+}
+function kpi(l,v,n,tone){ return h('div',{class:'kpi'+(tone?' '+tone:'')},h('div',{class:'l',text:l}),h('div',{class:'v',text:v}),n?h('div',{class:'n',text:n}):null); }
+
+/* ---------- eventos ---------- */
+function viewEvents(){
+  let list=S.events.slice().sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0));
+  if(ui.evState==='ativos') list=list.filter(e=>e.estado!=='concluido');
+  if(ui.evState==='concluidos') list=list.filter(e=>e.estado==='concluido');
+  const q=ui.evQ.trim().toLowerCase();
+  if(q) list=list.filter(e=>(e.nome+' '+(e.local||'')).toLowerCase().indexOf(q)>=0);
+  return [
+    h('div',{class:'head'},h('div',null,h('h1',{text:'Eventos'}),h('p',{class:'muted',text:'Lista de eventos e execução do orçamento.'})),
+      h('div',{class:'actions'},h('button',{class:'btn primary',text:'Criar evento',onclick:()=>eventForm()}))),
+    h('div',{class:'toolbar'},
+      seg([['todos','Todos'],['ativos','Ativos'],['concluidos','Concluídos']],ui.evState,v=>{ui.evState=v;render();}),
+      h('div',{class:'grow'},h('input',{id:'ev-q',type:'search',placeholder:'Pesquisar por nome ou local',value:ui.evQ,'aria-label':'Pesquisar eventos',oninput:ev=>{ui.evQ=ev.target.value;render();}}))),
+    h('section',{class:'card'},S.events.length&&!list.length?empty('Nenhum evento corresponde à pesquisa'):evTable(list))
+  ];
+}
+function eventForm(ev){
+  formModal({title:ev?'Editar evento':'Novo evento',
+    fields:[
+      {k:'nome',label:'Nome do evento',required:true,full:true},
+      {k:'local',label:'Local'},
+      {k:'orcamento',label:'Orçamento previsto (€)',inputmode:'decimal',hint:'Opcional. Se ficar em branco, o evento funciona sem orçamento.'},
+      {k:'dataInicio',label:'Data de início',type:'date'},
+      {k:'dataFim',label:'Data de fim',type:'date'},
+      {k:'descricao',label:'Descrição',type:'textarea',full:true}],
+    initial:ev?Object.assign({},ev,{orcamento:ev.orcamento!=null?toInput(ev.orcamento):''}):{},
+    onSubmit:async v=>{
+      if(!v.nome) return 'Indique o nome do evento.';
+      if(v.dataInicio&&v.dataFim&&v.dataFim<v.dataInicio) return 'A data de fim não pode ser anterior à data de início.';
+      let orc=null;
+      if(v.orcamento){ orc=parseMoney(v.orcamento); if(orc==null||isNaN(orc)||orc<=0) return 'O orçamento tem de ser superior a zero, com no máximo duas casas decimais.'; }
+      const obj=Object.assign({estado:'ativo',criadoEm:Date.now()},ev||{},{id:ev?ev.id:uid('e'),nome:v.nome,local:v.local,dataInicio:v.dataInicio,dataFim:v.dataFim,descricao:v.descricao,orcamento:orc});
+      await put('events',obj);
+      toast(ev?'Evento atualizado':'Evento criado');
+      if(!ev) location.hash='evento-'+obj.id;
+    }});
+}
+
+/* ---------- detalhe do evento ---------- */
+function filtered(eid){
+  const f=ui.f;
+  return costsOf(eid).filter(c=>(!f.tipo||c.tipoId===f.tipo)&&(!f.pag||(c.pagamento||'nao_pago')===f.pag)&&(!f.forn||(f.forn==='__none'?!c.fornecedorId:c.fornecedorId===f.forn))&&(!f.de||c.data>=f.de)&&(!f.ate||c.data<=f.ate));
+}
+function viewEvent(id){
+  const e=evOf(id);
+  if(!e) return [h('div',{class:'card'},empty('Evento não encontrado','Pode ter sido eliminado.',h('a',{class:'btn',href:'#eventos',text:'Voltar aos eventos'})))];
+  if(ui.cur!==id){ ui.cur=id; ui.f={tipo:'',forn:'',pag:'',de:'',ate:''}; ui.tab='resumo'; ui.cq=''; }
+  const all=costsOf(id), g=metrics(e,all), list=filtered(id), fm=metrics(e,list);
+  const isF=!!(ui.f.tipo||ui.f.forn||ui.f.pag||ui.f.de||ui.f.ate);
+  const locked=e.estado==='concluido';
+  const out=[];
+  out.push(h('div',null,h('div',{class:'crumb'},h('a',{href:'#eventos',text:'← Eventos'})),
+    h('div',{class:'head'},
+      h('div',{style:'min-width:0'},h('h1',{text:e.nome}),
+        h('p',{class:'muted',style:'margin-top:4px',text:[e.local,e.dataInicio?fdate(e.dataInicio)+(e.dataFim&&e.dataFim!==e.dataInicio?' – '+fdate(e.dataFim):''):''].filter(Boolean).join(' · ')||'Sem local nem datas'}),
+        e.descricao?h('p',{style:'margin-top:6px;max-width:70ch',text:e.descricao}):null,
+        h('div',{style:'display:flex;gap:6px;margin-top:8px;flex-wrap:wrap'},statePill(e),g.budget==null?pill('Sem orçamento'):(g.over?pill('Orçamento ultrapassado','bad'):pill('Dentro do orçamento','good')))),
+      h('div',{class:'actions'},
+        h('button',{class:'btn',text:'Editar',onclick:()=>eventForm(e)}),
+        h('button',{class:'btn',text:locked?'Reabrir':'Concluir',onclick:()=>confirmModal({
+          title:locked?'Reabrir evento':'Concluir evento',
+          text:locked?'O evento volta a ficar ativo e pode receber alterações.':'O evento fica só para consulta e mantém todo o histórico. Pode reabri-lo quando quiser.',
+          label:locked?'Reabrir':'Concluir',
+          onConfirm:async()=>{ await put('events',Object.assign({},e,{estado:locked?'ativo':'concluido'})); toast(locked?'Evento reaberto':'Evento concluído'); }})}),
+        h('button',{class:'btn danger',text:'Eliminar',onclick:()=>deleteEvent(e,all)})))));
+  out.push(h('div',{class:'strip'},
+    stripCell('Orçamento previsto',g.budget!=null?money(g.budget):'n/a'),
+    stripCell('Total do evento',money(g.total)),
+    stripCell('Valor disponível',g.avail!=null?money(g.avail):'n/a',g.avail!=null&&g.avail<0?'neg':null),
+    stripCell('Orçamento consumido',g.pct!=null?pct(g.pct):'n/a',g.over?'neg':null),
+    stripCell('Total pago',money(g.paid)),
+    stripCell('Desvio pago vs previsto',g.dev!=null?signed(g.dev):'n/a',g.dev!=null&&g.dev>0?'neg':null)));
+  if(locked) out.push(h('div',{class:'notice'},'Evento concluído: custos só para consulta. Pode continuar a registar pagamentos.'));
+  // filtros
+  const usedTypes=Array.from(new Set(all.map(c=>c.tipoId))), usedSup=Array.from(new Set(all.filter(c=>c.fornecedorId).map(c=>c.fornecedorId)));
+  const sel=(key,label,opts)=>h('label',null,label,h('select',{id:'flt-'+key,onchange:ev=>{ui.f[key]=ev.target.value;render();}},opts.map(o=>h('option',{value:o[0],text:o[1],selected:ui.f[key]===o[0]}))));
+  const dt=(key,label)=>h('label',null,label,h('input',{id:'flt-'+key,type:'date',value:ui.f[key],onchange:ev=>{ui.f[key]=ev.target.value;render();}}));
+  out.push(h('div',{class:'card',style:'padding:14px 18px'},
+    h('div',{class:'filters'},
+      sel('tipo','Tipo de custo',[['','Todos']].concat(usedTypes.map(t=>[t,typeName(t)]))),
+      sel('forn','Fornecedor',[['','Todos'],['__none','Sem fornecedor']].concat(usedSup.map(s=>[s,supName(s)]))),
+      sel('pag','Pagamento',[['','Todos'],['pago','Pago'],['parcial','Pago parcialmente'],['nao_pago','Não pago']]),
+      dt('de','De'),dt('ate','Até'),
+      h('div',null,h('button',{class:'btn',disabled:!isF,text:'Limpar filtros',onclick:()=>{ui.f={tipo:'',forn:'',pag:'',de:'',ate:''};render();}}))),
+    isF?h('p',{class:'sub',style:'margin-top:10px',text:'Filtros ativos: '+list.length+' de '+all.length+' despesas ('+money(fm.total)+' de '+money(g.total)+').'}):null));
+  out.push(h('div',{class:'tabs',role:'tablist'},[['resumo','Resumo financeiro'],['custos','Custos'],['tipo','Análise por tipo'],['fornecedor','Análise por fornecedor']].map(t=>
+    h('button',{type:'button','aria-current':String(ui.tab===t[0]),text:t[1],onclick:()=>{ui.tab=t[0];render();}}))));
+  if(ui.tab==='resumo') out.push(tabResumo(e,g,fm,list,isF));
+  else if(ui.tab==='custos') out.push(tabCustos(e,list,locked));
+  else if(ui.tab==='tipo') out.push(h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Distribuição por tipo de custo'}),h('span',{class:'sub',text:'Total: '+money(fm.total)})),barRows(groupBy(list,c=>c.tipoId,typeName),fm.total)));
+  else out.push(h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Distribuição por fornecedor'}),h('span',{class:'sub',text:'Total: '+money(fm.total)})),barRows(groupBy(list,c=>c.fornecedorId||'__none',k=>k==='__none'?'Sem fornecedor':supName(k)),fm.total)));
+  return out;
+}
+function stripCell(l,v,cls){ return h('div',null,h('div',{class:'l',text:l}),h('div',{class:'v '+(cls||''),text:v})); }
+function tabResumo(e,g,fm,list,isF){
+  const k=[
+    kpi('Orçamento previsto',g.budget!=null?money(g.budget):'n/a',g.budget==null?'Não aplicável':null),
+    kpi('Total de custos registados',money(fm.total),isF?'Filtrado · evento: '+money(g.total):null),
+    kpi('Valor disponível',g.avail!=null?money(g.avail):'n/a',g.avail==null?'Não aplicável':(g.avail<0?'Acima do orçamento':'Face ao total do evento'),g.avail!=null?(g.avail<0?'bad':'good'):null),
+    kpi('Orçamento consumido',g.pct!=null?pct(g.pct):'n/a',g.pct==null?'Não aplicável':'Face ao total do evento',g.over?'bad':null),
+    kpi('Despesas registadas',String(fm.n)),
+    kpi('Fornecedores utilizados',String(fm.forn)),
+    kpi('Total pago',money(fm.paid),isF?'Filtrado · evento: '+money(g.paid):(fm.total?pct(fm.paid/fm.total):'0 %')+' dos custos registados'),
+    kpi('Por pagar',money(fm.unpaid),isF?'Filtrado · evento: '+money(g.unpaid):null),
+    kpi('Desvio pago vs previsto',g.dev!=null?signed(g.dev):'n/a',g.dev==null?'Não aplicável':(g.dev>0?'Pago acima do orçamento':'Face ao total pago do evento'),g.dev!=null&&g.dev>0?'bad':null)];
+  const top=groupBy(list,c=>c.tipoId,typeName).slice(0,5);
+  return h('div',{style:'display:flex;flex-direction:column;gap:20px'},
+    h('div',{class:'kpis'},k),
+    g.budget!=null?h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Execução do orçamento'}),h('span',{class:'sub',text:money(g.total)+' de '+money(g.budget)})),gauge(g,true),
+      g.over?h('p',{class:'neg',style:'margin-top:10px',text:'O orçamento foi ultrapassado em '+money(-g.avail)+'.'}):null):null,
+    payCard(g),
+    h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Onde se gasta mais'}),h('button',{class:'btn sm ghost',text:'Ver análise por tipo',onclick:()=>{ui.tab='tipo';render();}})),barRows(top,fm.total)));
+}
+function tabCustos(e,list,locked){
+  const q=ui.cq.trim().toLowerCase();
+  let rows=list.filter(c=>!q||c.descricao.toLowerCase().indexOf(q)>=0);
+  const {key,dir}=ui.sort, m=dir==='asc'?1:-1;
+  rows=rows.slice().sort((a,b)=>{
+    if(key==='pag') return (payRank(a)-payRank(b))*m;
+    if(key==='valor') return (a.valorCent-b.valorCent)*m;
+    if(key==='tipo') return coll.compare(typeName(a.tipoId),typeName(b.tipoId))*m;
+    if(key==='fornecedor') return coll.compare(supName(a.fornecedorId),supName(b.fornecedorId))*m;
+    return (a.data<b.data?-1:a.data>b.data?1:0)*m;
+  });
+  const sh=(k,l,num)=>h('th',{class:num?'num':null,style:num?'text-align:right':null,'aria-sort':ui.sort.key===k?(ui.sort.dir==='asc'?'ascending':'descending'):'none'},
+    h('button',{type:'button',onclick:()=>{ ui.sort={key:k,dir:ui.sort.key===k&&ui.sort.dir==='asc'?'desc':'asc'}; render(); }},l,ui.sort.key===k?(ui.sort.dir==='asc'?' ▲':' ▼'):''));
+  return h('section',{class:'card'},
+    h('div',{class:'card-h'},h('h2',{text:'Custos do evento'}),
+      locked?null:h('button',{class:'btn primary',text:'Adicionar custo',onclick:()=>costForm(e)})),
+    h('div',{class:'toolbar',style:'margin-bottom:12px'},h('div',{class:'grow'},h('input',{id:'c-q',type:'search',placeholder:'Pesquisar por descrição',value:ui.cq,'aria-label':'Pesquisar custos',oninput:ev=>{ui.cq=ev.target.value;render();}}))),
+    !rows.length?empty(costsOf(e.id).length?'Nenhuma despesa corresponde aos filtros':'Este evento ainda não tem despesas',costsOf(e.id).length?null:(locked?null:'Adicione a primeira despesa para ver os indicadores.'),!costsOf(e.id).length&&!locked?h('button',{class:'btn primary',text:'Adicionar custo',onclick:()=>costForm(e)}):null):
+    h('div',{class:'tscroll'},h('table',{class:'tbl'},
+      h('thead',null,h('tr',null,sh('data','Data'),h('th',{text:'Descrição'}),sh('tipo','Tipo'),sh('fornecedor','Fornecedor'),sh('valor','Valor',1),sh('pag','Pagamento'),h('th',null))),
+      h('tbody',null,rows.map(c=>h('tr',null,
+        h('td',{text:fdate(c.data),style:'white-space:nowrap'}),
+        h('td',null,h('div',{style:'overflow-wrap:anywhere',text:c.descricao}),c.notas?h('div',{class:'sub',text:c.notas}):null),
+        h('td',null,typeName(c.tipoId),typeOf(c.tipoId)&&!typeOf(c.tipoId).ativo?h('span',{class:'sub',text:' (inativo)'}):null),
+        h('td',null,supName(c.fornecedorId),c.fornecedorId&&supOf(c.fornecedorId)&&!supOf(c.fornecedorId).ativo?h('span',{class:'sub',text:' (inativo)'}):null),
+        h('td',{class:'num',text:money(c.valorCent)}),
+        payTd(c),h('td',{class:'acts'},h('button',{class:'btn sm ghost',text:'Pagamento',onclick:()=>payForm(e,c)}),locked?null:h('button',{class:'btn sm ghost',text:'Editar',onclick:()=>costForm(e,c)}),locked?null:h('button',{class:'btn sm ghost danger',text:'Eliminar',onclick:()=>confirmModal({title:'Eliminar custo',text:'Eliminar "'+c.descricao+'" ('+money(c.valorCent)+')? Os indicadores do evento são atualizados.',label:'Eliminar',danger:true,onConfirm:async()=>{await del('costs',c.id);toast('Custo eliminado');}})}))))),
+      h('tfoot',null,h('tr',null,h('td',{colspan:4,text:'Total acumulado'+(rows.length!==costsOf(e.id).length?' (listagem atual)':'')}),h('td',{class:'num',text:money(sum(rows))}),h('td'),h('td')),h('tr',null,h('td',{colspan:4,text:'Total pago'}),h('td',{class:'num',text:money(sumPaid(rows))}),h('td'),h('td')),h('tr',null,h('td',{colspan:4,text:'Por pagar'}),h('td',{class:'num',text:money(sum(rows)-sumPaid(rows))}),h('td'),h('td'))))));
+}
+function costForm(e,c){
+  const types=S.types.filter(t=>t.ativo||(c&&c.tipoId===t.id)).sort((a,b)=>coll.compare(a.nome,b.nome));
+  const sups=S.suppliers.filter(s=>s.ativo||(c&&c.fornecedorId===s.id)).sort((a,b)=>coll.compare(a.nome,b.nome));
+  if(!types.length){
+    openModal('Adicionar custo',h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+      h('p',{text:'Antes de registar custos é preciso ter pelo menos um tipo de custo ativo.'}),
+      h('div',{style:'display:flex;justify-content:flex-end;gap:8px'},h('button',{class:'btn',text:'Fechar',onclick:closeModal}),
+        h('button',{class:'btn primary',text:'Criar tipos predefinidos',onclick:async()=>{closeModal();await createDefaultTypes();}}),
+        h('a',{class:'btn',href:'#configuracoes',text:'Ir para tipos de custo',onclick:closeModal}))));
+    return;
+  }
+  formModal({title:c?'Editar custo':'Adicionar custo',
+    fields:[
+      {k:'descricao',label:'Descrição',required:true,full:true},
+      {k:'valor',label:'Valor (€)',required:true,inputmode:'decimal',hint:'Superior a zero, até duas casas decimais.'},
+      {k:'data',label:'Data',type:'date',required:true},
+      {k:'tipoId',label:'Tipo de custo',type:'select',required:true,options:[{v:'',l:'Escolha…'}].concat(types.map(t=>({v:t.id,l:t.nome+(t.ativo?'':' (inativo)')})))},
+      {k:'fornecedorId',label:'Fornecedor',type:'select',options:[{v:'',l:'Sem fornecedor'}].concat(sups.map(s=>({v:s.id,l:s.nome+(s.ativo?'':' (inativo)')})))},
+      {k:'pagamento',label:'Pagamento',type:'select',options:PAG_OPTS},
+      {k:'valorPago',label:'Valor já pago (€)',inputmode:'decimal',showWhen:{k:'pagamento',v:'parcial'},hint:'Superior a zero e inferior ao valor da despesa.'},
+      {k:'notas',label:'Notas',type:'textarea',full:true}],
+    initial:c?Object.assign({},c,{valor:toInput(c.valorCent),fornecedorId:c.fornecedorId||'',pagamento:c.pagamento||'nao_pago',valorPago:c.pagamento==='parcial'?toInput(paidOf(c)):''}):{pagamento:'nao_pago',data:e.dataInicio&&e.dataInicio<todayISO()?e.dataInicio:todayISO()},
+    onSubmit:async v=>{
+      if(!v.descricao) return 'Indique a descrição da despesa.';
+      const val=parseMoney(v.valor);
+      if(val==null||isNaN(val)||val<=0) return 'O valor tem de ser superior a zero, com no máximo duas casas decimais.';
+      if(!v.data) return 'Indique a data da despesa.';
+      if(!v.tipoId) return 'Escolha o tipo de custo.';
+      const t=typeOf(v.tipoId); if(!t||(!t.ativo&&!(c&&c.tipoId===t.id))) return 'Escolha um tipo de custo ativo.';
+      if(v.fornecedorId){ const s=supOf(v.fornecedorId); if(!s||(!s.ativo&&!(c&&c.fornecedorId===s.id))) return 'Escolha um fornecedor ativo.'; }
+      const pg=payFromForm(v,val); if(pg.err) return pg.err;
+      await put('costs',Object.assign({criadoEm:Date.now()},c||{},{id:c?c.id:uid('c'),eventoId:e.id,descricao:v.descricao,valorCent:val,data:v.data,tipoId:v.tipoId,fornecedorId:v.fornecedorId||null,notas:v.notas,pagamento:pg.estado,valorPagoCent:pg.pago}));
+      toast(c?'Custo atualizado':'Custo adicionado');
+    }});
+}
+/* ---------- pagamentos ---------- */
+const PAG_OPTS=[{v:'nao_pago',l:'Não pago'},{v:'parcial',l:'Pago parcialmente'},{v:'pago',l:'Pago'}];
+function payFromForm(v,total){
+  const st=v.pagamento||'nao_pago';
+  if(st==='pago') return {estado:'pago',pago:total};
+  if(st==='parcial'){
+    const p=parseMoney(v.valorPago);
+    if(p==null||isNaN(p)||p<=0) return {err:'Indique o valor já pago, superior a zero e com no máximo duas casas decimais.'};
+    if(p>=total) return {err:'O valor pago parcialmente tem de ser inferior ao valor da despesa ('+money(total)+'). Se já está tudo pago, escolha "Pago".'};
+    return {estado:'parcial',pago:p};
+  }
+  return {estado:'nao_pago',pago:0};
+}
+function payTd(c){
+  const st=c.pagamento||'nao_pago', paid=paidOf(c);
+  return h('td',null,
+    st==='pago'?pill('Pago','good'):(st==='parcial'?pill('Parcial','warn'):pill('Não pago')),
+    st==='parcial'?h('div',{class:'sub',text:'Pago '+money(paid)+' · falta '+money(c.valorCent-paid)}):null);
+}
+function payForm(e,c){
+  formModal({title:'Pagamento',intro:c.descricao+' · '+money(c.valorCent),
+    fields:[
+      {k:'pagamento',label:'Estado de pagamento',type:'select',options:PAG_OPTS,full:true},
+      {k:'valorPago',label:'Valor já pago (€)',inputmode:'decimal',full:true,showWhen:{k:'pagamento',v:'parcial'},hint:'Superior a zero e inferior a '+money(c.valorCent)+'.'}],
+    initial:{pagamento:c.pagamento||'nao_pago',valorPago:c.pagamento==='parcial'?toInput(paidOf(c)):''},
+    onSubmit:async v=>{
+      const pg=payFromForm(v,c.valorCent); if(pg.err) return pg.err;
+      await put('costs',Object.assign({},c,{pagamento:pg.estado,valorPagoCent:pg.pago}));
+      toast('Pagamento atualizado');
+    }});
+}
+function payCard(g){
+  const scale=Math.max(g.budget||0,g.total)||1, w=v=>(v/scale*100)+'%', dev=g.dev;
+  let msg;
+  if(g.budget==null) msg='Sem orçamento previsto: não há desvio a calcular.';
+  else if(dev>0) msg='Já foi pago '+money(dev)+' acima do orçamento previsto (+'+pct(g.devPct)+').';
+  else if(dev===0) msg='O valor pago coincide com o orçamento previsto.';
+  else msg='Foi pago '+pct(g.paid/g.budget)+' do orçamento previsto; faltam '+money(-dev)+' para o atingir.';
+  const proj=(g.budget!=null&&g.unpaid>0)?'Quando tudo estiver pago, o desvio será de '+signed(g.total-g.budget)+'.':null;
+  return h('section',{class:'card'},
+    h('div',{class:'card-h'},h('h2',{text:'Pagamentos vs orçamento previsto'}),h('span',{class:'sub',text:money(g.paid)+' pagos de '+money(g.total)+' registados'})),
+    (g.total===0&&g.budget==null)?empty('Sem custos registados','Os pagamentos aparecem aqui quando houver despesas.'):
+    h('div',null,
+      h('div',{class:'payw'},
+        h('div',{class:'paybar',role:'img','aria-label':'Pago '+money(g.paid)+', por pagar '+money(g.unpaid)+(g.budget!=null?', orçamento previsto '+money(g.budget):'')},
+          h('i',{class:'pd',style:'width:'+w(g.paid)}),h('i',{class:'pu',style:'width:'+w(g.unpaid)})),
+        g.budget!=null?h('b',{class:'pm',style:'left:'+w(g.budget),title:'Orçamento previsto'}):null),
+      h('div',{class:'legend'},
+        h('span',null,h('i',{class:'sw pd'}),'Pago '+money(g.paid)),
+        h('span',null,h('i',{class:'sw pu'}),'Por pagar '+money(g.unpaid)),
+        g.budget!=null?h('span',null,h('i',{class:'sw pm'}),'Orçamento previsto '+money(g.budget)):null),
+      h('p',{style:'margin-top:12px',class:dev>0?'neg':null,text:msg}),
+      proj?h('p',{class:'sub',style:'margin-top:4px',text:proj}):null));
+}
+function deleteEvent(e,all){
+  confirmModal({title:'Eliminar evento',
+    text:all.length?'Este evento tem '+all.length+(all.length===1?' custo registado':' custos registados')+' ('+money(sum(all))+'). Ao eliminar o evento, estes registos também são eliminados. Esta ação não pode ser anulada. Se só quer arquivar o evento, use Concluir.':'Eliminar o evento "'+e.nome+'"? Esta ação não pode ser anulada.',
+    label:all.length?'Eliminar evento e custos':'Eliminar evento',danger:true,
+    onConfirm:async()=>{ location.hash='eventos'; S.costs=S.costs.filter(c=>c.eventoId!==e.id); await del('events',e.id); toast('Evento eliminado'); }});
+}
+
+/* ---------- fornecedores ---------- */
+function viewSuppliers(){
+  let list=S.suppliers.slice().sort((a,b)=>coll.compare(a.nome,b.nome));
+  if(ui.sState==='ativos') list=list.filter(s=>s.ativo);
+  if(ui.sState==='inativos') list=list.filter(s=>!s.ativo);
+  const q=ui.sq.trim().toLowerCase();
+  if(q) list=list.filter(s=>(s.nome+' '+(s.nif||'')).toLowerCase().indexOf(q)>=0);
+  return [
+    h('div',{class:'head'},h('div',null,h('h1',{text:'Fornecedores'}),h('p',{class:'muted',text:'Catálogo único, reutilizável em todos os eventos.'})),
+      h('div',{class:'actions'},h('button',{class:'btn primary',text:'Novo fornecedor',onclick:()=>supplierForm()}))),
+    h('div',{class:'toolbar'},
+      seg([['todos','Todos'],['ativos','Ativos'],['inativos','Inativos']],ui.sState,v=>{ui.sState=v;render();}),
+      h('div',{class:'grow'},h('input',{id:'s-q',type:'search',placeholder:'Pesquisar por nome ou NIF',value:ui.sq,'aria-label':'Pesquisar fornecedores',oninput:ev=>{ui.sq=ev.target.value;render();}}))),
+    h('section',{class:'card'},!list.length?empty(S.suppliers.length?'Nenhum fornecedor corresponde à pesquisa':'Ainda não há fornecedores','',!S.suppliers.length?h('button',{class:'btn primary',text:'Novo fornecedor',onclick:()=>supplierForm()}):null):
+      h('div',{class:'tscroll'},h('table',{class:'tbl'},
+        h('thead',null,h('tr',null,th('Fornecedor'),th('NIF'),th('Contacto'),th('Despesas',1),th('Total',1),th('Estado'),h('th'))),
+        h('tbody',null,list.map(s=>{
+          const cs=S.costs.filter(c=>c.fornecedorId===s.id);
+          return h('tr',null,
+            h('td',{style:'font-weight:500;overflow-wrap:anywhere',text:s.nome}),
+            h('td',{style:'font-family:var(--mono);white-space:nowrap',text:s.nif||'—'}),
+            h('td',null,[s.email,s.telefone].filter(Boolean).map(x=>h('div',{class:'sub',text:x}))),
+            h('td',{class:'num',text:String(cs.length)}),h('td',{class:'num',text:money(sum(cs))}),
+            h('td',null,s.ativo?pill('Ativo','good'):pill('Inativo')),
+            h('td',{class:'acts'},
+              h('button',{class:'btn sm ghost',text:'Ver custos',onclick:()=>supplierCosts(s)}),
+              h('button',{class:'btn sm ghost',text:'Editar',onclick:()=>supplierForm(s)}),
+              h('button',{class:'btn sm ghost',text:s.ativo?'Desativar':'Ativar',onclick:async()=>{await put('suppliers',Object.assign({},s,{ativo:!s.ativo}));toast(s.ativo?'Fornecedor desativado':'Fornecedor ativado');}}),
+              cs.length?null:h('button',{class:'btn sm ghost danger',text:'Eliminar',onclick:()=>confirmModal({title:'Eliminar fornecedor',text:'Eliminar "'+s.nome+'"? Só é possível porque não tem custos associados.',label:'Eliminar',danger:true,onConfirm:async()=>{await del('suppliers',s.id);toast('Fornecedor eliminado');}})})));
+        })))))
+  ];
+}
+function supplierForm(s){
+  formModal({title:s?'Editar fornecedor':'Novo fornecedor',
+    fields:[
+      {k:'nome',label:'Nome',required:true,full:true},
+      {k:'nif',label:'NIF',inputmode:'numeric',hint:'Opcional. 9 dígitos; não pode repetir-se.'},
+      {k:'telefone',label:'Telefone',type:'tel'},
+      {k:'email',label:'Email',type:'email',full:true}],
+    initial:s||{},
+    onSubmit:async v=>{
+      if(!v.nome) return 'Indique o nome do fornecedor.';
+      const nif=v.nif.replace(/\s/g,'');
+      if(nif){
+        if(!nifValid(nif)) return 'NIF inválido: são 9 dígitos e o último é um dígito de controlo.';
+        if(S.suppliers.some(x=>x.nif===nif&&(!s||x.id!==s.id))) return 'Já existe um fornecedor com este NIF.';
+      }
+      if(v.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return 'O email não parece válido.';
+      await put('suppliers',Object.assign({ativo:true,criadoEm:Date.now()},s||{},{id:s?s.id:uid('f'),nome:v.nome,nif,telefone:v.telefone,email:v.email}));
+      toast(s?'Fornecedor atualizado':'Fornecedor criado');
+    }});
+}
+function supplierCosts(s){
+  const cs=S.costs.filter(c=>c.fornecedorId===s.id).sort((a,b)=>a.data<b.data?1:-1);
+  openModal('Custos de '+s.nome,h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+    cs.length?h('div',{class:'tscroll'},h('table',{class:'tbl'},
+      h('thead',null,h('tr',null,th('Data'),th('Evento'),th('Descrição'),th('Valor',1))),
+      h('tbody',null,cs.map(c=>{const e=evOf(c.eventoId);return h('tr',null,h('td',{text:fdate(c.data),style:'white-space:nowrap'}),h('td',null,e?h('a',{class:'rowlink',href:'#evento-'+e.id,text:e.nome,onclick:closeModal}):'—'),h('td',{text:c.descricao}),h('td',{class:'num',text:money(c.valorCent)}));})),
+      h('tfoot',null,h('tr',null,h('td',{colspan:3,text:'Total'}),h('td',{class:'num',text:money(sum(cs))}))))):empty('Sem custos associados','Este fornecedor ainda não foi usado em nenhuma despesa.'),
+    h('div',{style:'display:flex;justify-content:flex-end'},h('button',{class:'btn',text:'Fechar',onclick:closeModal}))),true);
+}
+
+/* ---------- tipos de custo ---------- */
+function viewTypes(){
+  let list=S.types.slice().sort((a,b)=>coll.compare(a.nome,b.nome));
+  if(ui.tState==='ativos') list=list.filter(t=>t.ativo);
+  if(ui.tState==='inativos') list=list.filter(t=>!t.ativo);
+  return [
+    h('div',{class:'head'},h('div',null,h('h1',{text:'Tipos de custo'}),h('p',{class:'muted',text:'Categorias usadas no registo das despesas. Alterar o nome atualiza também o histórico.'})),
+      h('div',{class:'actions'},h('button',{class:'btn primary',text:'Novo tipo',onclick:()=>typeForm()}))),
+    h('div',{class:'toolbar'},seg([['todos','Todos'],['ativos','Ativos'],['inativos','Inativos']],ui.tState,v=>{ui.tState=v;render();})),
+    h('section',{class:'card'},!list.length?empty(S.types.length?'Nenhum tipo neste filtro':'Ainda não há tipos de custo','Sem tipos ativos não é possível registar despesas.',!S.types.length?h('button',{class:'btn primary',text:'Criar tipos predefinidos',onclick:createDefaultTypes}):null):
+      h('div',{class:'tscroll'},h('table',{class:'tbl'},
+        h('thead',null,h('tr',null,th('Tipo'),th('Despesas',1),th('Total',1),th('Estado'),h('th'))),
+        h('tbody',null,list.map(t=>{
+          const cs=S.costs.filter(c=>c.tipoId===t.id);
+          return h('tr',null,h('td',{style:'font-weight:500',text:t.nome}),h('td',{class:'num',text:String(cs.length)}),h('td',{class:'num',text:money(sum(cs))}),
+            h('td',null,t.ativo?pill('Ativo','good'):pill('Inativo')),
+            h('td',{class:'acts'},
+              h('button',{class:'btn sm ghost',text:'Editar',onclick:()=>typeForm(t)}),
+              h('button',{class:'btn sm ghost',text:t.ativo?'Desativar':'Ativar',onclick:async()=>{await put('types',Object.assign({},t,{ativo:!t.ativo}));toast(t.ativo?'Tipo desativado':'Tipo ativado');}}),
+              cs.length?null:h('button',{class:'btn sm ghost danger',text:'Eliminar',onclick:()=>confirmModal({title:'Eliminar tipo de custo',text:'Eliminar "'+t.nome+'"? Só é possível porque não tem custos associados.',label:'Eliminar',danger:true,onConfirm:async()=>{await del('types',t.id);toast('Tipo eliminado');}})})));
+        })))))
+  ];
+}
+function typeForm(t){
+  formModal({title:t?'Editar tipo de custo':'Novo tipo de custo',fields:[{k:'nome',label:'Nome',required:true,full:true}],initial:t||{},
+    onSubmit:async v=>{
+      if(!v.nome) return 'Indique o nome do tipo de custo.';
+      if(S.types.some(x=>coll.compare(x.nome,v.nome)===0&&(!t||x.id!==t.id))) return 'Já existe um tipo de custo com este nome.';
+      await put('types',Object.assign({ativo:true},t||{},{id:t?t.id:uid('t'),nome:v.nome}));
+      toast(t?'Tipo atualizado':'Tipo criado');
+    }});
+}
+const DEFAULT_TYPES=['Espaço e aluguer','Alimentação e catering','Comunicação e publicidade','Equipamentos','Logística e transporte','Alojamento','Serviços externos','Outros'];
+async function ensureTypes(names){
+  const map={};
+  for(const n of names){
+    let t=S.types.find(x=>coll.compare(x.nome,n)===0);
+    if(!t){ t={id:uid('t'),nome:n,ativo:true}; await put('types',t); }
+    map[n]=t.id;
+  }
+  return map;
+}
+async function createDefaultTypes(){ await ensureTypes(DEFAULT_TYPES); toast('Tipos de custo criados'); }
+
+/* ---------- dados de exemplo ---------- */
+async function loadSample(){
+  toast('A carregar exemplo…');
+  const T=await ensureTypes(DEFAULT_TYPES);
+  const mk=(nome,b8,email,tel,ativo)=>({id:uid('f'),nome,nif:withCheck(b8),email,telefone:tel,ativo,exemplo:true,criadoEm:Date.now()});
+  const F={
+    espaco:mk('Espaço Atlântico, Lda','50234567','reservas@espacoatlantico.example','244 000 101',true),
+    catering:mk('Sabores do Tejo Catering','50876543','geral@saboresdotejo.example','244 000 102',true),
+    som:mk('Luz & Som Produções','51234508','producao@luzesom.example','244 000 103',true),
+    grafica:mk('Gráfica Beira Mar','50412399','','244 000 104',false),
+    transp:mk('TransLis Logística','50598123','operacoes@translis.example','244 000 105',true),
+    hotel:mk('Hotel Praça Nova','50711456','eventos@pracanova.example','244 000 106',true)};
+  const ev=(nome,local,di,df,orc,estado,descricao)=>({id:uid('e'),nome,local,dataInicio:di,dataFim:df,orcamento:orc,estado,descricao,exemplo:true,criadoEm:0});
+  const E1=ev('Conferência anual de clientes','Lisboa','2026-10-14','2026-10-15',1250000,'concluido','Dois dias de apresentações e workshops para clientes.');
+  const E2=ev('Jantar de Natal da equipa','Leiria','2026-12-19','2026-12-19',320000,'ativo','Jantar de fim de ano para toda a equipa.');
+  const E3=ev('Feira de Indústria 4.0','Porto','2027-03-10','2027-03-12',2400000,'ativo','Stand de 36 m² e demonstrações ao vivo.');
+  const E4=ev('Workshop de clientes Q1','Leiria','2027-02-18','2027-02-18',null,'ativo','Ainda sem orçamento aprovado.');
+  const rows=[
+    [E1,'Espaço e aluguer',F.espaco,'Aluguer da sala principal (2 dias)',420000,'2026-09-20'],
+    [E1,'Alimentação e catering',F.catering,'Coffee breaks e almoço, 120 pessoas',336000,'2026-10-15'],
+    [E1,'Equipamentos',F.som,'Som, projeção e técnico',185000,'2026-10-13'],
+    [E1,'Comunicação e publicidade',F.grafica,'Programas e cartazes impressos',64000,'2026-10-01'],
+    [E1,'Alojamento',F.hotel,'Alojamento de 4 oradores',124000,'2026-10-14'],
+    [E1,'Outros',null,'Material de secretariado',8640,'2026-10-12'],
+    [E2,'Alimentação e catering',F.catering,'Jantar para 22 pessoas',231000,'2026-12-01'],
+    [E2,'Espaço e aluguer',F.espaco,'Sala e decoração',78000,'2026-12-03'],
+    [E2,'Serviços externos',null,'Animação musical',45000,'2026-12-10'],
+    [E3,'Espaço e aluguer',F.espaco,'Reserva do stand (36 m²)',980000,'2026-11-20'],
+    [E3,'Alojamento',F.hotel,'6 quartos, 3 noites',270000,'2026-12-02'],
+    [E3,'Equipamentos',F.som,'Monitores e iluminação do stand',215000,'2026-12-05'],
+    [E3,'Logística e transporte',F.transp,'Transporte de equipamento',112000,'2026-12-09'],
+    [E3,'Comunicação e publicidade',F.grafica,'Brochuras (1.ª tiragem)',138000,'2026-11-28'],
+    [E4,'Espaço e aluguer',F.espaco,'Sala de formação',52000,'2026-12-11'],
+    [E4,'Alimentação e catering',F.catering,'Almoço de trabalho',41000,'2026-12-11'],
+    [E4,'Outros',null,'Material de apoio',9550,'2026-12-12']];
+  const PAY_SAMPLE=['p','p','p','p','p','p','p',0,0,500000,'p',0,0,0,'p',0,0];
+  let t=Date.now()-1000*rows.length;
+  for(const k of Object.keys(F)) await put('suppliers',F[k]);
+  for(const e of [E1,E2,E3,E4]){ e.criadoEm=(t+=10); await put('events',e); }
+  for(const r of rows){
+    await put('costs',{id:uid('c'),eventoId:r[0].id,tipoId:T[r[1]],fornecedorId:r[2]?r[2].id:null,descricao:r[3],valorCent:r[4],data:r[5],notas:'',pagamento:PAY_SAMPLE[rows.indexOf(r)]==='p'?'pago':(PAY_SAMPLE[rows.indexOf(r)]>0?'parcial':'nao_pago'),valorPagoCent:PAY_SAMPLE[rows.indexOf(r)]==='p'?r[4]:(PAY_SAMPLE[rows.indexOf(r)]||0),exemplo:true,criadoEm:new Date(r[5]+'T12:00:00').getTime()});
+  }
+  toast('Dados de exemplo carregados');
+}
+async function removeSample(){
+  const evIds=new Set(S.events.filter(e=>e.exemplo).map(e=>e.id));
+  for(const c of S.costs.filter(c=>c.exemplo||evIds.has(c.eventoId))) await del('costs',c.id);
+  for(const e of S.events.filter(e=>e.exemplo)) await del('events',e.id);
+  for(const s of S.suppliers.filter(s=>s.exemplo)){
+    if(S.costs.some(c=>c.fornecedorId===s.id)){ const n=Object.assign({},s); delete n.exemplo; await put('suppliers',n); }
+    else await del('suppliers',s.id);
+  }
+  toast('Dados de exemplo removidos');
+}
+
+/* ---------- composição ---------- */
+function render(){
+  if(sync.mode!=='ready'){ $('#app').replaceChildren(statusView()); return; }
+  const a=document.activeElement, fid=a&&a.id, ss=a&&a.selectionStart, se=a&&a.selectionEnd;
+  const r=route();
+  const body=(r.name==='dashboard'?viewDashboard():r.name==='eventos'?viewEvents():r.name==='evento'?viewEvent(r.id):r.name==='fornecedores'?viewSuppliers():r.name==='dados'?viewData():viewTypes());
+  $('#app').replaceChildren(h('div',{class:'shell'},sidebar(r),h('main',{id:'main'},body)));
+  if(fid){ const el=document.getElementById(fid); if(el){ el.focus(); try{ if(ss!=null) el.setSelectionRange(ss,se); }catch(e){} } }
+}
+window.addEventListener('hashchange',()=>{ render(); window.scrollTo(0,0); });
+init();
+})();
+</script>
+</body>
+</html>
