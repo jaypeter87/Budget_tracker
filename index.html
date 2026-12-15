@@ -198,6 +198,7 @@ main{min-width:0;display:flex;flex-direction:column;gap:20px}
 .loginw .card{width:min(420px,100%);display:flex;flex-direction:column;gap:18px;padding:24px}
 .form.single{grid-template-columns:minmax(0,1fr)}
 .syncline .btn{padding-left:0}
+.deploybr{font-family:var(--mono);color:var(--fg);overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -487,11 +488,13 @@ function metrics(e,list){
 }
 
 /* ---------- estado da interface ---------- */
-const ui={evQ:'',evState:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'resumo',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cur:null};
+const ui={evQ:'',evState:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'resumo',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null};
 function route(){
   const x=location.hash.replace(/^#/,'');
   if(x.indexOf('evento-')===0) return {name:'evento',id:x.slice(7)};
-  if(x==='eventos'||x==='fornecedores'||x==='configuracoes'||x==='dados') return {name:x};
+  // ligação antiga: Fornecedores passou para dentro de Configurações
+  if(x==='fornecedores'){ ui.cfg='fornecedores'; try{ history.replaceState(null,'','#configuracoes'); }catch(e){} return {name:'configuracoes'}; }
+  if(x==='eventos'||x==='configuracoes'||x==='dados') return {name:x};
   return {name:'dashboard'};
 }
 
@@ -589,6 +592,36 @@ function confirmModal(o){
       h('button',{type:'button',class:'btn '+(o.danger?'danger solid':'primary'),text:o.label,onclick:async()=>{ closeModal(); try{ await o.onConfirm(); }catch(ex){ toast(errMsg(ex),true); } }}))));
 }
 
+/* ---------- indicação do deploy (GitHub Pages) ---------- */
+// Só funciona quando o site está em <utilizador>.github.io/<repositório>/. Lê o último
+// "deployment" do GitHub Pages através da API pública (sem token) e guarda o resultado
+// 5 minutos na sessão para não gastar o limite de pedidos do GitHub.
+const deploy={info:null};
+async function loadDeploy(){
+  const m=/^([^.]+)\.github\.io$/i.exec(location.hostname), repo=location.pathname.split('/')[1];
+  if(!m||!repo) return;
+  const key='deploy:'+m[1]+'/'+repo, hdr={headers:{Accept:'application/vnd.github+json'}};
+  try{ const c=JSON.parse(sessionStorage.getItem(key)||'null'); if(c&&Date.now()-c.t<300000){ deploy.info=c.v; return; } }catch(e){}
+  try{
+    const r=await fetch('https://api.github.com/repos/'+m[1]+'/'+repo+'/deployments?environment=github-pages&per_page=1',hdr);
+    if(!r.ok) return;
+    const d=(await r.json())[0]; if(!d) return;
+    let state='';
+    try{ const s=await fetch(d.statuses_url+'?per_page=1',hdr); if(s.ok){ const a=await s.json(); state=a[0]?a[0].state:''; } }catch(e){}
+    const ref=String(d.ref||'').replace(/^refs\/heads\//,'');
+    deploy.info={branch:/^[0-9a-f]{40}$/.test(ref)?'':ref,sha:String(d.sha||'').slice(0,7),state};
+    try{ sessionStorage.setItem(key,JSON.stringify({t:Date.now(),v:deploy.info})); }catch(e){}
+  }catch(e){}
+}
+function deployEl(){
+  const d=deploy.info; if(!d) return null;
+  const st=({in_progress:'a publicar…',queued:'a publicar…',pending:'a publicar…',failure:'falhou',error:'falhou'})[d.state]||'';
+  return h('div',{class:'syncline deploy',title:'Branch que o GitHub Pages está a servir neste site'},
+    h('div',{text:'Deploy'}),
+    h('div',{class:'deploybr',text:d.branch||'(commit '+d.sha+')'}),
+    h('div',{text:[d.branch?d.sha:'',st].filter(Boolean).join(' · ')}));
+}
+
 /* ---------- barra lateral ---------- */
 function sidebar(r){
   const item=(href,label,on)=>h('a',{class:'nav-item',href:'#'+href,'aria-current':on?'page':null,text:label});
@@ -597,12 +630,11 @@ function sidebar(r){
     h('nav',{class:'nav','aria-label':'Módulos'},
       item('dashboard','Dashboard',r.name==='dashboard'),
       item('eventos','Eventos',r.name==='eventos'||r.name==='evento'),
-      item('fornecedores','Fornecedores',r.name==='fornecedores'),
-      h('div',{class:'nav-label',text:'Configurações'}),
-      item('configuracoes','Tipos de custo',r.name==='configuracoes'),
+      item('configuracoes','Configurações',r.name==='configuracoes'),
       item('dados','Importar / exportar',r.name==='dados')),
     h('div',{class:'syncline'},h('div',{text:'Dados partilhados'}),h('div',{text:sync.email,style:'overflow-wrap:anywhere'}),
-      h('button',{class:'btn sm ghost',style:'margin-top:4px',text:'Terminar sessão',onclick:logout})));
+      h('button',{class:'btn sm ghost',style:'margin-top:4px',text:'Terminar sessão',onclick:logout})),
+    deployEl());
 }
 
 /* ---------- dashboard ---------- */
@@ -809,21 +841,15 @@ function tabCustos(e,list,locked){
 function costForm(e,c){
   const types=S.types.filter(t=>t.ativo||(c&&c.tipoId===t.id)).sort((a,b)=>coll.compare(a.nome,b.nome));
   const sups=S.suppliers.filter(s=>s.ativo||(c&&c.fornecedorId===s.id)).sort((a,b)=>coll.compare(a.nome,b.nome));
-  if(!types.length){
-    openModal('Adicionar custo',h('div',{style:'display:flex;flex-direction:column;gap:14px'},
-      h('p',{text:'Antes de registar custos é preciso ter pelo menos um tipo de custo ativo.'}),
-      h('div',{style:'display:flex;justify-content:flex-end;gap:8px'},h('button',{class:'btn',text:'Fechar',onclick:closeModal}),
-        h('button',{class:'btn primary',text:'Criar tipos predefinidos',onclick:async()=>{closeModal();await createDefaultTypes();}}),
-        h('a',{class:'btn',href:'#configuracoes',text:'Ir para tipos de custo',onclick:closeModal}))));
-    return;
-  }
   formModal({title:c?'Editar custo':'Adicionar custo',
     fields:[
       {k:'descricao',label:'Descrição',required:true,full:true},
       {k:'valor',label:'Valor (€)',required:true,inputmode:'decimal',hint:'Superior a zero, até duas casas decimais.'},
       {k:'data',label:'Data',type:'date',required:true},
-      {k:'tipoId',label:'Tipo de custo',type:'select',required:true,options:[{v:'',l:'Escolha…'}].concat(types.map(t=>({v:t.id,l:t.nome+(t.ativo?'':' (inativo)')})))},
-      {k:'fornecedorId',label:'Fornecedor',type:'select',options:[{v:'',l:'Sem fornecedor'}].concat(sups.map(s=>({v:s.id,l:s.nome+(s.ativo?'':' (inativo)')})))},
+      {k:'tipoId',label:'Tipo de custo',type:'select',required:true,options:[{v:'',l:'Escolha…'}].concat(types.map(t=>({v:t.id,l:t.nome+(t.ativo?'':' (inativo)')})),[{v:NEW,l:'+ Novo tipo de custo…'}])},
+      {k:'fornecedorId',label:'Fornecedor',type:'select',options:[{v:'',l:'Sem fornecedor'}].concat(sups.map(s=>({v:s.id,l:s.nome+(s.ativo?'':' (inativo)')})),[{v:NEW,l:'+ Novo fornecedor…'}])},
+      {k:'novoTipo',label:'Nome do novo tipo de custo',required:true,showWhen:{k:'tipoId',v:NEW},hint:'Fica guardado em Configurações.'},
+      {k:'novoFornecedor',label:'Nome do novo fornecedor',required:true,showWhen:{k:'fornecedorId',v:NEW},hint:'Fica guardado em Configurações; pode completar os dados lá.'},
       {k:'pagamento',label:'Pagamento',type:'select',options:PAG_OPTS},
       {k:'valorPago',label:'Valor já pago (€)',inputmode:'decimal',showWhen:{k:'pagamento',v:'parcial'},hint:'Superior a zero e inferior ao valor da despesa.'},
       {k:'notas',label:'Notas',type:'textarea',full:true}],
@@ -834,14 +860,36 @@ function costForm(e,c){
       if(val==null||isNaN(val)||val<=0) return 'O valor tem de ser superior a zero, com no máximo duas casas decimais.';
       if(!v.data) return 'Indique a data da despesa.';
       if(!v.tipoId) return 'Escolha o tipo de custo.';
-      const t=typeOf(v.tipoId); if(!t||(!t.ativo&&!(c&&c.tipoId===t.id))) return 'Escolha um tipo de custo ativo.';
-      if(v.fornecedorId){ const s=supOf(v.fornecedorId); if(!s||(!s.ativo&&!(c&&c.fornecedorId===s.id))) return 'Escolha um fornecedor ativo.'; }
+      // tipo de custo: existente, ou novo criado na hora
+      let tipoId=v.tipoId, novoTipo=null;
+      if(tipoId===NEW){
+        if(!v.novoTipo) return 'Indique o nome do novo tipo de custo.';
+        const ex=S.types.find(x=>coll.compare(x.nome,v.novoTipo)===0);
+        if(ex){ if(!ex.ativo) return 'Já existe um tipo de custo inativo com este nome. Ative-o em Configurações ou use outro nome.'; tipoId=ex.id; }
+        else { novoTipo={id:uid('t'),nome:v.novoTipo,ativo:true}; tipoId=novoTipo.id; }
+      } else {
+        const t=typeOf(tipoId); if(!t||(!t.ativo&&!(c&&c.tipoId===t.id))) return 'Escolha um tipo de custo ativo.';
+      }
+      // fornecedor: opcional, existente, ou novo criado na hora
+      let fornecedorId=v.fornecedorId||null, novoForn=null;
+      if(fornecedorId===NEW){
+        if(!v.novoFornecedor) return 'Indique o nome do novo fornecedor.';
+        const ex=S.suppliers.find(x=>coll.compare(x.nome,v.novoFornecedor)===0);
+        if(ex){ if(!ex.ativo) return 'Já existe um fornecedor inativo com este nome. Ative-o em Configurações ou use outro nome.'; fornecedorId=ex.id; }
+        else { novoForn={id:uid('f'),nome:v.novoFornecedor,nif:'',telefone:'',email:'',ativo:true,criadoEm:Date.now()}; fornecedorId=novoForn.id; }
+      } else if(fornecedorId){
+        const s=supOf(fornecedorId); if(!s||(!s.ativo&&!(c&&c.fornecedorId===s.id))) return 'Escolha um fornecedor ativo.';
+      }
       const pg=payFromForm(v,val); if(pg.err) return pg.err;
-      await put('costs',Object.assign({criadoEm:Date.now()},c||{},{id:c?c.id:uid('c'),eventoId:e.id,descricao:v.descricao,valorCent:val,data:v.data,tipoId:v.tipoId,fornecedorId:v.fornecedorId||null,notas:v.notas,pagamento:pg.estado,valorPagoCent:pg.pago}));
-      toast(c?'Custo atualizado':'Custo adicionado');
+      // só grava depois de validar tudo: primeiro o que for novo, depois o custo
+      if(novoTipo) await put('types',novoTipo);
+      if(novoForn) await put('suppliers',novoForn);
+      await put('costs',Object.assign({criadoEm:Date.now()},c||{},{id:c?c.id:uid('c'),eventoId:e.id,descricao:v.descricao,valorCent:val,data:v.data,tipoId:tipoId,fornecedorId:fornecedorId,notas:v.notas,pagamento:pg.estado,valorPagoCent:pg.pago}));
+      toast(c?'Custo atualizado':(novoTipo||novoForn?'Custo adicionado, com '+[novoTipo?'novo tipo de custo':null,novoForn?'novo fornecedor':null].filter(Boolean).join(' e '):'Custo adicionado'));
     }});
 }
 /* ---------- pagamentos ---------- */
+const NEW='__novo__'; // valor da opção "+ Novo …" nas listas do formulário de custo
 const PAG_OPTS=[{v:'nao_pago',l:'Não pago'},{v:'parcial',l:'Pago parcialmente'},{v:'pago',l:'Pago'}];
 function payFromForm(v,total){
   const st=v.pagamento||'nao_pago';
@@ -902,6 +950,15 @@ function deleteEvent(e,all){
     onConfirm:async()=>{ location.hash='eventos'; S.costs=S.costs.filter(c=>c.eventoId!==e.id); await del('events',e.id); toast('Evento eliminado'); }});
 }
 
+/* ---------- configurações (fornecedores e tipos de custo) ---------- */
+function viewSettings(){
+  return [
+    h('div',{class:'head'},h('div',null,h('h1',{text:'Configurações'}),h('p',{class:'muted',text:'Fornecedores e tipos de custo usados no registo das despesas.'}))),
+    h('div',{class:'tabs',role:'tablist'},[['fornecedores','Fornecedores'],['tipos','Tipos de custo']].map(t=>
+      h('button',{type:'button','aria-current':String(ui.cfg===t[0]),text:t[1],onclick:()=>{ui.cfg=t[0];render();}})))
+  ].concat(ui.cfg==='tipos'?viewTypes():viewSuppliers());
+}
+
 /* ---------- fornecedores ---------- */
 function viewSuppliers(){
   let list=S.suppliers.slice().sort((a,b)=>coll.compare(a.nome,b.nome));
@@ -910,7 +967,7 @@ function viewSuppliers(){
   const q=ui.sq.trim().toLowerCase();
   if(q) list=list.filter(s=>(s.nome+' '+(s.nif||'')).toLowerCase().indexOf(q)>=0);
   return [
-    h('div',{class:'head'},h('div',null,h('h1',{text:'Fornecedores'}),h('p',{class:'muted',text:'Catálogo único, reutilizável em todos os eventos.'})),
+    h('div',{class:'head'},h('div',null,h('h2',{text:'Fornecedores'}),h('p',{class:'muted',text:'Catálogo único, reutilizável em todos os eventos.'})),
       h('div',{class:'actions'},h('button',{class:'btn primary',text:'Novo fornecedor',onclick:()=>supplierForm()}))),
     h('div',{class:'toolbar'},
       seg([['todos','Todos'],['ativos','Ativos'],['inativos','Inativos']],ui.sState,v=>{ui.sState=v;render();}),
@@ -970,7 +1027,7 @@ function viewTypes(){
   if(ui.tState==='ativos') list=list.filter(t=>t.ativo);
   if(ui.tState==='inativos') list=list.filter(t=>!t.ativo);
   return [
-    h('div',{class:'head'},h('div',null,h('h1',{text:'Tipos de custo'}),h('p',{class:'muted',text:'Categorias usadas no registo das despesas. Alterar o nome atualiza também o histórico.'})),
+    h('div',{class:'head'},h('div',null,h('h2',{text:'Tipos de custo'}),h('p',{class:'muted',text:'Categorias usadas no registo das despesas. Alterar o nome atualiza também o histórico.'})),
       h('div',{class:'actions'},h('button',{class:'btn primary',text:'Novo tipo',onclick:()=>typeForm()}))),
     h('div',{class:'toolbar'},seg([['todos','Todos'],['ativos','Ativos'],['inativos','Inativos']],ui.tState,v=>{ui.tState=v;render();})),
     h('section',{class:'card'},!list.length?empty(S.types.length?'Nenhum tipo neste filtro':'Ainda não há tipos de custo','Sem tipos ativos não é possível registar despesas.',!S.types.length?h('button',{class:'btn primary',text:'Criar tipos predefinidos',onclick:createDefaultTypes}):null):
@@ -1068,12 +1125,13 @@ function render(){
   if(sync.mode!=='ready'){ $('#app').replaceChildren(statusView()); return; }
   const a=document.activeElement, fid=a&&a.id, ss=a&&a.selectionStart, se=a&&a.selectionEnd;
   const r=route();
-  const body=(r.name==='dashboard'?viewDashboard():r.name==='eventos'?viewEvents():r.name==='evento'?viewEvent(r.id):r.name==='fornecedores'?viewSuppliers():r.name==='dados'?viewData():viewTypes());
+  const body=(r.name==='dashboard'?viewDashboard():r.name==='eventos'?viewEvents():r.name==='evento'?viewEvent(r.id):r.name==='dados'?viewData():viewSettings());
   $('#app').replaceChildren(h('div',{class:'shell'},sidebar(r),h('main',{id:'main'},body)));
   if(fid){ const el=document.getElementById(fid); if(el){ el.focus(); try{ if(ss!=null) el.setSelectionRange(ss,se); }catch(e){} } }
 }
 window.addEventListener('hashchange',()=>{ render(); window.scrollTo(0,0); });
 init();
+loadDeploy().then(()=>{ if(deploy.info) render(); });
 })();
 </script>
 </body>
