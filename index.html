@@ -329,7 +329,20 @@ main{min-width:0;display:flex;flex-direction:column;gap:20px}
 .loginw{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .loginw .card{width:min(420px,100%);display:flex;flex-direction:column;gap:18px;padding:24px}
 .form.single{grid-template-columns:minmax(0,1fr)}
-.deploybr{font-family:var(--mono)}
+.syncline .btn{padding-left:0}
+.deploybr{font-family:var(--mono);color:var(--fg);overflow-wrap:anywhere}
+
+/* anexos */
+.attw{display:flex;flex-direction:column;gap:16px}
+.attsec{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.attsec-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.attsec-h h3{display:flex;align-items:center;gap:8px}
+.attlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.attlist li{display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg)}
+.attlist li.job{border-style:dashed}
+.attn{min-width:0;flex:1 1 220px}
+.attn .nm{font-weight:500;overflow-wrap:anywhere}
+.atta{display:flex;gap:4px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -390,8 +403,8 @@ const withCheck=b8=>b8+nifDigit(b8);
 const SUPABASE_URL='https://kgpooruxgncxfmmsqpkp.supabase.co';
 const SUPABASE_KEY='sb_publishable_ZD0_hrj4VwiRRGamo2fq7g_ysv8gZx7';
 
-const KINDS=['events','costs','suppliers','types'];
-const S={events:[],costs:[],suppliers:[],types:[]};
+const KINDS=['events','costs','suppliers','types','attachments'];
+const S={events:[],costs:[],suppliers:[],types:[],attachments:[]};
 const sync={mode:'init',userId:null,email:'',err:''};
 let sb=null, rt=null;
 
@@ -417,7 +430,10 @@ const MAP={
     from:r=>({id:r.id,nome:r.nome,nif:r.nif||'',telefone:r.telefone||'',email:r.email||'',ativo:r.ativo,exemplo:!!r.exemplo,criadoEm:Date.parse(r.criado_em)})},
   types:{table:'tipos_custo',
     to:o=>({id:o.id,nome:o.nome,ativo:o.ativo!==false}),
-    from:r=>({id:r.id,nome:r.nome,ativo:r.ativo})}
+    from:r=>({id:r.id,nome:r.nome,ativo:r.ativo})},
+  attachments:{table:'anexos',
+    to:o=>({id:o.id,custo_id:o.custoId,tipo:o.tipo,nome:o.nome,caminho:o.caminho,mime:o.mime,tamanho_original:o.tamOrig,tamanho:o.tam,compactacao:o.comp,criado_em:iso(o.criadoEm)}),
+    from:r=>({id:r.id,custoId:r.custo_id,tipo:r.tipo,nome:r.nome,caminho:r.caminho,mime:r.mime,tamOrig:Number(r.tamanho_original),tam:Number(r.tamanho),comp:r.compactacao,criadoEm:Date.parse(r.criado_em)})}
 };
 
 function errMsg(e){
@@ -440,7 +456,15 @@ async function fetchAll(table){
   }
   return out;
 }
-async function loadKind(k){ S[k]=(await fetchAll(MAP[k].table)).map(MAP[k].from); }
+const isMissingTable=e=>!!e&&(e.code==='PGRST205'||e.code==='42P01'||/could not find the table|does not exist/i.test(e.message||''));
+async function loadKind(k){
+  try{ S[k]=(await fetchAll(MAP[k].table)).map(MAP[k].from); if(k==='attachments') att.missing=false; }
+  catch(e){
+    // Enquanto o SQL dos anexos não for corrido no Supabase, a aplicação continua a funcionar sem anexos.
+    if(k==='attachments'&&isMissingTable(e)){ S[k]=[]; att.missing=true; return; }
+    throw e;
+  }
+}
 async function reload(kinds){
   const before=JSON.stringify(kinds.map(k=>S[k]));
   await Promise.all(kinds.map(loadKind));
@@ -690,7 +714,7 @@ function labelTables(root){
 
 /* ---------- janelas ---------- */
 let lastFocus=null;
-function closeModal(){ $('#modal-root').replaceChildren(); document.removeEventListener('keydown',escKey); if(lastFocus&&lastFocus.focus) try{lastFocus.focus();}catch(e){} }
+function closeModal(){ att.cost=null; att.confirmDel=null; $('#modal-root').replaceChildren(); document.removeEventListener('keydown',escKey); if(lastFocus&&lastFocus.focus) try{lastFocus.focus();}catch(e){} }
 function escKey(ev){ if(ev.key==='Escape') closeModal(); }
 function openModal(title,body,wide){
   lastFocus=document.activeElement;
@@ -1039,7 +1063,7 @@ function viewEvent(id){
     stripCell('Orçamento consumido',g.pct!=null?pct(g.pct):'n/a',g.over?'neg':null),
     stripCell('Total pago',money(g.paid)),
     stripCell('Desvio pago vs previsto',g.dev!=null?signed(g.dev):'n/a',g.dev!=null&&g.dev>0?'neg':null)));
-  if(locked) out.push(h('div',{class:'notice'},'Evento concluído: custos só para consulta. Pode continuar a registar pagamentos.'));
+  if(locked) out.push(h('div',{class:'notice'},'Evento concluído: custos só para consulta. Pode continuar a registar pagamentos e a anexar documentos.'));
   // filtros
   const usedTypes=Array.from(new Set(all.map(c=>c.tipoId))), usedSup=Array.from(new Set(all.filter(c=>c.fornecedorId).map(c=>c.fornecedorId)));
   const sel=(key,label,opts)=>h('label',null,label,h('select',{id:'flt-'+key,onchange:ev=>{ui.f[key]=ev.target.value;render();}},opts.map(o=>h('option',{value:o[0],text:o[1],selected:ui.f[key]===o[0]}))));
@@ -1102,11 +1126,11 @@ function tabCustos(e,list,locked){
       h('thead',null,h('tr',null,sh('data','Data'),h('th',{text:'Descrição'}),sh('tipo','Tipo'),sh('fornecedor','Fornecedor'),sh('valor','Valor',1),sh('pag','Pagamento'),h('th',null))),
       h('tbody',null,rows.map(c=>h('tr',null,
         h('td',{text:fdate(c.data),style:'white-space:nowrap'}),
-        h('td',null,h('div',{style:'overflow-wrap:anywhere',text:c.descricao}),c.notas?h('div',{class:'sub',text:c.notas}):null),
+        h('td',null,h('div',{style:'overflow-wrap:anywhere',text:c.descricao}),c.notas?h('div',{class:'sub',text:c.notas}):null,attSummary(c)),
         h('td',null,typeName(c.tipoId),typeOf(c.tipoId)&&!typeOf(c.tipoId).ativo?h('span',{class:'sub',text:' (inativo)'}):null),
         h('td',null,supName(c.fornecedorId),c.fornecedorId&&supOf(c.fornecedorId)&&!supOf(c.fornecedorId).ativo?h('span',{class:'sub',text:' (inativo)'}):null),
         h('td',{class:'num',text:money(c.valorCent)}),
-        payTd(c),h('td',{class:'acts'},h('button',{class:'btn sm ghost',text:'Pagamento',onclick:()=>payForm(e,c)}),locked?null:h('button',{class:'btn sm ghost',text:'Editar',onclick:()=>costForm(e,c)}),locked?null:h('button',{class:'btn sm ghost danger',text:'Eliminar',onclick:()=>confirmModal({title:'Eliminar custo',text:'Eliminar "'+c.descricao+'" ('+money(c.valorCent)+')? Os indicadores do evento são atualizados.',label:'Eliminar',danger:true,onConfirm:async()=>{await del('costs',c.id);toast('Custo eliminado');}})}))))),
+        payTd(c),h('td',{class:'acts'},h('button',{class:'btn sm ghost',text:'Anexos'+(attOf(c.id).length?' ('+attOf(c.id).length+')':''),onclick:()=>attModal(e,c)}),h('button',{class:'btn sm ghost',text:'Pagamento',onclick:()=>payForm(e,c)}),locked?null:h('button',{class:'btn sm ghost',text:'Editar',onclick:()=>costForm(e,c)}),locked?null:h('button',{class:'btn sm ghost danger',text:'Eliminar',onclick:()=>confirmModal({title:'Eliminar custo',text:'Eliminar "'+c.descricao+'" ('+money(c.valorCent)+')?'+(attOf(c.id).length?' Os '+attOf(c.id).length+' anexos deste custo também são eliminados.':'')+' Os indicadores do evento são atualizados.',label:'Eliminar',danger:true,onConfirm:async()=>{await removeFilesOfCosts([c.id]);await del('costs',c.id);toast('Custo eliminado');}})}))))),
       h('tfoot',null,h('tr',null,h('td',{colspan:4,text:'Total acumulado'+(rows.length!==costsOf(e.id).length?' (listagem atual)':'')}),h('td',{class:'num',text:money(sum(rows))}),h('td'),h('td')),h('tr',null,h('td',{colspan:4,text:'Total pago'}),h('td',{class:'num',text:money(sumPaid(rows))}),h('td'),h('td')),h('tr',null,h('td',{colspan:4,text:'Por pagar'}),h('td',{class:'num',text:money(sum(rows)-sumPaid(rows))}),h('td'),h('td'))))));
 }
 function costForm(e,c){
@@ -1214,11 +1238,188 @@ function payCard(g){
       h('p',{style:'margin-top:12px',class:dev>0?'neg':null,text:msg}),
       proj?h('p',{class:'sub',style:'margin-top:4px',text:proj}):null));
 }
+/* ---------- anexos (orçamentos, faturas, comprovativos de pagamento) ---------- */
+// Os ficheiros ficam no Storage do Supabase (bucket privado "anexos"), numa pasta por custo,
+// e cada um tem uma linha na tabela "anexos". Antes do envio, tudo é compactado no navegador:
+//  - fotografias e imagens: lado maior reduzido a 1600 px e gravadas no formato mais leve (WebP ou JPEG);
+//  - PDF e outros ficheiros: compressão gzip sem perdas (só fica se realmente poupar espaço).
+// Ao abrir ou transferir, o ficheiro é descompactado e volta ao formato original.
+const BUCKET='anexos';
+const ATT_TYPES=[
+  {k:'orcamento',l:'Orçamentos',one:'orçamento',many:'orçamentos'},
+  {k:'fatura',l:'Faturas',one:'fatura',many:'faturas'},
+  {k:'comprovativo',l:'Comprovativos de pagamento',one:'comprovativo',many:'comprovativos'}];
+const ATT_MAX=25*1024*1024;          // tamanho máximo do ficheiro original
+const IMG_MAX_SIDE=1600, IMG_Q=0.6;  // imagens: lado maior e qualidade
+const ATT_ACCEPT='image/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,.txt,.csv,.xml';
+const RASTER=/^image\/(jpeg|png|webp|bmp|avif|heic|heif|tiff)$/i;
+const att={missing:false,cost:null,jobs:[],confirmDel:null,t:null};
+const attOf=cid=>S.attachments.filter(a=>a.custoId===cid).sort((a,b)=>(a.criadoEm||0)-(b.criadoEm||0));
+const NUM1=new Intl.NumberFormat('pt-PT',{maximumFractionDigits:1});
+const fsize=b=>b<1024?b+' B':(b<1048576?NUM1.format(b/1024)+' KB':NUM1.format(b/1048576)+' MB');
+const extOf=n=>{ const m=/\.([a-z0-9]{1,8})$/i.exec(n||''); return m?m[1].toLowerCase():''; };
+const baseName=n=>String(n||'ficheiro').replace(/\.[a-z0-9]{1,8}$/i,'')||'ficheiro';
+const dayOf=ms=>{ const d=new Date(ms||Date.now()); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+
+function attErr(e){
+  const m=String((e&&(e.message||e.error))||'');
+  if(/bucket not found/i.test(m)) return 'Falta criar o espaço de ficheiros "anexos" no Supabase (ficheiro supabase/anexos.sql).';
+  if(/maximum allowed size|too large|payload/i.test(m)) return 'O ficheiro é demasiado grande para o Supabase.';
+  if(/row-level security|unauthorized|not allowed/i.test(m)) return 'Sem permissão para guardar ficheiros. Confirme que correu o supabase/anexos.sql.';
+  return errMsg(e);
+}
+
+/* compressão */
+function toBlobP(cv,type,q){ return new Promise(r=>{ try{ cv.toBlob(b=>r(b&&b.type===type?b:null),type,q); }catch(e){ r(null); } }); }
+async function shrinkImage(file){
+  let bmp;
+  try{ bmp=await createImageBitmap(file,{imageOrientation:'from-image'}); }
+  catch(e){ try{ bmp=await createImageBitmap(file); }catch(e2){ return null; } }
+  const s=Math.min(1,IMG_MAX_SIDE/Math.max(bmp.width,bmp.height));
+  const w=Math.max(1,Math.round(bmp.width*s)), hh=Math.max(1,Math.round(bmp.height*s));
+  const cv=document.createElement('canvas'); cv.width=w; cv.height=hh;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,w,hh); // fundo branco para imagens com transparência
+  ctx.imageSmoothingQuality='high'; ctx.drawImage(bmp,0,0,w,hh);
+  if(bmp.close) bmp.close();
+  // o Safari não grava WebP: nesse caso fica JPEG. Fica sempre o mais pequeno.
+  const c=(await Promise.all([toBlobP(cv,'image/webp',IMG_Q),toBlobP(cv,'image/jpeg',IMG_Q)])).filter(Boolean);
+  return c.length?c.sort((a,b)=>a.size-b.size)[0]:null;
+}
+async function gzip(blob){
+  if(typeof CompressionStream==='undefined') return null;
+  try{ return await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob(); }catch(e){ return null; }
+}
+async function gunzip(blob){ return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob(); }
+async function compressFile(file){
+  const mime=file.type||'application/octet-stream';
+  if(RASTER.test(mime)){
+    const b=await shrinkImage(file);
+    if(b&&b.size<file.size) return {blob:b,mime:b.type,comp:'imagem',nome:baseName(file.name)+(b.type==='image/webp'?'.webp':'.jpg')};
+  }
+  const g=await gzip(file);
+  if(g&&g.size<file.size*0.98) return {blob:g,mime,comp:'gzip',nome:file.name};
+  return {blob:file,mime,comp:'nenhuma',nome:file.name};
+}
+
+/* envio, abertura e eliminação */
+async function addFiles(c,tipo,files){
+  const jobs=files.map(f=>({f,custoId:c.id,tipo,estado:'Em espera…'}));
+  att.jobs=att.jobs.concat(jobs); drawAtt();
+  let ok=0;
+  for(const j of jobs){ if(await uploadOne(c,j)) ok++; }
+  if(ok) toast(ok===1?'Anexo guardado':ok+' anexos guardados');
+}
+async function uploadOne(c,job){
+  const file=job.f, step=t=>{ job.estado=t; drawAtt(); };
+  try{
+    if(file.size>ATT_MAX) throw new Error('"'+file.name+'" tem '+fsize(file.size)+'; o máximo é '+fsize(ATT_MAX)+' por ficheiro.');
+    step('A compactar…');
+    const r=await compressFile(file);
+    step('A enviar…');
+    const id=uid(), path=c.id+'/'+id+'.'+(r.comp==='gzip'?'gz':(extOf(r.nome)||'bin'));
+    const up=await sb.storage.from(BUCKET).upload(path,r.blob,{contentType:r.comp==='gzip'?'application/gzip':r.mime,upsert:false});
+    if(up.error) throw up.error;
+    try{ await put('attachments',{id,custoId:c.id,tipo:job.tipo,nome:r.nome,caminho:path,mime:r.mime,tamOrig:file.size,tam:r.blob.size,comp:r.comp,criadoEm:Date.now()}); }
+    catch(e){ sb.storage.from(BUCKET).remove([path]).catch(()=>{}); throw e; }
+    return true;
+  }catch(e){ toast(attErr(e),true); return false; }
+  finally{ att.jobs=att.jobs.filter(x=>x!==job); drawAtt(); }
+}
+async function fetchAtt(a){
+  const r=await sb.storage.from(BUCKET).download(a.caminho);
+  if(r.error) throw r.error;
+  const b=a.comp==='gzip'?await gunzip(r.data):r.data;
+  return new Blob([b],{type:a.mime||'application/octet-stream'});
+}
+async function openAtt(a,download){
+  const w=download?null:window.open('','_blank'); // abre já o separador para o navegador não o bloquear
+  try{
+    const url=URL.createObjectURL(await fetchAtt(a));
+    if(w) w.location.href=url;
+    else { const l=h('a',{href:url,download:a.nome}); document.body.append(l); l.click(); l.remove(); }
+    setTimeout(()=>URL.revokeObjectURL(url),120000);
+  }catch(e){ if(w) w.close(); toast(attErr(e),true); }
+}
+async function deleteAtt(a){
+  await del('attachments',a.id);
+  await sb.storage.from(BUCKET).remove([a.caminho]); // se falhar fica só um ficheiro solto, sem efeito na aplicação
+}
+// Antes de eliminar custos (ou um evento), apaga os ficheiros; as linhas da tabela saem em cascata.
+async function removeFilesOfCosts(ids){
+  const set=new Set(ids), list=S.attachments.filter(a=>set.has(a.custoId));
+  if(!list.length) return;
+  const paths=list.map(a=>a.caminho);
+  for(let i=0;i<paths.length;i+=100){ const r=await sb.storage.from(BUCKET).remove(paths.slice(i,i+100)); if(r.error) throw r.error; }
+  S.attachments=S.attachments.filter(a=>!set.has(a.custoId));
+}
+window.addEventListener('beforeunload',ev=>{ if(att.jobs.length){ ev.preventDefault(); ev.returnValue=''; } });
+
+/* interface */
+function attSummary(c){
+  const l=attOf(c.id); if(!l.length) return null;
+  return h('div',{class:'sub',text:'Anexos: '+ATT_TYPES.map(t=>{ const n=l.filter(a=>a.tipo===t.k).length; return n?n+' '+(n===1?t.one:t.many):null; }).filter(Boolean).join(' · ')});
+}
+function attModal(e,c){
+  att.confirmDel=null;
+  openModal('Anexos',h('div',{id:'att-body',class:'attw'}),true);
+  att.cost=c.id;
+  drawAtt();
+  const b=document.getElementById('att-add-orcamento'); if(b) b.focus();
+}
+function drawAtt(){
+  const body=document.getElementById('att-body');
+  if(!body||!att.cost) return;
+  const c=S.costs.find(x=>x.id===att.cost);
+  if(!c){ closeModal(); return; }
+  const a=document.activeElement, fid=a&&body.contains(a)?a.id:null;
+  const list=attOf(c.id);
+  const saved=list.reduce((s,x)=>s+Math.max(0,x.tamOrig-x.tam),0);
+  body.replaceChildren(...[
+    h('p',{class:'muted',text:c.descricao+' · '+money(c.valorCent)}),
+    att.missing?h('div',{class:'notice',text:'Os anexos ainda não estão configurados no Supabase. Corra o ficheiro supabase/anexos.sql no SQL Editor e recarregue a página.'}):null,
+    ATT_TYPES.map(t=>attSection(c,t,list.filter(x=>x.tipo===t.k))),
+    h('p',{class:'sub',text:'As imagens são reduzidas e gravadas no formato mais leve; PDF e outros ficheiros são compactados sem perda. Máximo de '+fsize(ATT_MAX)+' por ficheiro.'+(saved?' Espaço poupado neste custo: '+fsize(saved)+'.':'')}),
+    h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Fechar',onclick:closeModal}))].flat().filter(Boolean));
+  if(fid){ const el=document.getElementById(fid); if(el) el.focus(); }
+}
+function attSection(c,t,items){
+  const jobs=att.jobs.filter(j=>j.custoId===c.id&&j.tipo===t.k);
+  const inp=h('input',{type:'file',multiple:true,hidden:true,accept:ATT_ACCEPT,
+    onchange:ev=>{ const fs=Array.from(ev.target.files||[]); ev.target.value=''; if(fs.length) addFiles(c,t.k,fs); }});
+  return h('section',{class:'attsec'},
+    h('div',{class:'attsec-h'},
+      h('h3',null,t.l,items.length?pill(String(items.length)):null),
+      inp,h('button',{type:'button',id:'att-add-'+t.k,class:'btn sm',disabled:att.missing,text:'Adicionar',onclick:()=>inp.click()})),
+    !items.length&&!jobs.length?h('p',{class:'sub',text:'Sem '+t.many+'.'}):
+      h('ul',{class:'attlist'},items.map(attRow),
+        jobs.map(j=>h('li',{class:'job'},h('div',{class:'attn'},h('div',{class:'nm',text:j.f.name}),h('div',{class:'sub',text:j.estado+' · '+fsize(j.f.size)}))))));
+}
+function attRow(a){
+  const less=a.tamOrig>a.tam?' → '+fsize(a.tam)+' (−'+pct(1-a.tam/a.tamOrig)+')':'';
+  const viewable=/^(image\/|application\/pdf|text\/)/.test(a.mime||'');
+  const conf=att.confirmDel===a.id;
+  return h('li',null,
+    h('div',{class:'attn'},h('div',{class:'nm',text:a.nome}),h('div',{class:'sub',text:fsize(a.tamOrig)+less+' · '+fdate(dayOf(a.criadoEm))})),
+    h('div',{class:'atta'},
+      viewable?h('button',{type:'button',id:'att-o-'+a.id,class:'btn sm ghost',text:'Abrir',onclick:()=>openAtt(a,false)}):null,
+      h('button',{type:'button',id:'att-d-'+a.id,class:'btn sm ghost',text:'Transferir',onclick:()=>openAtt(a,true)}),
+      h('button',{type:'button',id:'att-x-'+a.id,class:'btn sm danger'+(conf?' solid':' ghost'),text:conf?'Confirmar eliminação':'Eliminar',onclick:async()=>{
+        if(!conf){
+          att.confirmDel=a.id; drawAtt(); clearTimeout(att.t);
+          att.t=setTimeout(()=>{ if(att.confirmDel===a.id){ att.confirmDel=null; drawAtt(); } },4000);
+          return;
+        }
+        att.confirmDel=null;
+        try{ await deleteAtt(a); toast('Anexo eliminado'); }catch(e){ toast(attErr(e),true); }
+      }})));
+}
+
 function deleteEvent(e,all){
   confirmModal({title:'Eliminar evento',
-    text:all.length?'Este evento tem '+all.length+(all.length===1?' custo registado':' custos registados')+' ('+money(sum(all))+'). Ao eliminar o evento, estes registos também são eliminados. Esta ação não pode ser anulada. Se só quer arquivar o evento, use Concluir.':'Eliminar o evento "'+e.nome+'"? Esta ação não pode ser anulada.',
+    text:all.length?'Este evento tem '+all.length+(all.length===1?' custo registado':' custos registados')+' ('+money(sum(all))+'). Ao eliminar o evento, estes registos e os respetivos anexos também são eliminados. Esta ação não pode ser anulada. Se só quer arquivar o evento, use Concluir.':'Eliminar o evento "'+e.nome+'"? Esta ação não pode ser anulada.',
     label:all.length?'Eliminar evento e custos':'Eliminar evento',danger:true,
-    onConfirm:async()=>{ location.hash='eventos'; S.costs=S.costs.filter(c=>c.eventoId!==e.id); await del('events',e.id); toast('Evento eliminado'); }});
+    onConfirm:async()=>{ await removeFilesOfCosts(all.map(c=>c.id)); location.hash='eventos'; S.costs=S.costs.filter(c=>c.eventoId!==e.id); await del('events',e.id); toast('Evento eliminado'); }});
 }
 
 /* ---------- configurações (fornecedores e tipos de custo) ---------- */
@@ -1382,6 +1583,7 @@ async function loadSample(){
 }
 async function removeSample(){
   const evIds=new Set(S.events.filter(e=>e.exemplo).map(e=>e.id));
+  await removeFilesOfCosts(S.costs.filter(c=>c.exemplo||evIds.has(c.eventoId)).map(c=>c.id));
   for(const c of S.costs.filter(c=>c.exemplo||evIds.has(c.eventoId))) await del('costs',c.id);
   for(const e of S.events.filter(e=>e.exemplo)) await del('events',e.id);
   for(const s of S.suppliers.filter(s=>s.exemplo)){
@@ -1400,6 +1602,7 @@ function render(){
   $('#app').replaceChildren(topbar(),h('div',{class:'shell'},sidebar(r),h('main',{id:'main'},body)),deployEl('deploy-corner')||'');
   labelTables();
   if(fid){ const el=document.getElementById(fid); if(el){ el.focus(); try{ if(ss!=null) el.setSelectionRange(ss,se); }catch(e){} } }
+  if(att.cost) drawAtt();
 }
 window.addEventListener('hashchange',()=>{ ui.dashSeen=false; render(); window.scrollTo(0,0); });
 init();
