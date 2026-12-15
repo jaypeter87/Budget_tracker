@@ -3129,8 +3129,9 @@ async function notifDaily(){
   if(!notif.on||!me()) return;
   const k='bt_nverif_'+me(), t=todayISO();
   try{ if(localStorage.getItem(k)===t) return; }catch(e){}
-  const r=await sb.rpc('verificar_notificacoes').catch(e=>({error:e}));
-  if(r&&r.error) return;
+  // o resultado de sb.rpc() só tem then(), não tem catch()
+  let r; try{ r=await sb.rpc('verificar_notificacoes'); }catch(e){ return; }
+  if(!r||r.error) return;
   try{ localStorage.setItem(k,t); }catch(e){}
   reload(['notifs']).catch(()=>{});
 }
