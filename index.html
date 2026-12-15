@@ -219,6 +219,11 @@ main{min-width:0;display:flex;flex-direction:column;gap:20px}
   padding:16px max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .dialog{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;width:min(560px,100%);max-height:100%;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
 .dialog.wide{width:min(760px,100%)}
+.dialog.preview{width:min(1000px,100%)}
+.dialog.preview h2{overflow-wrap:anywhere}
+.pv{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pvimg{display:block;max-width:100%;max-height:68vh;margin:0 auto;object-fit:contain;border-radius:8px;background:var(--sunk)}
+.pvframe{display:block;width:100%;height:68vh;border:1px solid var(--line);border-radius:8px;background:#fff}
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .form .f{display:flex;flex-direction:column;gap:4px;min-width:0}
 .form .f.full{grid-column:1/-1}
@@ -265,7 +270,9 @@ main{min-width:0;display:flex;flex-direction:column;gap:20px}
 /* janelas viram folhas que sobem do fundo, com os botões sempre visíveis */
 @media (max-width:560px){
   .overlay{align-items:flex-end;padding:0}
-  .dialog,.dialog.wide{width:100%;max-height:92vh;max-height:92dvh;border-radius:16px 16px 0 0;border-bottom:0;padding:10px 16px 0;gap:12px;overscroll-behavior:contain}
+  .pvframe{height:62vh;height:62dvh}
+  .pvimg{max-height:62vh}
+  .dialog,.dialog.wide,.dialog.preview{width:100%;max-height:92vh;max-height:92dvh;border-radius:16px 16px 0 0;border-bottom:0;padding:10px 16px 0;gap:12px;overscroll-behavior:contain}
   .dialog::before{content:"";flex:none;width:38px;height:4px;border-radius:99px;background:var(--line);align-self:center}
   .dfoot{position:sticky;bottom:0;z-index:1;background:var(--surface);margin:8px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);flex-wrap:nowrap}
   .dfoot .btn{flex:1}
@@ -757,7 +764,7 @@ function labelTables(root){
 
 /* ---------- janelas ---------- */
 let lastFocus=null;
-function closeModal(){ $('#modal-root').replaceChildren(); document.removeEventListener('keydown',escKey); if(lastFocus&&lastFocus.focus) try{lastFocus.focus();}catch(e){} }
+function closeModal(){ att.pv=null; if(att.url){ URL.revokeObjectURL(att.url); att.url=null; } $('#modal-root').replaceChildren(); document.removeEventListener('keydown',escKey); if(lastFocus&&lastFocus.focus) try{lastFocus.focus();}catch(e){} }
 function escKey(ev){ if(ev.key==='Escape') closeModal(); }
 function openModal(title,body,wide){
   lastFocus=document.activeElement;
@@ -1330,7 +1337,7 @@ const ATT_MAX=25*1024*1024;          // tamanho máximo do ficheiro original
 const IMG_MAX_SIDE=1600, IMG_Q=0.6;  // imagens: lado maior e qualidade
 const ATT_ACCEPT='image/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,.txt,.csv,.xml';
 const RASTER=/^image\/(jpeg|png|webp|bmp|avif|heic|heif|tiff)$/i;
-const att={missing:false,jobs:[],confirmDel:null,t:null};
+const att={missing:false,jobs:[],confirmDel:null,t:null,pv:null,url:null};
 const attOf=cid=>S.attachments.filter(a=>a.custoId===cid).sort((a,b)=>(a.criadoEm||0)-(b.criadoEm||0));
 const NUM1=new Intl.NumberFormat('pt-PT',{maximumFractionDigits:1});
 const fsize=b=>b<1024?b+' B':(b<1048576?NUM1.format(b/1024)+' KB':NUM1.format(b/1048576)+' MB');
@@ -1418,6 +1425,28 @@ async function openAtt(a,download){
     setTimeout(()=>URL.revokeObjectURL(url),120000);
   }catch(e){ if(w) w.close(); toast(attErr(e),true); }
 }
+// Pré-visualização do anexo numa janela (imagem, PDF ou texto), sem sair da página.
+async function previewAtt(a){
+  const mime=a.mime||'';
+  const kind=/^image\//.test(mime)?'img':(/^application\/pdf|^text\//.test(mime)?'frame':null);
+  if(!kind) return openAtt(a,true);
+  const body=h('div',{class:'pv'},h('p',{class:'muted',text:'A abrir o anexo…'}));
+  openModal(a.nome,body,true);
+  const dlg=document.querySelector('#modal-root .dialog'); if(dlg) dlg.classList.add('preview');
+  const token=a.id+':'+Date.now(); att.pv=token;
+  try{
+    const blob=await fetchAtt(a);
+    if(att.pv!==token) return; // entretanto fechou a janela
+    if(att.url) URL.revokeObjectURL(att.url);
+    const url=att.url=URL.createObjectURL(blob);
+    body.replaceChildren(
+      kind==='img'?h('img',{class:'pvimg',src:url,alt:a.nome}):h('iframe',{class:'pvframe',src:url,title:a.nome}),
+      h('div',{class:'dfoot'},
+        h('button',{type:'button',class:'btn',text:'Transferir',onclick:()=>openAtt(a,true)}),
+        h('button',{type:'button',class:'btn',text:'Abrir noutro separador',onclick:()=>window.open(url,'_blank')}),
+        h('button',{type:'button',class:'btn primary',text:'Fechar',onclick:closeModal})));
+  }catch(e){ if(att.pv===token) closeModal(); toast(attErr(e),true); }
+}
 async function deleteAtt(a){
   await del('attachments',a.id);
   await sb.storage.from(BUCKET).remove([a.caminho]); // se falhar fica só um ficheiro solto, sem efeito na aplicação
@@ -1441,7 +1470,7 @@ function attChips(c){
   return h('div',{class:'attchips'},l.map(a=>{
     const viewable=/^(image\/|application\/pdf|text\/)/.test(a.mime||'');
     return h('button',{type:'button',class:'attchip',title:(viewable?'Abrir ':'Transferir ')+a.nome+' ('+fsize(a.tamOrig)+')',
-      onclick:ev=>{ ev.stopPropagation(); openAtt(a,!viewable); }},
+      onclick:ev=>{ ev.stopPropagation(); if(viewable) previewAtt(a); else openAtt(a,true); }},
       h('span',{class:'k',text:(T[a.tipo]||'anexo')}),h('span',{class:'n',text:a.nome}));
   }));
 }
@@ -1475,7 +1504,7 @@ function attRow(a){
   return h('li',null,
     h('div',{class:'attn'},h('div',{class:'nm',text:a.nome}),h('div',{class:'sub',text:fsize(a.tamOrig)+less+' · '+fdate(dayOf(a.criadoEm))})),
     h('div',{class:'atta'},
-      viewable?h('button',{type:'button',id:'att-o-'+a.id,class:'btn sm ghost',text:'Abrir',onclick:()=>openAtt(a,false)}):null,
+      viewable?h('button',{type:'button',id:'att-o-'+a.id,class:'btn sm ghost',text:'Abrir',onclick:()=>previewAtt(a)}):null,
       h('button',{type:'button',id:'att-d-'+a.id,class:'btn sm ghost',text:'Transferir',onclick:()=>openAtt(a,true)}),
       h('button',{type:'button',id:'att-x-'+a.id,class:'btn sm danger'+(conf?' solid':' ghost'),text:conf?'Confirmar eliminação':'Eliminar',onclick:async()=>{
         if(!conf){
