@@ -475,6 +475,7 @@ const MAP={
 
 function errMsg(e){
   const c=e&&e.code, m=(e&&e.message)||'';
+  if(c==='PGRST204'&&/'foto'/.test(m)) return 'Falta criar a coluna da foto no Supabase. Corra o ficheiro supabase/eventos_foto.sql no SQL Editor e tente de novo.';
   if(c==='23505') return 'Já existe um registo com o mesmo nome ou NIF.';
   if(c==='23503') return 'Não é possível: há registos associados, ou o registo associado já não existe.';
   if(c==='23514') return 'Os dados não cumprem as regras da base de dados (valores, datas ou estado de pagamento).';
