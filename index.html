@@ -247,6 +247,11 @@ main{min-width:0;display:flex;flex-direction:column;gap:20px}
   .tbl td.tt{order:-1;display:block;text-align:left;font-size:1rem;font-weight:600;padding-bottom:4px}
   .tbl td.tt::before{content:none}
   .tbl td.tt .sub{font-weight:400}
+  .tbl tbody tr.open{background:var(--sunk);border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0}
+  .tbl tr.open td{background:none}
+  .tbl tbody tr.attrow{margin-top:0;border-top:0;border-radius:0 0 12px 12px;background:var(--sunk);padding-top:6px}
+  .tbl tr.attrow>td{display:block;text-align:left;padding:0;background:none;border:0}
+  .attchip{min-height:36px}
   .tbl td[data-label]::before{font-family:var(--sans);font-weight:400}
   .card:has(>.tscroll){border:0;background:none;padding:0}
   .tbl td:empty{display:none}
@@ -369,6 +374,14 @@ main{min-width:0;display:flex;flex-direction:column;gap:20px}
 
 /* anexos */
 .attw{display:flex;flex-direction:column;gap:16px}
+.tbl tr.open td{background:var(--sunk)}
+.tbl tr.attrow>td{background:var(--sunk);padding:14px 16px;border-bottom:1px solid var(--line)}
+.btn.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-soft)}
+.attchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.attchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:28px;padding:2px 10px 2px 4px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--fg);font:inherit;font-size:.78rem;cursor:pointer;text-align:left}
+.attchip:hover{border-color:var(--accent);color:var(--accent)}
+.attchip .k{flex:none;padding:1px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:.72rem;font-weight:500}
+.attchip .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .attsec{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
 .attsec-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .attsec-h h3{display:flex;align-items:center;gap:8px}
@@ -681,7 +694,7 @@ function metrics(e,list){
 }
 
 /* ---------- estado da interface ---------- */
-const ui={evQ:'',evState:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,fOpen:false,dper:'tudo',dashSeen:false,animT:0};
+const ui={evQ:'',evState:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,fOpen:false,attOpen:null,attShow:(function(){ try{ return localStorage.getItem('attShow')==='1'; }catch(e){ return false; } })(),dper:'tudo',dashSeen:false,animT:0};
 function route(){
   const x=location.hash.replace(/^#/,'');
   if(x.indexOf('evento-')===0) return {name:'evento',id:x.slice(7)};
@@ -735,7 +748,7 @@ function labelTables(root){
   (root||document).querySelectorAll('table.tbl').forEach(t=>{
     const hs=Array.from(t.querySelectorAll('thead th')).map(x=>x.textContent.replace(/\s*[▲▼]\s*$/,'').trim());
     let ti=-1; ['Descrição','Evento','Fornecedor','Tipo'].some(n=>{ ti=hs.indexOf(n); return ti>=0; }); if(ti<0) ti=0;
-    t.querySelectorAll('tbody tr').forEach(tr=>Array.from(tr.children).forEach((td,i)=>{
+    t.querySelectorAll('tbody tr:not(.attrow)').forEach(tr=>Array.from(tr.children).forEach((td,i)=>{
       if(hs[i]) td.setAttribute('data-label',hs[i]);
       if(i===ti) td.classList.add('tt');
     }));
@@ -744,7 +757,7 @@ function labelTables(root){
 
 /* ---------- janelas ---------- */
 let lastFocus=null;
-function closeModal(){ att.cost=null; att.confirmDel=null; $('#modal-root').replaceChildren(); document.removeEventListener('keydown',escKey); if(lastFocus&&lastFocus.focus) try{lastFocus.focus();}catch(e){} }
+function closeModal(){ $('#modal-root').replaceChildren(); document.removeEventListener('keydown',escKey); if(lastFocus&&lastFocus.focus) try{lastFocus.focus();}catch(e){} }
 function escKey(ev){ if(ev.key==='Escape') closeModal(); }
 function openModal(title,body,wide){
   lastFocus=document.activeElement;
@@ -1089,7 +1102,7 @@ function filtered(eid){
 function viewEvent(id){
   const e=evOf(id);
   if(!e) return [h('div',{class:'card'},empty('Evento não encontrado','Pode ter sido eliminado.',h('a',{class:'btn',href:'#eventos',text:'Voltar aos eventos'})))];
-  if(ui.cur!==id){ ui.cur=id; ui.f={tipo:'',forn:'',pag:'',de:'',ate:''}; ui.tab='custos'; ui.cq=''; ui.fOpen=false; }
+  if(ui.cur!==id){ ui.cur=id; ui.f={tipo:'',forn:'',pag:'',de:'',ate:''}; ui.tab='custos'; ui.cq=''; ui.fOpen=false; ui.attOpen=null; }
   const all=costsOf(id), g=metrics(e,all), list=filtered(id), fm=metrics(e,list);
   const isF=!!(ui.f.tipo||ui.f.forn||ui.f.pag||ui.f.de||ui.f.ate);
   const locked=e.estado==='concluido';
@@ -1097,7 +1110,7 @@ function viewEvent(id){
   out.push(h('div',null,h('div',{class:'crumb'},h('a',{href:'#eventos',text:'← Eventos'})),
     h('div',{class:'head'},
       photoEl(e,true),
-      h('div',{style:'min-width:0;flex:1'},h('h1',{text:e.nome}),
+      h('div',{style:'min-width:0;flex:1 1 200px'},h('h1',{text:e.nome}),
         h('p',{class:'muted',style:'margin-top:4px',text:[e.local,e.dataInicio?fdate(e.dataInicio)+(e.dataFim&&e.dataFim!==e.dataInicio?' – '+fdate(e.dataFim):''):''].filter(Boolean).join(' · ')||'Sem local nem datas'}),
         e.descricao?h('p',{style:'margin-top:6px;max-width:70ch',text:e.descricao}):null,
         h('div',{style:'display:flex;gap:6px;margin-top:8px;flex-wrap:wrap'},statePill(e))),
@@ -1170,24 +1183,27 @@ function tabCustos(e,list,locked,all,isF,fm,g){
       h('div',null,h('button',{class:'btn',type:'button',disabled:!isF,text:'Limpar filtros',onclick:clear}))));
   const add=()=>costForm(e);
   const act=(c)=>h('td',{class:'acts'},
-    h('button',{class:'btn sm ghost',text:'Anexos'+(attOf(c.id).length?' ('+attOf(c.id).length+')':''),onclick:()=>attModal(e,c)}),
+    h('button',{type:'button',id:'att-t-'+c.id,class:'btn sm ghost'+(ui.attOpen===c.id?' on':''),'aria-expanded':String(ui.attOpen===c.id),text:'Anexos'+(attOf(c.id).length?' ('+attOf(c.id).length+')':''),onclick:()=>{ ui.attOpen=ui.attOpen===c.id?null:c.id; att.confirmDel=null; render(); }}),
     locked?null:h('button',{class:'btn sm ghost',text:'Editar',onclick:()=>costForm(e,c)}),
     locked?null:h('button',{class:'btn sm ghost danger',text:'Eliminar',onclick:()=>confirmModal({title:'Eliminar custo',text:'Eliminar "'+c.descricao+'" ('+money(c.valorCent)+')?'+(attOf(c.id).length?' Os '+attOf(c.id).length+' anexos deste custo também são eliminados.':'')+' Os indicadores do evento são atualizados.',label:'Eliminar',danger:true,onConfirm:async()=>{await removeFilesOfCosts([c.id]);await del('costs',c.id);toast('Custo eliminado');}})}));
   const meta=c=>[typeName(c.tipoId)+(typeOf(c.tipoId)&&!typeOf(c.tipoId).ativo?' (inativo)':''),c.fornecedorId?supName(c.fornecedorId)+(supOf(c.fornecedorId)&&!supOf(c.fornecedorId).ativo?' (inativo)':''):null].filter(Boolean).join(' · ');
   return h('section',{class:'card'},
     h('div',{class:'card-h'},h('h2',{text:'Custos'}),locked?null:h('button',{class:'btn primary',text:'Adicionar custo',onclick:add})),
     h('div',{class:'toolbar',style:'margin-bottom:12px'},
-      h('div',{class:'grow'},h('input',{id:'c-q',type:'search',placeholder:'Pesquisar por descrição',value:ui.cq,'aria-label':'Pesquisar custos',oninput:ev=>{ui.cq=ev.target.value;render();}})),flt),
+      h('div',{class:'grow'},h('input',{id:'c-q',type:'search',placeholder:'Pesquisar por descrição',value:ui.cq,'aria-label':'Pesquisar custos',oninput:ev=>{ui.cq=ev.target.value;render();}})),
+      all.some(c=>attOf(c.id).length)?h('button',{type:'button',id:'att-show',class:'btn'+(ui.attShow?' on':''),'aria-pressed':String(ui.attShow),title:'Mostrar ou esconder os ficheiros anexados debaixo de cada custo',text:'Anexos na lista',onclick:()=>{ ui.attShow=!ui.attShow; try{ localStorage.setItem('attShow',ui.attShow?'1':'0'); }catch(e){} render(); }}):null,
+      flt),
     isF?h('p',{class:'sub',style:'margin-bottom:12px',text:'Filtros ativos: '+list.length+' de '+all.length+' despesas ('+money(fm.total)+' de '+money(g.total)+').'}):null,
     !rows.length?empty(all.length?'Nenhuma despesa corresponde aos filtros':'Este evento ainda não tem despesas',all.length?null:(locked?null:'Adicione a primeira despesa para ver os indicadores.'),!all.length&&!locked?h('button',{class:'btn primary',text:'Adicionar custo',onclick:add}):null):
     h('div',{class:'tscroll'},h('table',{class:'tbl'},
       h('thead',null,h('tr',null,h('th',{text:'Descrição'}),sh('data','Data'),sh('valor','Valor',1),sh('pag','Pagamento'),h('th'))),
-      h('tbody',null,rows.map(c=>h('tr',null,
-        h('td',null,h('div',{style:'font-weight:500;overflow-wrap:anywhere',text:c.descricao}),h('div',{class:'sub',text:meta(c)}),c.notas?h('div',{class:'sub',text:c.notas}):null,attSummary(c)),
+      h('tbody',null,rows.flatMap(c=>[h('tr',{class:ui.attOpen===c.id?'open':null},
+        h('td',null,h('div',{style:'font-weight:500;overflow-wrap:anywhere',text:c.descricao}),h('div',{class:'sub',text:meta(c)}),c.notas?h('div',{class:'sub',text:c.notas}):null,attChips(c)),
         h('td',{text:fdate(c.data),style:'white-space:nowrap'}),
         h('td',{class:'num',text:money(c.valorCent)}),
         payTd(c,()=>payForm(e,c)),
-        act(c)))),
+        act(c)),
+        ui.attOpen===c.id?h('tr',{class:'attrow'},h('td',{colspan:5},attPanel(e,c))):null].filter(Boolean))),
       h('tfoot',null,
         h('tr',null,h('td',{colspan:2,text:'Total'+(rows.length!==all.length?' (listagem atual)':'')}),h('td',{class:'num',text:money(sum(rows))}),h('td'),h('td')),
         h('tr',null,h('td',{colspan:2,text:'Pago'}),h('td',{class:'num',text:money(sumPaid(rows))}),h('td'),h('td')),
@@ -1314,7 +1330,7 @@ const ATT_MAX=25*1024*1024;          // tamanho máximo do ficheiro original
 const IMG_MAX_SIDE=1600, IMG_Q=0.6;  // imagens: lado maior e qualidade
 const ATT_ACCEPT='image/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,.txt,.csv,.xml';
 const RASTER=/^image\/(jpeg|png|webp|bmp|avif|heic|heif|tiff)$/i;
-const att={missing:false,cost:null,jobs:[],confirmDel:null,t:null};
+const att={missing:false,jobs:[],confirmDel:null,t:null};
 const attOf=cid=>S.attachments.filter(a=>a.custoId===cid).sort((a,b)=>(a.criadoEm||0)-(b.criadoEm||0));
 const NUM1=new Intl.NumberFormat('pt-PT',{maximumFractionDigits:1});
 const fsize=b=>b<1024?b+' B':(b<1048576?NUM1.format(b/1024)+' KB':NUM1.format(b/1048576)+' MB');
@@ -1417,32 +1433,28 @@ async function removeFilesOfCosts(ids){
 window.addEventListener('beforeunload',ev=>{ if(att.jobs.length){ ev.preventDefault(); ev.returnValue=''; } });
 
 /* interface */
-function attSummary(c){
+// Anexos visíveis logo na lista de custos, sem abrir nada: um botão por ficheiro (PDF e imagens abrem num separador).
+function attChips(c){
+  if(!ui.attShow) return null; // opcional: por defeito a lista fica recolhida
   const l=attOf(c.id); if(!l.length) return null;
-  return h('div',{class:'sub',text:'Anexos: '+ATT_TYPES.map(t=>{ const n=l.filter(a=>a.tipo===t.k).length; return n?n+' '+(n===1?t.one:t.many):null; }).filter(Boolean).join(' · ')});
+  const T=Object.fromEntries(ATT_TYPES.map(t=>[t.k,t.one]));
+  return h('div',{class:'attchips'},l.map(a=>{
+    const viewable=/^(image\/|application\/pdf|text\/)/.test(a.mime||'');
+    return h('button',{type:'button',class:'attchip',title:(viewable?'Abrir ':'Transferir ')+a.nome+' ('+fsize(a.tamOrig)+')',
+      onclick:ev=>{ ev.stopPropagation(); openAtt(a,!viewable); }},
+      h('span',{class:'k',text:(T[a.tipo]||'anexo')}),h('span',{class:'n',text:a.nome}));
+  }));
 }
-function attModal(e,c){
-  att.confirmDel=null;
-  openModal('Anexos',h('div',{id:'att-body',class:'attw'}),true);
-  att.cost=c.id;
-  drawAtt();
-  const b=document.getElementById('att-add-orcamento'); if(b) b.focus();
-}
-function drawAtt(){
-  const body=document.getElementById('att-body');
-  if(!body||!att.cost) return;
-  const c=S.costs.find(x=>x.id===att.cost);
-  if(!c){ closeModal(); return; }
-  const a=document.activeElement, fid=a&&body.contains(a)?a.id:null;
+// Painel de gestão dos anexos, por baixo do custo (adicionar, abrir, transferir, eliminar).
+function drawAtt(){ render(); }
+function attPanel(e,c){
   const list=attOf(c.id);
   const saved=list.reduce((s,x)=>s+Math.max(0,x.tamOrig-x.tam),0);
-  body.replaceChildren(...[
-    h('p',{class:'muted',text:c.descricao+' · '+money(c.valorCent)}),
+  return h('div',{class:'attw',id:'att-panel-'+c.id},
+    h('div',{class:'attsec-h'},h('h3',{text:'Anexos'}),h('button',{type:'button',class:'btn sm',text:'Fechar',onclick:()=>{ ui.attOpen=null; att.confirmDel=null; render(); const b=document.getElementById('att-t-'+c.id); if(b) b.focus(); }})),
     att.missing?h('div',{class:'notice',text:'Os anexos ainda não estão configurados no Supabase. Corra o ficheiro supabase/anexos.sql no SQL Editor e recarregue a página.'}):null,
     ATT_TYPES.map(t=>attSection(c,t,list.filter(x=>x.tipo===t.k))),
-    h('p',{class:'sub',text:'As imagens são reduzidas e gravadas no formato mais leve; PDF e outros ficheiros são compactados sem perda. Máximo de '+fsize(ATT_MAX)+' por ficheiro.'+(saved?' Espaço poupado neste custo: '+fsize(saved)+'.':'')}),
-    h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Fechar',onclick:closeModal}))].flat().filter(Boolean));
-  if(fid){ const el=document.getElementById(fid); if(el) el.focus(); }
+    h('p',{class:'sub',text:'As imagens são reduzidas e gravadas no formato mais leve; PDF e outros ficheiros são compactados sem perda. Máximo de '+fsize(ATT_MAX)+' por ficheiro.'+(saved?' Espaço poupado neste custo: '+fsize(saved)+'.':'')}));
 }
 function attSection(c,t,items){
   const jobs=att.jobs.filter(j=>j.custoId===c.id&&j.tipo===t.k);
@@ -1663,7 +1675,6 @@ function render(){
   $('#app').replaceChildren(topbar(),h('div',{class:'shell'},sidebar(r),h('main',{id:'main'},body)),deployEl('deploy-corner')||'');
   labelTables();
   if(fid){ const el=document.getElementById(fid); if(el){ el.focus(); try{ if(ss!=null) el.setSelectionRange(ss,se); }catch(e){} } }
-  if(att.cost) drawAtt();
 }
 window.addEventListener('hashchange',()=>{ ui.dashSeen=false; render(); window.scrollTo(0,0); });
 init();
