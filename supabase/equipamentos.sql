@@ -171,9 +171,9 @@ create policy categorias_criar    on public.categorias_equipamento for insert to
 create policy categorias_alterar  on public.categorias_equipamento for update to authenticated using (public.bt_ve_catalogo(dono_id)) with check (public.bt_ve_catalogo(dono_id));
 create policy categorias_eliminar on public.categorias_equipamento for delete to authenticated using (dono_id = auth.uid());
 
-create policy equipamentos_ver      on public.equipamentos for select to authenticated using (public.bt_ve_equipamento(id));
+create policy equipamentos_ver      on public.equipamentos for select to authenticated using (dono_id = auth.uid() or public.bt_ve_equipamento(id));
 create policy equipamentos_criar    on public.equipamentos for insert to authenticated with check (dono_id = auth.uid());
-create policy equipamentos_alterar  on public.equipamentos for update to authenticated using (public.bt_ve_equipamento(id)) with check (public.bt_ve_equipamento(id));
+create policy equipamentos_alterar  on public.equipamentos for update to authenticated using (dono_id = auth.uid() or public.bt_ve_equipamento(id)) with check (dono_id = auth.uid() or public.bt_ve_equipamento(id));
 create policy equipamentos_eliminar on public.equipamentos for delete to authenticated using (dono_id = auth.uid());
 
 create policy eq_participantes_ver on public.equipamento_participantes for select to authenticated using (public.bt_ve_equipamento(equipamento_id));
