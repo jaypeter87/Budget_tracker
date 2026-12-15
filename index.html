@@ -1102,33 +1102,17 @@ function viewEvent(id){
         h('div',{style:'display:flex;gap:6px;margin-top:8px;flex-wrap:wrap'},statePill(e))),
       h('div',{class:'actions'},
         h('button',{class:'btn',text:'Editar',onclick:()=>eventForm(e)}),
-        h('button',{class:'btn',text:locked?'Reabrir':'Concluir',onclick:()=>confirmModal({
-          title:locked?'Reabrir evento':'Concluir evento',
-          text:locked?'O evento volta a ficar ativo e pode receber alterações.':'O evento fica só para consulta e mantém todo o histórico. Pode reabri-lo quando quiser.',
-          label:locked?'Reabrir':'Concluir',
-          onConfirm:async()=>{ await put('events',Object.assign({},e,{estado:locked?'ativo':'concluido'})); toast(locked?'Evento reaberto':'Evento concluído'); }})}),
-        h('button',{class:'btn danger',text:'Eliminar',onclick:()=>deleteEvent(e,all)})))));
-  out.push(h('div',{class:'strip'},
-    stripCell('Orçamento previsto',g.budget!=null?money(g.budget):'n/a'),
-    stripCell('Total do evento',money(g.total)),
-    stripCell('Valor disponível',g.avail!=null?money(g.avail):'n/a',g.avail!=null&&g.avail<0?'neg':null),
-    stripCell('Orçamento consumido',g.pct!=null?pct(g.pct):'n/a',g.over?'neg':null),
-    stripCell('Total pago',money(g.paid)),
-    stripCell('Desvio pago vs previsto',g.dev!=null?signed(g.dev):'n/a',g.dev!=null&&g.dev>0?'neg':null)));
+        h('details',{class:'more'},h('summary',{class:'btn','aria-label':'Mais ações'},'Mais'),
+          h('div',{class:'umenu'},
+            h('button',{type:'button',class:'umitem',text:locked?'Reabrir evento':'Concluir evento',onclick:()=>confirmModal({
+              title:locked?'Reabrir evento':'Concluir evento',
+              text:locked?'O evento volta a ficar ativo e pode receber alterações.':'O evento fica só para consulta e mantém todo o histórico. Pode reabri-lo quando quiser.',
+              label:locked?'Reabrir':'Concluir',
+              onConfirm:async()=>{ await put('events',Object.assign({},e,{estado:locked?'ativo':'concluido'})); toast(locked?'Evento reaberto':'Evento concluído'); }})}),
+            h('button',{type:'button',class:'umitem danger',text:'Eliminar evento',onclick:()=>deleteEvent(e,all)})))))));
+  out.push(evSummary(g,all));
   if(locked) out.push(h('div',{class:'notice'},'Evento concluído: custos só para consulta. Pode continuar a registar pagamentos e a anexar documentos.'));
-  // filtros
-  const usedTypes=Array.from(new Set(all.map(c=>c.tipoId))), usedSup=Array.from(new Set(all.filter(c=>c.fornecedorId).map(c=>c.fornecedorId)));
-  const sel=(key,label,opts)=>h('label',null,label,h('select',{id:'flt-'+key,onchange:ev=>{ui.f[key]=ev.target.value;render();}},opts.map(o=>h('option',{value:o[0],text:o[1],selected:ui.f[key]===o[0]}))));
-  const dt=(key,label)=>h('label',null,label,h('input',{id:'flt-'+key,type:'date',value:ui.f[key],onchange:ev=>{ui.f[key]=ev.target.value;render();}}));
-  out.push(h('div',{class:'card',style:'padding:14px 18px'},
-    h('div',{class:'filters'},
-      sel('tipo','Tipo de custo',[['','Todos']].concat(usedTypes.map(t=>[t,typeName(t)]))),
-      sel('forn','Fornecedor',[['','Todos'],['__none','Sem fornecedor']].concat(usedSup.map(s=>[s,supName(s)]))),
-      sel('pag','Pagamento',[['','Todos'],['pago','Pago'],['parcial','Pago parcialmente'],['nao_pago','Não pago']]),
-      dt('de','De'),dt('ate','Até'),
-      h('div',null,h('button',{class:'btn',disabled:!isF,text:'Limpar filtros',onclick:()=>{ui.f={tipo:'',forn:'',pag:'',de:'',ate:''};render();}}))),
-    isF?h('p',{class:'sub',style:'margin-top:10px',text:'Filtros ativos: '+list.length+' de '+all.length+' despesas ('+money(fm.total)+' de '+money(g.total)+').'}):null));
-  out.push(h('div',{class:'tabs',role:'tablist'},[['resumo','Resumo financeiro'],['custos','Custos'],['tipo','Análise por tipo'],['fornecedor','Análise por fornecedor']].map(t=>
+  out.push(h('div',{class:'tabs',role:'tablist'},[['custos','Custos'],['analise','Análise']].map(t=>
     h('button',{type:'button','aria-current':String(ui.tab===t[0]),text:t[1],onclick:()=>{ui.tab=t[0];render();}}))));
   if(ui.tab==='analise') out.push(tabAnalise(e,g,all));
   else out.push(tabCustos(e,list,locked,all,isF,fm,g));
