@@ -198,6 +198,7 @@ main{min-width:0;display:flex;flex-direction:column;gap:20px}
 .loginw .card{width:min(420px,100%);display:flex;flex-direction:column;gap:18px;padding:24px}
 .form.single{grid-template-columns:minmax(0,1fr)}
 .syncline .btn{padding-left:0}
+.deploybr{font-family:var(--mono);color:var(--fg);overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -591,6 +592,36 @@ function confirmModal(o){
       h('button',{type:'button',class:'btn '+(o.danger?'danger solid':'primary'),text:o.label,onclick:async()=>{ closeModal(); try{ await o.onConfirm(); }catch(ex){ toast(errMsg(ex),true); } }}))));
 }
 
+/* ---------- indicação do deploy (GitHub Pages) ---------- */
+// Só funciona quando o site está em <utilizador>.github.io/<repositório>/. Lê o último
+// "deployment" do GitHub Pages através da API pública (sem token) e guarda o resultado
+// 5 minutos na sessão para não gastar o limite de pedidos do GitHub.
+const deploy={info:null};
+async function loadDeploy(){
+  const m=/^([^.]+)\.github\.io$/i.exec(location.hostname), repo=location.pathname.split('/')[1];
+  if(!m||!repo) return;
+  const key='deploy:'+m[1]+'/'+repo, hdr={headers:{Accept:'application/vnd.github+json'}};
+  try{ const c=JSON.parse(sessionStorage.getItem(key)||'null'); if(c&&Date.now()-c.t<300000){ deploy.info=c.v; return; } }catch(e){}
+  try{
+    const r=await fetch('https://api.github.com/repos/'+m[1]+'/'+repo+'/deployments?environment=github-pages&per_page=1',hdr);
+    if(!r.ok) return;
+    const d=(await r.json())[0]; if(!d) return;
+    let state='';
+    try{ const s=await fetch(d.statuses_url+'?per_page=1',hdr); if(s.ok){ const a=await s.json(); state=a[0]?a[0].state:''; } }catch(e){}
+    const ref=String(d.ref||'').replace(/^refs\/heads\//,'');
+    deploy.info={branch:/^[0-9a-f]{40}$/.test(ref)?'':ref,sha:String(d.sha||'').slice(0,7),state};
+    try{ sessionStorage.setItem(key,JSON.stringify({t:Date.now(),v:deploy.info})); }catch(e){}
+  }catch(e){}
+}
+function deployEl(){
+  const d=deploy.info; if(!d) return null;
+  const st=({in_progress:'a publicar…',queued:'a publicar…',pending:'a publicar…',failure:'falhou',error:'falhou'})[d.state]||'';
+  return h('div',{class:'syncline deploy',title:'Branch que o GitHub Pages está a servir neste site'},
+    h('div',{text:'Deploy'}),
+    h('div',{class:'deploybr',text:d.branch||'(commit '+d.sha+')'}),
+    h('div',{text:[d.branch?d.sha:'',st].filter(Boolean).join(' · ')}));
+}
+
 /* ---------- barra lateral ---------- */
 function sidebar(r){
   const item=(href,label,on)=>h('a',{class:'nav-item',href:'#'+href,'aria-current':on?'page':null,text:label});
@@ -602,7 +633,8 @@ function sidebar(r){
       item('configuracoes','Configurações',r.name==='configuracoes'),
       item('dados','Importar / exportar',r.name==='dados')),
     h('div',{class:'syncline'},h('div',{text:'Dados partilhados'}),h('div',{text:sync.email,style:'overflow-wrap:anywhere'}),
-      h('button',{class:'btn sm ghost',style:'margin-top:4px',text:'Terminar sessão',onclick:logout})));
+      h('button',{class:'btn sm ghost',style:'margin-top:4px',text:'Terminar sessão',onclick:logout})),
+    deployEl());
 }
 
 /* ---------- dashboard ---------- */
@@ -1099,6 +1131,7 @@ function render(){
 }
 window.addEventListener('hashchange',()=>{ render(); window.scrollTo(0,0); });
 init();
+loadDeploy().then(()=>{ if(deploy.info) render(); });
 })();
 </script>
 </body>
