@@ -660,6 +660,7 @@ button.nitem:hover{background:var(--sunk)}
 .av-none{width:22px;height:22px;border-radius:50%;border:1.5px dashed var(--line);color:var(--muted);display:grid;place-items:center;font-size:.8rem;flex:none;box-sizing:border-box}
 .eqwrap{position:relative;display:flex;min-width:0}.eqwrap>.evcard{flex:1;min-width:0}
 .eqwrap .ec-top,.eqsel .ec-top{padding-right:28px}
+.eqwrap>.evcard .ec-p{justify-content:flex-start}
 .eq-cbb{position:absolute;top:6px;right:6px;width:40px;height:40px;border:0;background:transparent;padding:0;display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .12s}
 .eqwrap:hover .eq-cbb,.eq-cbb:focus-visible{opacity:1}
 @media (pointer:coarse){.eq-cbb{display:none}}
@@ -1168,7 +1169,7 @@ function metrics(e,list){
 }
 
 /* ---------- estado da interface ---------- */
-const ui={nOpen:false,nF:'todas',nMod:'',pTab:'conta',bId:null,bTab:'mes',bMonth:todayISO().slice(0,7),bYear:+todayISO().slice(0,4),eqG:'todas',eqCat:'',eqLoja:'',eqEst:'ativos',eqSort:'fim',eqQ:'',eqSel:null,eqLast:null,eqVis:[],cState:'todos',evQ:'',evState:'todos',evOwn:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,supSel:null,fOpen:false,attOpen:null,attShow:(function(){ try{ return localStorage.getItem('attShow')==='1'; }catch(e){ return false; } })(),dper:'tudo',dashSeen:false,animT:0};
+const ui={nOpen:false,nF:'todas',nMod:'',pTab:'conta',bId:null,bTab:'mes',bMonth:todayISO().slice(0,7),bYear:+todayISO().slice(0,4),eqG:'todas',eqCat:'',eqLoja:'',eqEst:'ativos',eqSort:'fim',eqQ:'',eqSel:null,eqLast:null,eqVis:[],evSel:null,evLast:null,evVis:[],cState:'todos',evQ:'',evState:'todos',evOwn:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,supSel:null,fOpen:false,attOpen:null,attShow:(function(){ try{ return localStorage.getItem('attShow')==='1'; }catch(e){ return false; } })(),dper:'tudo',dashSeen:false,animT:0};
 function route(){
   const x=location.hash.replace(/^#/,'');
   if(x.indexOf('evento-')===0) return {name:'evento',id:x.slice(7)};
@@ -1541,21 +1542,69 @@ function monthlyChart(list){
     h('div',{class:'mplot'},h('div',{class:'mgrid'}),h('div',{class:'mcols'},cols),labs),cap),
     h('div',{class:'lgrow'},h('span',null,h('i',{style:'background:var(--c1)'}),'Pago'),h('span',null,h('i',{style:'background:var(--c3)'}),'Por pagar')));
 }
-function evCard(e){
+function evCard(e,selMode,sel,selectable){
   const m=metrics(e);
   const when=[e.local,e.dataInicio?fdate(e.dataInicio)+(e.dataFim&&e.dataFim!==e.dataInicio?' – '+fdate(e.dataFim):''):''].filter(Boolean).join(' · ');
   const bar=m.pct!=null?gauge(m,true):h('div',{class:'gauge big',title:'Sem orçamento: mostra a parte já paga'},
     h('div',{class:'track'},h('div',{class:'fill',style:'width:'+(m.total?m.paid/m.total*100:0)+'%'})),
     h('span',{class:'gv',style:'min-width:0',text:(m.total?pct(m.paid/m.total):'0 %')+' pago'}));
-  return h('a',{class:'evcard',href:'#evento-'+e.id},
-    h('div',{class:'ec-top'},photoEl(e),h('div',{class:'ec-t'},h('h3',{text:e.nome}),h('div',{class:'sub',text:when||'Sem data nem local'}),h('div',{class:'ec-p'},m.over?pill('Ultrapassado','bad'):null,statePill(e),isShared(e)?pill('Partilhado','accent'):null))),
+  const photo=selMode?h('span',{class:'ph'+(e.foto?' has':'')},e.foto?h('img',{src:e.foto,alt:'',loading:'lazy'}):(()=>{ const x=h('span',{class:'ph-e'}); x.innerHTML=CAM; return x; })()):photoEl(e);
+  const inner=[
+    h('div',{class:'ec-top'},photo,h('div',{class:'ec-t'},h('h3',{text:e.nome}),h('div',{class:'sub',text:when||'Sem data nem local'}),h('div',{class:'ec-p'},m.over?pill('Ultrapassado','bad'):null,statePill(e)))),
     h('div',null,h('div',{class:'ec-v',text:money(m.total)}),h('div',{class:'sub',text:m.budget!=null?'de '+money(m.budget)+' de orçamento':'Sem orçamento definido'})),
     bar,
     h('div',{class:'ec-s'},
       h('div',null,h('div',{class:'l',text:'Pago'}),h('div',{class:'v',text:money(m.paid)})),
       h('div',null,h('div',{class:'l',text:'Por pagar'}),h('div',{class:'v',text:money(m.unpaid)})),
       m.avail!=null?h('div',null,h('div',{class:'l',text:m.avail<0?'Excedido':'Disponível'}),h('div',{class:'v '+(m.avail<0?'neg':'pos'),text:money(Math.abs(m.avail))})):
-        h('div',null,h('div',{class:'l',text:'Despesas'}),h('div',{class:'v',text:String(m.n)}))));
+        h('div',null,h('div',{class:'l',text:'Despesas'}),h('div',{class:'v',text:String(m.n)}))),
+    acc.on?shareRow(e,'event'):null];
+  const box=h('span',{class:'eq-cb'+(sel?' on':''),'aria-hidden':'true'}); box.innerHTML=sel?CHK:'';
+  if(selMode) return h('div',{class:'evcard eqsel'+(sel?' on':''),role:'checkbox','aria-checked':String(!!sel),tabindex:'0','aria-label':e.nome,
+    onclick:ev=>evToggle(e.id,ev.shiftKey),onkeydown:ev=>{ if(ev.key===' '||ev.key==='Enter'){ ev.preventDefault(); evToggle(e.id,ev.shiftKey); } }},box,...inner);
+  const a=h('a',Object.assign({class:'evcard',href:'#evento-'+e.id},selectable?longPress(()=>evToggle(e.id)):{}),...inner);
+  if(!selectable) return a;
+  return h('div',{class:'eqwrap'},a,h('button',{type:'button',class:'eq-cbb',title:'Selecionar','aria-label':'Selecionar '+e.nome,onclick:ev=>{ ev.preventDefault(); ev.stopPropagation(); evToggle(e.id); }},box));
+}
+// ações sobre vários eventos
+const evSelected=()=>S.events.filter(e=>ui.evSel&&ui.evSel.has(e.id));
+function evBar(vis){
+  const sel=evSelected();
+  return selBar('ev',vis,S.events.length,'os eventos',[['Partilhar','share',()=>bulkShare(sel,'event')],['Estado','done',()=>evBulkState(sel)],['Eliminar','del',()=>evBulkDelete(sel),'bad']]);
+}
+function evBulkState(sel){
+  const opts=[{v:'ativo',l:'Ativo',d:'Pode receber alterações'},{v:'concluido',l:'Concluído',d:'Só para consulta; pode ser reaberto'}];
+  const go=async st=>{
+    closeModal();
+    const ch=sel.filter(e=>(e.estado||'ativo')!==st); let ok=0;
+    for(const e of ch){ try{ await put('events',Object.assign({},e,{estado:st})); ok++; }catch(x){ toast(errMsg(x),true); } }
+    toast(!ok?'Nada a alterar':(st==='concluido'?(ok===1?'1 evento concluído':ok+' eventos concluídos'):(ok===1?'1 evento reaberto':ok+' eventos reabertos')));
+  };
+  openModal('Alterar estado de '+(sel.length===1?'1 evento':sel.length+' eventos'),h('div',{class:'eqopts'},
+    opts.map(o=>{ const n=sel.filter(e=>(e.estado||'ativo')===o.v).length;
+      return h('button',{type:'button',class:'eqopt',onclick:()=>go(o.v)},h('span',null,h('span',{style:'display:block',text:o.l}),h('span',{class:'sub',style:'font-weight:400',text:o.d})),
+        h('span',{class:'sub',style:'font-weight:400',text:n===sel.length?'todos já estão assim':(n?n+' já '+(n===1?'está':'estão')+' assim':'')})); }),
+    h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Cancelar',onclick:closeModal}))));
+}
+function evBulkDelete(sel){
+  const own=sel.filter(isOwner), skip=sel.length-own.length;
+  if(!own.length){ toast('Só pode eliminar os seus eventos. Nos de outra pessoa, use Sair do evento.',true); return; }
+  const ids=new Set(own.map(e=>e.id)), cs=S.costs.filter(c=>ids.has(c.eventoId)), files=S.attachments.filter(a=>cs.some(c=>c.id===a.custoId));
+  openModal('Eliminar '+(own.length===1?'1 evento':own.length+' eventos'),h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+    h('p',{style:'margin:0',text:(cs.length?'São eliminados também '+cs.length+(cs.length===1?' custo':' custos')+' ('+money(sum(cs))+')'+(files.length?' e '+files.length+(files.length===1?' anexo':' anexos'):'')+'. ':'')+'Esta ação não pode ser anulada.'+fora(skip)}),
+    h('ul',{class:'eqdel'},own.map(e=>{ const n=S.costs.filter(c=>c.eventoId===e.id).length; return h('li',null,h('span',{text:e.nome}),h('span',{class:'sub',text:n?n+(n===1?' custo':' custos'):'sem custos'})); })),
+    h('p',{class:'sub',style:'margin:0',text:'Se só quer arquivá-los, use Estado › Concluído.'}),
+    h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Cancelar',onclick:closeModal}),
+      h('button',{type:'button',class:'btn danger solid',text:cs.length?'Eliminar eventos e custos':'Eliminar',onclick:async()=>{
+        closeModal();
+        try{
+          await removeFilesOfCosts(cs.map(c=>c.id));
+          S.costs=S.costs.filter(c=>!ids.has(c.eventoId));
+          for(const e of own) await del('events',e.id);
+          ui.evSel=null; render();
+          toast(own.length===1?'Evento eliminado':own.length+' eventos eliminados');
+        }catch(x){ toast(errMsg(x),true); }
+      }}))));
 }
 
 /* ---------- dashboard: resumo dos três módulos ---------- */
@@ -1656,7 +1705,7 @@ function viewDashboard(){
     att.length>6?h('p',{class:'sub',text:'E mais '+(att.length-6)+'.'}):null));
   const showEv=(activeEvs.length?activeEvs:evs).slice(0,tiles.length>1?4:6);
   left.push(h('section',{class:'sechead o4',style:'margin-top:0'},h('h2',{text:activeEvs.length?'Eventos ativos':'Eventos'}),h('a',{href:'#eventos',text:'Ver todos ('+evs.length+')'})));
-  left.push(evs.length?h('div',{class:'evcards o5'},showEv.map(evCard)):
+  left.push(evs.length?h('div',{class:'evcards o5'},showEv.map(e=>evCard(e))):
     empty('Ainda não há eventos','Crie o primeiro evento para começar a registar custos.',h('button',{class:'btn primary',text:'Criar evento',onclick:()=>eventForm()})));
   if(b){
     const c=bCalc(b,ym), segs=[{l:'Despesas',v:c.exp,col:'var(--c1)'},{l:'Poupança',v:c.pou,col:'var(--c2)'}].concat(c.ppl.map((p,i)=>({l:profName(p.id).split(' ')[0],v:Math.max(0,p.fica),col:BCOL[i%BCOL.length]})));
@@ -1713,17 +1762,24 @@ function viewEvents(){
   const q=ui.evQ.trim().toLowerCase();
   if(q) list=list.filter(e=>(e.nome+' '+(e.local||'')).toLowerCase().indexOf(q)>=0);
   const ids=new Set(list.map(e=>e.id)), cs=S.costs.filter(c=>ids.has(c.eventoId));
+  // seleção: só ficam selecionados os que estão à vista; Shift + clique usa a ordem visível
+  if(ui.evSel) ui.evSel=new Set(Array.from(ui.evSel).filter(id=>ids.has(id)));
+  const selMode=!!ui.evSel; ui.evVis=list.map(e=>e.id);
   return [
     h('div',{class:'head'},h('div',null,h('h1',{text:'Eventos'}),
       h('p',{class:'muted',text:list.length+(list.length===1?' evento · ':' eventos · ')+money(sum(cs))+' em custos · '+money(sumPaid(cs))+' pagos'})),
-      h('div',{class:'actions'},h('button',{class:'btn primary',text:'Criar evento',onclick:()=>eventForm()}))),
+      h('div',{class:'actions'},selMode?h('button',{class:'btn',text:'Concluir seleção',onclick:evSelEnd}):[
+        S.events.length?h('button',{class:'btn',text:'Selecionar',title:'Selecionar vários eventos',onclick:()=>{ ui.evSel=new Set(); render(); }}):null,
+        h('button',{class:'btn primary',text:'Criar evento',onclick:()=>eventForm()})])),
+    selMode?h('div',{class:'notice info'},'Modo de seleção: '+(matchMedia('(pointer:coarse)').matches?'toque nos cartões para os escolher.':'clique nos cartões para os escolher. Shift + clique seleciona um intervalo; Esc sai.')):null,
     h('div',{class:'toolbar'},
       seg([['todos','Todos'],['ativos','Ativos'],['concluidos','Concluídos']],ui.evState,v=>{ui.evState=v;render();}),
       acc.on&&S.events.some(e=>!isOwner(e))?seg([['todos','De todos'],['meus','Os meus'],['comigo','Partilhados comigo']],ui.evOwn,v=>{ui.evOwn=v;render();}):null,
       h('div',{class:'grow'},h('input',{id:'ev-q',type:'search',placeholder:'Pesquisar por nome ou local',value:ui.evQ,'aria-label':'Pesquisar eventos',oninput:ev=>{ui.evQ=ev.target.value;render();}}))),
-    list.length?h('div',{class:'evcards'},list.map(evCard)):
+    list.length?h('div',{class:'evcards'+(selMode?' eqselmode':'')},list.map(e=>evCard(e,selMode,selMode&&ui.evSel.has(e.id),true))):
       (S.events.length?h('section',{class:'card'},empty('Nenhum evento corresponde à pesquisa')):
-        h('section',{class:'card'},empty('Ainda não há eventos','Crie o primeiro evento para começar a registar custos.',h('button',{class:'btn primary',text:'Criar evento',onclick:()=>eventForm()}))))
+        h('section',{class:'card'},empty('Ainda não há eventos','Crie o primeiro evento para começar a registar custos.',h('button',{class:'btn primary',text:'Criar evento',onclick:()=>eventForm()})))),
+    selMode?evBar(list.map(e=>e.id)):null
   ];
 }
 
@@ -2299,13 +2355,22 @@ const EQICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 // Linha "com quem está": avatares e texto (Só seu / Partilhado com … / De … · partilhado consigo)
 const firstName=id=>profName(id).trim().split(/\s+/)[0]||profName(id);
 const joinPt=l=>l.length<2?(l[0]||''):l.slice(0,-1).join(', ')+' e '+l[l.length-1];
-function eqShareRow(q){
-  const ids=eqMembers(q), owner=ownerOf(q), others=ids.filter(id=>id!==me());
+function shareRow(q,k){
+  const ids=membersOf(q,k), owner=ownerOf(q), others=ids.filter(id=>id!==me());
   let txt, avs;
   if(owner!==me()){ txt='De '+firstName(owner)+' · partilhado consigo'; avs=h('span',{class:'avs'},avEl(owner)); }
   else if(others.length){ txt='Partilhado com '+joinPt(others.map(firstName)); avs=h('span',{class:'avs'},ids.slice(0,4).map(id=>avEl(id))); }
   else { txt='Só seu'; avs=h('span',{class:'av-none','aria-hidden':'true',text:'+'}); }
   return h('div',{class:'eq-share',title:ids.map(profName).join(', ')},avs,h('span',{class:'eq-share-t',text:txt}));
+}
+const eqShareRow=q=>shareRow(q,'eq');
+// toque longo (telemóvel) num cartão: entra no modo de seleção com esse cartão escolhido
+function longPress(onLong){
+  let t=null, long=false;
+  return {onpointerdown:ev=>{ if(ev.pointerType!=='touch') return; long=false; t=setTimeout(()=>{ long=true; onLong(); if(navigator.vibrate) try{ navigator.vibrate(15); }catch(e){} },500); },
+    onpointerup:()=>clearTimeout(t),onpointercancel:()=>clearTimeout(t),onpointermove:()=>clearTimeout(t),
+    oncontextmenu:ev=>{ if(long) ev.preventDefault(); },
+    onclick:ev=>{ if(long){ ev.preventDefault(); long=false; } }};
 }
 const CHK='<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 7.3l2.6 2.6L11 4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function eqCard(q,selMode,sel){
@@ -2325,42 +2390,42 @@ function eqCard(q,selMode,sel){
       onclick:ev=>eqToggle(q.id,ev.shiftKey),onkeydown:ev=>{ if(ev.key===' '||ev.key==='Enter'){ ev.preventDefault(); eqToggle(q.id,ev.shiftKey); } }},box,...inner);
   }
   // fora do modo: a caixa aparece ao passar o rato; um toque longo (telemóvel) também entra no modo
-  let lp=null, long=false;
-  const a=h('a',{class:'evcard eqcard',href:'#equipamento-'+q.id,
-    onpointerdown:ev=>{ if(ev.pointerType!=='touch') return; long=false; lp=setTimeout(()=>{ long=true; eqToggle(q.id); if(navigator.vibrate) try{ navigator.vibrate(15); }catch(e){} },500); },
-    onpointerup:()=>clearTimeout(lp),onpointercancel:()=>clearTimeout(lp),onpointermove:()=>clearTimeout(lp),
-    oncontextmenu:ev=>{ if(long) ev.preventDefault(); },
-    onclick:ev=>{ if(long){ ev.preventDefault(); long=false; } }},...inner);
+  const a=h('a',Object.assign({class:'evcard eqcard',href:'#equipamento-'+q.id},longPress(()=>eqToggle(q.id))),...inner);
   return h('div',{class:'eqwrap'},a,
     h('button',{type:'button',class:'eq-cbb',title:'Selecionar','aria-label':'Selecionar '+q.nome,onclick:ev=>{ ev.preventDefault(); ev.stopPropagation(); eqToggle(q.id); }},box));
 }
 // seleção de vários equipamentos
-function eqToggle(id,range){
-  const sel=ui.eqSel||new Set(), vis=ui.eqVis||[];
-  if(range&&ui.eqLast&&vis.includes(ui.eqLast)&&vis.includes(id)){
-    const a=vis.indexOf(ui.eqLast), b=vis.indexOf(id);
+// p = 'eq' (equipamentos) ou 'ev' (eventos): ui[p+'Sel'] é o conjunto escolhido, null fora do modo
+function selToggle(p,id,range){
+  const sel=ui[p+'Sel']||new Set(), vis=ui[p+'Vis']||[], last=ui[p+'Last'];
+  if(range&&last&&vis.includes(last)&&vis.includes(id)){
+    const a=vis.indexOf(last), b=vis.indexOf(id);
     vis.slice(Math.min(a,b),Math.max(a,b)+1).forEach(x=>sel.add(x));
   } else if(sel.has(id)) sel.delete(id); else sel.add(id);
-  ui.eqSel=sel; ui.eqLast=id; render();
+  ui[p+'Sel']=sel; ui[p+'Last']=id; render();
 }
-function eqSelEnd(){ ui.eqSel=null; ui.eqLast=null; render(); }
-document.addEventListener('keydown',ev=>{ if(ev.key==='Escape'&&ui.eqSel&&!document.querySelector('#modal-root .overlay')) eqSelEnd(); });
+const eqToggle=(id,range)=>selToggle('eq',id,range), evToggle=(id,range)=>selToggle('ev',id,range);
+function selEnd(p){ ui[p+'Sel']=null; ui[p+'Last']=null; render(); }
+const eqSelEnd=()=>selEnd('eq'), evSelEnd=()=>selEnd('ev');
+document.addEventListener('keydown',ev=>{ if(ev.key!=='Escape'||document.querySelector('#modal-root .overlay')) return; if(ui.eqSel) eqSelEnd(); else if(ui.evSel) evSelEnd(); });
 const eqSelected=()=>S.equipment.filter(q=>ui.eqSel&&ui.eqSel.has(q.id));
 const fora=n=>n?' '+n+(n===1?' não é seu e fica de fora.':' não são seus e ficam de fora.'):'';
-function eqBar(vis){
-  const sel=eqSelected(), n=sel.length;
-  const ico=p=>{ const s=h('span',{class:'eqb-i','aria-hidden':'true'}); s.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'; return s; };
-  const b=(t,i,on,cls)=>h('button',{type:'button',class:'eqb-btn'+(cls?' '+cls:''),disabled:!n,onclick:on},ico(i),h('span',{text:t}));
-  return h('div',{class:'eqbar',role:'toolbar','aria-label':'Ações para os equipamentos selecionados'},
+const SELICO={share:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3.2 3.1-5 6-5s5.2 1.8 6 5M18 8v6M15 11h6"/>',state:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  done:'<circle cx="12" cy="12" r="8"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>',cat:'<path d="M4 7h7l2 2h7v10H4z"/>',del:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'};
+// barra de ações da seleção (equipamentos e eventos)
+function selBar(p,vis,total,label,actions){
+  const sel=ui[p+'Sel'], n=sel.size;
+  const ico=k=>{ const s=h('span',{class:'eqb-i','aria-hidden':'true'}); s.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+SELICO[k]+'</svg>'; return s; };
+  return h('div',{class:'eqbar',role:'toolbar','aria-label':'Ações para '+label+' selecionados'},
     h('div',{class:'eqb-n'},h('strong',{text:n===1?'1 selecionado':n+' selecionados'}),
-      vis.length&&n<vis.length?h('button',{type:'button',class:'eqb-all',text:'Selecionar '+(vis.length===S.equipment.length?'todos':'os '+vis.length),onclick:()=>{ ui.eqSel=new Set(vis); render(); }}):
-        (n?h('button',{type:'button',class:'eqb-all',text:'Limpar',onclick:()=>{ ui.eqSel=new Set(); render(); }}):null)),
-    h('div',{class:'eqb-a'},
-      b('Partilhar','<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3.2 3.1-5 6-5s5.2 1.8 6 5M18 8v6M15 11h6"/>',()=>eqBulkShare(sel)),
-      b('Estado','<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',()=>eqBulkState(sel)),
-      b('Categoria','<path d="M4 7h7l2 2h7v10H4z"/>',()=>eqBulkCat(sel)),
-      b('Eliminar','<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',()=>eqBulkDelete(sel),'bad')),
-    h('button',{type:'button',class:'eqb-x','aria-label':'Sair da seleção',title:'Sair da seleção (Esc)',onclick:eqSelEnd},'×'));
+      vis.length&&n<vis.length?h('button',{type:'button',class:'eqb-all',text:'Selecionar '+(vis.length===total?'todos':'os '+vis.length),onclick:()=>{ ui[p+'Sel']=new Set(vis); render(); }}):
+        (n?h('button',{type:'button',class:'eqb-all',text:'Limpar',onclick:()=>{ ui[p+'Sel']=new Set(); render(); }}):null)),
+    h('div',{class:'eqb-a',style:'grid-template-columns:repeat('+actions.length+',minmax(0,1fr))'},actions.map(a=>h('button',{type:'button',class:'eqb-btn'+(a[3]?' '+a[3]:''),disabled:!n,onclick:a[2]},ico(a[1]),h('span',{text:a[0]})))),
+    h('button',{type:'button',class:'eqb-x','aria-label':'Sair da seleção',title:'Sair da seleção (Esc)',onclick:()=>selEnd(p)},'×'));
+}
+function eqBar(vis){
+  const sel=eqSelected();
+  return selBar('eq',vis,S.equipment.length,'os equipamentos',[['Partilhar','share',()=>bulkShare(sel,'eq')],['Estado','state',()=>eqBulkState(sel)],['Categoria','cat',()=>eqBulkCat(sel)],['Eliminar','del',()=>eqBulkDelete(sel),'bad']]);
 }
 function eqBulkState(sel){
   const go=async st=>{
@@ -2413,17 +2478,19 @@ function eqBulkDelete(sel){
         }catch(e){ toast(errMsg(e),true); }
       }}))));
 }
-function eqBulkShare(sel){
-  const own=sel.filter(isOwner), skip=sel.length-own.length, C=SH.eq;
-  if(!own.length){ toast('Só pode partilhar os seus equipamentos.',true); return; }
+function bulkShare(sel,k){
+  const own=sel.filter(isOwner), skip=sel.length-own.length, C=SH[k];
+  const N=k==='eq'?['equipamento','equipamentos','partilhado','partilhados']:['evento','eventos','partilhado','partilhados'];
+  const cnt=n=>n===1?'1 '+N[0]:n+' '+N[1];
+  if(!own.length){ toast('Só pode partilhar os seus '+N[1]+'.',true); return; }
   const err=h('p',{class:'form-err',role:'alert',hidden:true});
   const inp=h('input',{id:'shm-email',type:'text',autocomplete:'off',inputmode:'email',placeholder:'Nome ou email da pessoa',style:'flex:1;min-width:0'});
   const sugW=h('div',{class:'shsug'}), detail=h('div');
   // sugestões: pessoas com quem já partilha algo, com quantos destes já têm
-  const people=()=>{ const seen=new Map(); own.forEach(q=>shareSuggestions(q,'eq').forEach(x=>{ if(!seen.has(x.p.id)) seen.set(x.p.id,x); }));
-    S.profiles.forEach(p=>{ if(p.id!==me()&&p.email&&!seen.has(p.id)&&own.some(q=>eqMembers(q).includes(p.id))) seen.set(p.id,{p,n:0}); });
+  const people=()=>{ const seen=new Map(); own.forEach(q=>shareSuggestions(q,k).forEach(x=>{ if(!seen.has(x.p.id)) seen.set(x.p.id,x); }));
+    S.profiles.forEach(p=>{ if(p.id!==me()&&p.email&&!seen.has(p.id)&&own.some(q=>membersOf(q,k).includes(p.id))) seen.set(p.id,{p,n:0}); });
     return Array.from(seen.values()).sort((a,b)=>(b.n-a.n)||coll.compare(a.p.nome||a.p.email,b.p.nome||b.p.email)); };
-  const has=(p,q)=>eqMembers(q).includes(p.id);
+  const has=(p,q)=>membersOf(q,k).includes(p.id);
   const fill=()=>{
     const qy=fold(inp.value.trim()), l=people().filter(x=>!qy||fold((x.p.nome||'')+' '+x.p.email).indexOf(qy)>=0).slice(0,6);
     sugW.hidden=!l.length;
@@ -2446,7 +2513,7 @@ function eqBulkShare(sel){
     }
     await reload(C.kinds); inp.value=''; fill(); if(p) showDetail(p);
     if(last&&!ok){ err.textContent=last; err.hidden=false; return; }
-    toast((ok===1?'1 equipamento partilhado':ok+' equipamentos partilhados')+' com '+((p&&(p.nome||p.email))||email)+(ja?' ('+ja+' já tinha'+(ja===1?'':'m')+' acesso)':''));
+    toast((ok===1?'1 '+N[0]+' '+N[2]:ok+' '+N[1]+' '+N[3])+' com '+((p&&(p.nome||p.email))||email)+(ja?' ('+ja+' já tinha'+(ja===1?'':'m')+' acesso)':''));
   }
   const form=h('form',{class:'form single',novalidate:true},
     h('div',{class:'f'},h('label',{for:'shm-email',text:'Pessoa'}),h('div',{style:'display:flex;gap:8px'},inp,h('button',{type:'submit',class:'btn primary',text:'Partilhar'}))),err);
@@ -2460,8 +2527,8 @@ function eqBulkShare(sel){
     err.textContent=m.length>1?'Há várias pessoas com este nome: escolha nas sugestões.':'Indique um email válido.'; err.hidden=false;
   });
   fill(); const first=people()[0]; if(first) showDetail(first.p);
-  openModal('Partilhar '+(own.length===1?'1 equipamento':own.length+' equipamentos'),h('div',{style:'display:flex;flex-direction:column;gap:14px'},
-    h('p',{class:'muted',style:'margin:0',text:'Quem participa vê e edita estes equipamentos, os documentos e as avarias. A pessoa tem de ter conta no Budget Tracker.'+fora(skip)}),
+  openModal('Partilhar '+cnt(own.length),h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+    h('p',{class:'muted',style:'margin:0',text:(k==='eq'?'Quem participa vê e edita estes equipamentos, os documentos e as avarias.':'Quem participa vê e edita os custos destes eventos.')+' A pessoa tem de ter conta no Budget Tracker.'+fora(skip)}),
     form,sugW,detail,h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Fechar',onclick:closeModal}))));
 }
 
@@ -4204,6 +4271,7 @@ function render(){
   const a=document.activeElement, fid=a&&a.id, ss=a&&a.selectionStart, se=a&&a.selectionEnd;
   const r=route();
   if(r.name!=='equipamentos'&&ui.eqSel){ ui.eqSel=null; ui.eqLast=null; }
+  if(r.name!=='eventos'&&ui.evSel){ ui.evSel=null; ui.evLast=null; }
   const body=(r.name==='dashboard'?viewDashboard():r.name==='eventos'?viewEvents():r.name==='evento'?viewEvent(r.id):r.name==='dados'?viewData():r.name==='perfil'?viewProfile():r.name==='notificacoes'?viewNotifications():r.name==='orcamento'?viewBudget():r.name==='equipamentos'?viewEquipments():r.name==='equipamento'?viewEquipment(r.id):viewSettings());
   $('#app').replaceChildren(topbar(),h('div',{class:'shell'},sidebar(r),h('main',{id:'main'},body)),deployEl('deploy-corner')||'');
   labelTables();
