@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Custos por evento</title>
 <meta name="description" content="Gestão de custos por evento com orçamento opcional, fornecedores, tipos de custo e pagamentos.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A6B68'/%3E%3Cpath d='M9 22v-8m7 8V9m7 13v-5' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231F5FD6'/%3E%3Cpath d='M9 22v-8m7 8V9m7 13v-5' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 /* Layout: barra lateral de módulos + área principal; em ecrãs estreitos a navegação passa para uma faixa horizontal. */
 :root{
-  --bg:#F2F6F5; --surface:#FFFFFF; --sunk:#E8EFEE; --fg:#0F1F1E; --muted:#58706E; --line:#D3DEDC;
-  --accent:#0A6B68; --accent-fg:#FFFFFF; --accent-soft:#D6ECEA;
+  --bg:#F3F6FC; --surface:#FFFFFF; --sunk:#E7EDF8; --fg:#0E1A2E; --muted:#55647C; --line:#D5DEEE;
+  --accent:#1F5FD6; --accent-fg:#FFFFFF; --accent-soft:#DCE7FB;
   --good:#1B7A4B; --good-soft:#DDF1E6; --warn:#9A5B00; --warn-soft:#FBEBCF; --bad:#B3261E; --bad-soft:#FADDDA;
   --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
@@ -19,15 +19,15 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0B1413; --surface:#111D1C; --sunk:#182827; --fg:#E4EEED; --muted:#8FA6A3; --line:#263F3D;
-    --accent:#46BDB6; --accent-fg:#04201E; --accent-soft:#12403E;
+    --bg:#0A1222; --surface:#111B31; --sunk:#192744; --fg:#E5ECF8; --muted:#90A2C0; --line:#263655;
+    --accent:#5B9DFF; --accent-fg:#06152E; --accent-soft:#17325E;
     --good:#52C58A; --good-soft:#12362A; --warn:#E5A24B; --warn-soft:#3B2C10; --bad:#F2877F; --bad-soft:#40201D;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0B1413; --surface:#111D1C; --sunk:#182827; --fg:#E4EEED; --muted:#8FA6A3; --line:#263F3D;
-  --accent:#46BDB6; --accent-fg:#04201E; --accent-soft:#12403E;
+  --bg:#0A1222; --surface:#111B31; --sunk:#192744; --fg:#E5ECF8; --muted:#90A2C0; --line:#263655;
+  --accent:#5B9DFF; --accent-fg:#06152E; --accent-soft:#17325E;
   --good:#52C58A; --good-soft:#12362A; --warn:#E5A24B; --warn-soft:#3B2C10; --bad:#F2877F; --bad-soft:#40201D;
   color-scheme:dark;
 }
@@ -172,7 +172,7 @@ main{min-width:0;display:flex;flex-direction:column;gap:20px}
 @media (max-width:700px){.onboard{grid-template-columns:minmax(0,1fr)}}
 .onboard .opt{border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:var(--surface)}
 
-.overlay{position:fixed;inset:0;background:rgba(5,15,14,.55);display:flex;align-items:center;justify-content:center;z-index:50;
+.overlay{position:fixed;inset:0;background:rgba(5,10,22,.55);display:flex;align-items:center;justify-content:center;z-index:50;
   padding:16px max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .dialog{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;width:min(560px,100%);max-height:100%;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
 .dialog.wide{width:min(760px,100%)}
