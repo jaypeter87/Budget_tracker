@@ -1007,9 +1007,6 @@ function evCard(e){
 
 function viewDashboard(){
   const evs=S.events.slice().sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0));
-  const withB=evs.filter(e=>e.orcamento!=null);
-  const over=evs.filter(e=>metrics(e).over).length;
-  const budSum=withB.reduce((a,e)=>a+e.orcamento,0), paidWB=withB.reduce((a,e)=>a+metrics(e).paid,0), devAll=paidWB-budSum;
   const latest=S.costs.slice().sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0)).slice(0,8);
   const out=[];
   out.push(h('div',{class:'head'},h('div',null,h('h1',{text:'Dashboard'}),h('p',{class:'muted',text:'Situação financeira de todos os eventos, em euros.'})),
@@ -1029,14 +1026,6 @@ function viewDashboard(){
   out.push(h('section',{class:'sechead',style:'margin-top:0'},h('h2',{text:'Eventos'}),h('a',{href:'#eventos',text:evs.length>6?'Ver todos ('+evs.length+')':'Ver todos'})));
   out.push(evs.length?h('div',{class:'evcards'},evs.slice(0,6).map(evCard)):
     empty('Ainda não há eventos','Crie o primeiro evento para começar a registar custos.',h('button',{class:'btn primary',text:'Criar evento',onclick:()=>eventForm()})));
-  out.push(h('div',{class:'kpis'},
-    kpi('Eventos',String(evs.length)),
-    kpi('Eventos ativos',String(evs.filter(e=>e.estado!=='concluido').length)),
-    kpi('Custos registados',money(sum(S.costs)),S.costs.length+' despesas'),
-    kpi('Total pago',money(sumPaid(S.costs)),money(sum(S.costs)-sumPaid(S.costs))+' por pagar'),
-    kpi('Orçamento previsto',money(withB.reduce((a,e)=>a+e.orcamento,0)),withB.length+(withB.length===1?' evento com orçamento':' eventos com orçamento')),
-    kpi('Desvio pago vs previsto',withB.length?signed(devAll):'n/a',withB.length?'Eventos com orçamento · '+(devAll>0?'acima do previsto':'abaixo do previsto'):'Sem eventos com orçamento',withB.length&&devAll>0?'bad':null),
-    kpi('Orçamento ultrapassado',String(over),over===1?'evento':'eventos',over>0?'bad':null)));
   if(!ui.dashSeen){ ui.dashSeen=true; ui.animT=Date.now(); }
   const anim=Date.now()-ui.animT<1500;
   const pc=periodCosts(), ptot=sum(pc);
@@ -1133,12 +1122,23 @@ function viewEvent(id){
               onConfirm:async()=>{ await put('events',Object.assign({},e,{estado:locked?'ativo':'concluido'})); toast(locked?'Evento reaberto':'Evento concluído'); }})}),
             h('button',{type:'button',class:'umitem danger',text:'Eliminar evento',onclick:()=>deleteEvent(e,all)})))))));
   out.push(evSummary(g,all));
+  out.push(evKpis(g));
   if(locked) out.push(h('div',{class:'notice'},'Evento concluído: custos só para consulta. Pode continuar a registar pagamentos e a anexar documentos.'));
   out.push(h('div',{class:'tabs',role:'tablist'},[['custos','Custos'],['analise','Análise']].map(t=>
     h('button',{type:'button','aria-current':String(ui.tab===t[0]),text:t[1],onclick:()=>{ui.tab=t[0];render();}}))));
   if(ui.tab==='analise') out.push(tabAnalise(e,g,all));
   else out.push(tabCustos(e,list,locked,all,isF,fm,g));
   return out;
+}
+// Indicadores do evento, no mesmo formato dos que existiam no dashboard.
+function evKpis(g){
+  const b=g.budget!=null, dev=b?g.paid-g.budget:0;
+  return h('div',{class:'kpis'},
+    kpi('Custos registados',money(g.total),g.n+(g.n===1?' despesa':' despesas')),
+    kpi('Total pago',money(g.paid),money(g.unpaid)+' por pagar'),
+    kpi('Orçamento previsto',b?money(g.budget):'n/a',b?null:'Sem orçamento definido'),
+    kpi('Desvio pago vs previsto',b?signed(dev):'n/a',b?(dev>0?'acima do previsto':'abaixo do previsto'):'Sem orçamento definido',b&&dev>0?'bad':null),
+    kpi('Orçamento ultrapassado',b?(g.over?'Sim':'Não'):'n/a',b?(g.over?'excedido em '+money(Math.abs(g.avail)):'disponível '+money(g.avail)):'Sem orçamento definido',g.over?'bad':null));
 }
 // Resumo no topo da página do evento: o total de custos em destaque, o orçamento e o estado dos pagamentos.
 function evSummary(g,all){
