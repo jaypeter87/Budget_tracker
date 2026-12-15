@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Custos por evento</title>
-<meta name="description" content="Gestão de custos por evento com orçamento opcional, fornecedores, tipos de custo e pagamentos.">
+<title>Budget Tracker</title>
+<meta name="description" content="Budget Tracker: custos por evento com orçamento opcional, fornecedores, tipos de custo, pagamentos e partilha.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231F5FD6'/%3E%3Cpath d='M9 22v-8m7 8V9m7 13v-5' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
@@ -72,6 +72,22 @@ main{min-width:0;display:flex;flex-direction:column;gap:20px}
 .uinfo{display:flex;flex-direction:column;line-height:1.25;min-width:0;text-align:right}
 .uemail{font-size:.85rem;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
 .usub{font-size:.72rem;color:var(--muted)}
+.avs{display:inline-flex;align-items:center;flex:none}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:.78rem;border:2px solid var(--surface);flex:none}
+.avs .av+.av{margin-left:-8px}
+.av.l{width:36px;height:36px;font-size:.9rem;border:0}
+.ec-av{margin-top:4px}
+.members{display:flex;flex-direction:column}
+.member{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.member:last-child{border-bottom:1px solid var(--line)}
+.member .mi{flex:1;min-width:0}
+.member .mi div{overflow-wrap:anywhere}
+.authtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--sunk);border-radius:10px}
+.authtabs button{border:0;border-radius:8px;min-height:40px;background:transparent;color:var(--muted);font-weight:500;cursor:pointer}
+.authtabs button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(14,26,46,.1)}
+.form-ok{color:var(--good);background:var(--good-soft);padding:8px 12px;border-radius:var(--r)}
+.linkbtn{border:0;background:none;padding:0;color:var(--accent);cursor:pointer;text-decoration:underline;font-size:.85rem}
+.danger-card{border-color:var(--bad-soft)}
 .avatar{width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:600;flex:none}
 .umenu{position:absolute;right:0;top:calc(100% + 6px);z-index:45;width:min(280px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:12px;
   box-shadow:0 10px 30px rgba(5,10,22,.18);padding:6px;display:flex;flex-direction:column;gap:2px}
@@ -458,9 +474,11 @@ const withCheck=b8=>b8+nifDigit(b8);
 const SUPABASE_URL='https://kgpooruxgncxfmmsqpkp.supabase.co';
 const SUPABASE_KEY='sb_publishable_ZD0_hrj4VwiRRGamo2fq7g_ysv8gZx7';
 
-const KINDS=['events','costs','suppliers','types','attachments'];
-const S={events:[],costs:[],suppliers:[],types:[],attachments:[]};
-const sync={mode:'init',userId:null,email:'',err:''};
+const KINDS=['events','costs','suppliers','types','attachments','members','profiles'];
+const S={events:[],costs:[],suppliers:[],types:[],attachments:[],members:[],profiles:[]};
+// Contas e partilha: desligado enquanto o ficheiro supabase/contas.sql não for corrido no Supabase.
+const acc={on:true};
+const sync={mode:'init',userId:null,email:'',err:'',recovery:false};
 let sb=null, rt=null;
 
 const toCents=x=>Math.round(Number(x)*100);
@@ -476,25 +494,35 @@ const MAP={
       // A coluna "foto" só é enviada quando há foto (ou quando foi removida), para não falhar em bases ainda sem a coluna.
       o.foto?{foto:o.foto}:(o.foto===''?{foto:null}:{})),
     from:r=>({id:r.id,nome:r.nome,local:r.localizacao||'',dataInicio:r.data_inicio||'',dataFim:r.data_fim||'',descricao:r.descricao||'',
-      orcamento:r.orcamento_previsto==null?null:toCents(r.orcamento_previsto),estado:r.estado,exemplo:!!r.exemplo,foto:r.foto||'',criadoEm:Date.parse(r.criado_em)})},
+      orcamento:r.orcamento_previsto==null?null:toCents(r.orcamento_previsto),estado:r.estado,exemplo:!!r.exemplo,foto:r.foto||'',dono:r.dono_id||null,criadoEm:Date.parse(r.criado_em)})},
   costs:{table:'custos',
     to:o=>({id:o.id,evento_id:o.eventoId,tipo_id:o.tipoId,fornecedor_id:o.fornecedorId||null,descricao:o.descricao,valor:toEur(o.valorCent),
       data_custo:o.data,notas:o.notas||'',pagamento:o.pagamento||'nao_pago',valor_pago:toEur(paidOf(o)),exemplo:!!o.exemplo,criado_em:iso(o.criadoEm)}),
     from:r=>({id:r.id,eventoId:r.evento_id,tipoId:r.tipo_id,fornecedorId:r.fornecedor_id||null,descricao:r.descricao,valorCent:toCents(r.valor),
       data:r.data_custo,notas:r.notas||'',pagamento:r.pagamento,valorPagoCent:toCents(r.valor_pago),exemplo:!!r.exemplo,criadoEm:Date.parse(r.criado_em)})},
   suppliers:{table:'fornecedores',
-    to:o=>({id:o.id,nome:o.nome,nif:nz(o.nif),telefone:o.telefone||'',email:o.email||'',ativo:o.ativo!==false,exemplo:!!o.exemplo,criado_em:iso(o.criadoEm)}),
-    from:r=>({id:r.id,nome:r.nome,nif:r.nif||'',telefone:r.telefone||'',email:r.email||'',ativo:r.ativo,exemplo:!!r.exemplo,criadoEm:Date.parse(r.criado_em)})},
+    to:o=>Object.assign({id:o.id,nome:o.nome,nif:nz(o.nif),telefone:o.telefone||'',email:o.email||'',ativo:o.ativo!==false,exemplo:!!o.exemplo,criado_em:iso(o.criadoEm)},o.dono?{dono_id:o.dono}:{}),
+    from:r=>({id:r.id,nome:r.nome,nif:r.nif||'',telefone:r.telefone||'',email:r.email||'',ativo:r.ativo,exemplo:!!r.exemplo,dono:r.dono_id||null,criadoEm:Date.parse(r.criado_em)})},
   types:{table:'tipos_custo',
-    to:o=>({id:o.id,nome:o.nome,ativo:o.ativo!==false}),
-    from:r=>({id:r.id,nome:r.nome,ativo:r.ativo})},
+    to:o=>Object.assign({id:o.id,nome:o.nome,ativo:o.ativo!==false},o.dono?{dono_id:o.dono}:{}),
+    from:r=>({id:r.id,nome:r.nome,ativo:r.ativo,dono:r.dono_id||null})},
   attachments:{table:'anexos',
     to:o=>({id:o.id,custo_id:o.custoId,tipo:o.tipo,nome:o.nome,caminho:o.caminho,mime:o.mime,tamanho_original:o.tamOrig,tamanho:o.tam,compactacao:o.comp,criado_em:iso(o.criadoEm)}),
-    from:r=>({id:r.id,custoId:r.custo_id,tipo:r.tipo,nome:r.nome,caminho:r.caminho,mime:r.mime,tamOrig:Number(r.tamanho_original),tam:Number(r.tamanho),comp:r.compactacao,criadoEm:Date.parse(r.criado_em)})}
+    from:r=>({id:r.id,custoId:r.custo_id,tipo:r.tipo,nome:r.nome,caminho:r.caminho,mime:r.mime,tamOrig:Number(r.tamanho_original),tam:Number(r.tamanho),comp:r.compactacao,criadoEm:Date.parse(r.criado_em)})},
+  // quem participa em cada evento (além do dono) e o nome de cada utilizador; só leitura
+  members:{table:'evento_participantes',order:'evento_id',
+    from:r=>({id:r.evento_id+'|'+r.utilizador_id,eventoId:r.evento_id,userId:r.utilizador_id,criadoEm:Date.parse(r.criado_em)})},
+  profiles:{table:'perfis',
+    from:r=>({id:r.id,nome:r.nome||'',email:r.email||''})}
 };
 
 function errMsg(e){
   const c=e&&e.code, m=(e&&e.message)||'';
+  if(/email not confirmed/i.test(m)) return 'Ainda não confirmou o email. Abra o link que lhe enviámos e tente de novo.';
+  if(/user already registered/i.test(m)) return 'Já existe uma conta com este email. Use Entrar.';
+  if(/password should be at least|weak password/i.test(m)) return 'A palavra-passe tem de ter pelo menos 8 caracteres.';
+  if(/rate limit|too many requests|security purposes/i.test(m)) return 'Demasiados pedidos seguidos. Aguarde um minuto e tente de novo.';
+  if(/signups not allowed|signup is disabled/i.test(m)) return 'O registo de contas novas ainda não está ativo.';
   if(c==='PGRST204'&&/'foto'/.test(m)) return 'Falta criar a coluna da foto no Supabase. Corra o ficheiro supabase/eventos_foto.sql no SQL Editor e tente de novo.';
   if(c==='23505') return 'Já existe um registo com o mesmo nome ou NIF.';
   if(c==='23503') return 'Não é possível: há registos associados, ou o registo associado já não existe.';
@@ -504,10 +532,10 @@ function errMsg(e){
   return m||'Ocorreu um erro inesperado.';
 }
 
-async function fetchAll(table){
+async function fetchAll(table,order){
   const out=[], step=1000;
   for(let from=0;;from+=step){
-    const r=await sb.from(table).select('*').order('id').range(from,from+step-1);
+    const r=await sb.from(table).select('*').order(order||'id').range(from,from+step-1);
     if(r.error) throw r.error;
     for(const row of r.data) out.push(row);
     if(r.data.length<step) break;
@@ -516,8 +544,9 @@ async function fetchAll(table){
 }
 const isMissingTable=e=>!!e&&(e.code==='PGRST205'||e.code==='42P01'||/could not find the table|does not exist/i.test(e.message||''));
 async function loadKind(k){
-  try{ S[k]=(await fetchAll(MAP[k].table)).map(MAP[k].from); if(k==='attachments') att.missing=false; }
+  try{ S[k]=(await fetchAll(MAP[k].table,MAP[k].order)).map(MAP[k].from); if(k==='attachments') att.missing=false; if(k==='members') acc.on=true; }
   catch(e){
+    if((k==='members'||k==='profiles')&&isMissingTable(e)){ S[k]=[]; if(k==='members') acc.on=false; return; }
     // Enquanto o SQL dos anexos não for corrido no Supabase, a aplicação continua a funcionar sem anexos.
     if(k==='attachments'&&isMissingTable(e)){ S[k]=[]; att.missing=true; return; }
     throw e;
@@ -546,7 +575,7 @@ const ready=()=>sync.mode==='ready';
 
 /* tempo real: quando a outra pessoa altera algo, recarrega essa tabela */
 const timers={};
-function scheduleReload(k){ clearTimeout(timers[k]); timers[k]=setTimeout(()=>{ reload([k]).catch(()=>{}); },250); }
+function scheduleReload(k){ clearTimeout(timers[k]); timers[k]=setTimeout(()=>{ reload(k==='members'?KINDS:[k]).catch(()=>{}); },250); }
 function startRealtime(){
   stopRealtime();
   try{
@@ -565,7 +594,7 @@ async function onSession(s){
     sync.mode='login'; sync.userId=null; sync.email=''; render(); return;
   }
   sync.email=s.user.email||'';
-  if(sync.userId===s.user.id&&(sync.mode==='ready'||sync.mode==='loading')) return;
+  if(sync.userId===s.user.id&&(sync.mode==='ready'||sync.mode==='loading')){ if(sync.recovery) render(); return; }
   sync.userId=s.user.id; sync.mode='loading'; render();
   try{ await loadAll(); sync.mode='ready'; startRealtime(); }
   catch(e){ sync.mode='error'; sync.err=errMsg(e); }
@@ -578,7 +607,7 @@ function init(){
   render();
   if(!(window.supabase&&window.supabase.createClient)){ sync.mode='nolib'; render(); return; }
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-  sb.auth.onAuthStateChange((ev,s)=>{ setTimeout(()=>{ onSession(s); },0); });
+  sb.auth.onAuthStateChange((ev,s)=>{ if(ev==='PASSWORD_RECOVERY') sync.recovery=true; setTimeout(()=>{ onSession(s); },0); });
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&sync.mode==='ready') reload(KINDS).catch(()=>{}); });
   setInterval(()=>{ if(sync.mode==='ready'&&!document.hidden) reload(KINDS).catch(()=>{}); },60000);
 }
@@ -586,31 +615,103 @@ window.addEventListener('unhandledrejection',ev=>{ ev.preventDefault(); toast(er
 
 /* ---------- ecrãs de entrada ---------- */
 function brandEl(){
-  const b=h('div',{class:'brand'},h('i'),h('span',{text:'Custos por evento'}));
+  const b=h('div',{class:'brand'},h('i'),h('span',{text:'Budget Tracker'}));
   b.firstChild.innerHTML='<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 12V7m5 5V3m5 9V9" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
   return b;
 }
+// Ecrã de entrada: separadores Entrar / Criar conta, e recuperação da palavra-passe.
+const auth={tab:'entrar',info:'',email:''};
+const siteURL=()=>location.origin+location.pathname;
 function viewLogin(){
   const err=h('p',{class:'form-err',role:'alert',hidden:true});
+  const ok=h('p',{class:'form-ok',role:'status',hidden:!auth.info,text:auth.info});
+  const fail=m=>{ ok.hidden=true; err.textContent=m; err.hidden=false; };
+  const field=(id,label,type,ac,extra)=>h('div',{class:'f'},
+    h('div',{style:'display:flex;justify-content:space-between;align-items:baseline;gap:8px'},h('label',{for:id,text:label}),extra||null),
+    h('input',{id,type,autocomplete:ac,inputmode:type==='email'?'email':null,value:type==='email'?(auth.email||''):''}));
+  const go=t=>{ auth.tab=t; auth.info=''; render(); };
+  let form, title, sub;
+  if(auth.tab==='criar'){
+    title='Criar conta'; sub='Registe-se para acompanhar os custos dos seus eventos.';
+    form=h('form',{class:'form single',novalidate:true},
+      field('lg-nome','Nome','text','name'),
+      field('lg-email','Email','email','username'),
+      h('div',{class:'f'},h('label',{for:'lg-pass',text:'Palavra-passe'}),h('input',{id:'lg-pass',type:'password',autocomplete:'new-password'}),h('span',{class:'hint',text:'Mínimo de 8 caracteres.'})),
+      err,ok,
+      h('div',{class:'dfoot'},h('button',{type:'submit',class:'btn primary',text:'Criar conta'})));
+    form.addEventListener('submit',async ev=>{
+      ev.preventDefault();
+      const nome=$('#lg-nome').value.trim(), email=$('#lg-email').value.trim(), pass=$('#lg-pass').value;
+      if(!nome) return fail('Indique o seu nome.');
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Indique um email válido.');
+      if(pass.length<8) return fail('A palavra-passe tem de ter pelo menos 8 caracteres.');
+      const btn=form.querySelector('button[type=submit]'); btn.disabled=true; err.hidden=true;
+      const r=await sb.auth.signUp({email,password:pass,options:{data:{nome},emailRedirectTo:siteURL()}});
+      btn.disabled=false;
+      if(r.error) return fail(errMsg(r.error));
+      // o Supabase não revela se o email já existe: devolve um utilizador sem identidades
+      if(r.data&&r.data.user&&Array.isArray(r.data.user.identities)&&!r.data.user.identities.length) return fail('Já existe uma conta com este email. Use Entrar.');
+      if(!r.data.session){ auth.tab='entrar'; auth.email=email; auth.info='Conta criada. Enviámos um email para '+email+': abra o link para confirmar o endereço e depois entre.'; render(); }
+    });
+  } else if(auth.tab==='recuperar'){
+    title='Recuperar palavra-passe'; sub='Enviamos um link para definir uma palavra-passe nova.';
+    form=h('form',{class:'form single',novalidate:true},
+      field('lg-email','Email','email','username'),err,ok,
+      h('div',{class:'dfoot',style:'justify-content:space-between'},h('button',{type:'button',class:'btn',text:'Voltar',onclick:()=>go('entrar')}),h('button',{type:'submit',class:'btn primary',text:'Enviar link'})));
+    form.addEventListener('submit',async ev=>{
+      ev.preventDefault();
+      const email=$('#lg-email').value.trim();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Indique um email válido.');
+      const btn=form.querySelector('button[type=submit]'); btn.disabled=true; err.hidden=true;
+      const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:siteURL()});
+      btn.disabled=false;
+      if(r.error) return fail(errMsg(r.error));
+      ok.textContent='Se existir uma conta com este email, vai receber um link para definir a palavra-passe nova.'; ok.hidden=false;
+    });
+  } else {
+    title='Entrar'; sub='Use o email e a palavra-passe da sua conta.';
+    form=h('form',{class:'form single',novalidate:true},
+      field('lg-email','Email','email','username'),
+      field('lg-pass','Palavra-passe','password','current-password',h('button',{type:'button',class:'linkbtn',text:'Esqueci-me da palavra-passe',onclick:()=>go('recuperar')})),
+      err,ok,
+      h('div',{class:'dfoot'},h('button',{type:'submit',class:'btn primary',text:'Entrar'})));
+    form.addEventListener('submit',async ev=>{
+      ev.preventDefault();
+      const email=$('#lg-email').value.trim(), pass=$('#lg-pass').value;
+      if(!email||!pass) return fail('Indique o email e a palavra-passe.');
+      const btn=form.querySelector('button[type=submit]'); btn.disabled=true; err.hidden=true;
+      const r=await sb.auth.signInWithPassword({email:email,password:pass});
+      if(r.error){
+        btn.disabled=false;
+        fail(/invalid login|invalid credentials/i.test(r.error.message||'')?'Email ou palavra-passe incorretos.':errMsg(r.error));
+      } else auth.info='';
+    });
+  }
+  const tabs=auth.tab==='recuperar'?null:h('div',{class:'authtabs',role:'tablist','aria-label':'Acesso'},
+    [['entrar','Entrar'],['criar','Criar conta']].map(t=>h('button',{type:'button',role:'tab','aria-selected':String(auth.tab===t[0]),text:t[1],onclick:()=>go(t[0])})));
+  return h('div',{class:'loginw'},h('div',{class:'card'},brandEl(),tabs,
+    h('div',null,h('h1',{text:title}),h('p',{class:'muted',style:'margin-top:4px',text:sub})),form));
+}
+// Aberto pelo link do email de recuperação.
+function viewRecovery(){
+  const err=h('p',{class:'form-err',role:'alert',hidden:true});
   const form=h('form',{class:'form single',novalidate:true},
-    h('div',{class:'f'},h('label',{for:'lg-email',text:'Email'}),h('input',{id:'lg-email',type:'email',autocomplete:'username',inputmode:'email'})),
-    h('div',{class:'f'},h('label',{for:'lg-pass',text:'Palavra-passe'}),h('input',{id:'lg-pass',type:'password',autocomplete:'current-password'})),
-    err,
-    h('div',{class:'dfoot'},h('button',{type:'submit',class:'btn primary',text:'Entrar'})));
+    h('div',{class:'f'},h('label',{for:'rc-1',text:'Nova palavra-passe'}),h('input',{id:'rc-1',type:'password',autocomplete:'new-password'}),h('span',{class:'hint',text:'Mínimo de 8 caracteres.'})),
+    h('div',{class:'f'},h('label',{for:'rc-2',text:'Repetir palavra-passe'}),h('input',{id:'rc-2',type:'password',autocomplete:'new-password'})),
+    err,h('div',{class:'dfoot'},h('button',{type:'submit',class:'btn primary',text:'Guardar palavra-passe'})));
   form.addEventListener('submit',async ev=>{
     ev.preventDefault();
-    const email=$('#lg-email').value.trim(), pass=$('#lg-pass').value;
+    const a=$('#rc-1').value, b=$('#rc-2').value;
     const fail=m=>{ err.textContent=m; err.hidden=false; };
-    if(!email||!pass){ fail('Indique o email e a palavra-passe.'); return; }
-    const btn=form.querySelector('button[type=submit]'); btn.disabled=true; err.hidden=true;
-    const r=await sb.auth.signInWithPassword({email:email,password:pass});
-    if(r.error){
-      btn.disabled=false;
-      fail(/invalid login|invalid credentials/i.test(r.error.message||'')?'Email ou palavra-passe incorretos.':errMsg(r.error));
-    }
+    if(a.length<8) return fail('A palavra-passe tem de ter pelo menos 8 caracteres.');
+    if(a!==b) return fail('As duas palavras-passe não são iguais.');
+    const r=await sb.auth.updateUser({password:a});
+    if(r.error) return fail(errMsg(r.error));
+    sync.recovery=false; try{ history.replaceState(null,'',location.pathname); }catch(e){}
+    toast('Palavra-passe alterada'); render();
   });
   return h('div',{class:'loginw'},h('div',{class:'card'},brandEl(),
-    h('div',null,h('h1',{text:'Entrar'}),h('p',{class:'muted',style:'margin-top:4px',text:'Acesso reservado. Use a conta que lhe foi criada.'})),form));
+    h('div',null,h('h1',{text:'Definir nova palavra-passe'}),h('p',{class:'muted',style:'margin-top:4px',text:'Escolha a palavra-passe que vai passar a usar.'})),form));
 }
 function statusView(){
   if(sync.mode==='login') return viewLogin();
@@ -626,10 +727,11 @@ function statusView(){
 
 /* ---------- importar e exportar ---------- */
 function exportData(){
-  const payload={app:'custos-eventos',versao:1,exportadoEm:new Date().toISOString(),events:S.events,costs:S.costs,suppliers:S.suppliers,types:S.types};
+  const evs=S.events.filter(isOwner), ids=new Set(evs.map(e=>e.id));
+  const payload={app:'custos-eventos',versao:1,exportadoEm:new Date().toISOString(),events:evs,costs:S.costs.filter(c=>ids.has(c.eventoId)),suppliers:S.suppliers.filter(mine),types:S.types.filter(mine)};
   const blob=new Blob([JSON.stringify(payload,null,1)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
-  const a=h('a',{href:url,download:'custos-eventos-'+todayISO()+'.json'});
+  const a=h('a',{href:url,download:'budget-tracker-'+todayISO()+'.json'});
   document.body.append(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),3000);
   toast('Ficheiro exportado');
@@ -648,12 +750,12 @@ async function runImport(j){
   toast('A importar…');
   const tmap={}, smap={}, types=[], sups=[];
   for(const t of j.types){
-    const ex=S.types.find(x=>coll.compare(x.nome,t.nome)===0);
+    const ex=S.types.find(x=>mine(x)&&coll.compare(x.nome,t.nome)===0);
     if(ex) tmap[t.id]=ex.id; else { tmap[t.id]=t.id; types.push({id:t.id,nome:t.nome,ativo:t.ativo!==false}); }
   }
   for(const f of j.suppliers){
-    const ex=f.nif?S.suppliers.find(x=>x.nif===f.nif):null;
-    if(ex) smap[f.id]=ex.id; else { smap[f.id]=f.id; sups.push(f); }
+    const ex=f.nif?S.suppliers.find(x=>mine(x)&&x.nif===f.nif):null;
+    if(ex) smap[f.id]=ex.id; else { smap[f.id]=f.id; sups.push(Object.assign({},f,{dono:null})); }
   }
   const costs=j.costs.map(c=>Object.assign({},c,{tipoId:tmap[c.tipoId]||c.tipoId,fornecedorId:c.fornecedorId?(smap[c.fornecedorId]||c.fornecedorId):null}));
   const bulk=async(kind,list)=>{
@@ -678,7 +780,7 @@ function viewData(){
       h('p',{class:'muted',text:'Cópia de segurança dos dados e passagem de dados de uma versão anterior.'}))),
     h('section',{class:'card',style:'display:flex;flex-direction:column;gap:12px'},
       h('h2',{text:'Exportar'}),
-      h('p',{class:'muted',text:'Guarda um ficheiro com todos os eventos, custos, fornecedores e tipos de custo.'}),
+      h('p',{class:'muted',text:'Guarda um ficheiro com os eventos de que é dono, os seus custos, fornecedores e tipos de custo.'}),
       h('div',null,h('button',{class:'btn primary',text:'Exportar para ficheiro',onclick:exportData}))),
     h('section',{class:'card',style:'display:flex;flex-direction:column;gap:12px'},
       h('h2',{text:'Importar'}),
@@ -694,6 +796,26 @@ const supOf=id=>S.suppliers.find(s=>s.id===id);
 const evOf=id=>S.events.find(e=>e.id===id);
 const typeName=id=>{const t=typeOf(id);return t?t.nome:'—';};
 const supName=id=>{ if(!id) return 'Sem fornecedor'; const s=supOf(id); return s?s.nome:'—'; };
+/* contas e partilha */
+const me=()=>sync.userId;
+const ownerOf=x=>x.dono||me();               // sem a coluna dono (SQL ainda não corrido) tudo é do utilizador atual
+const isOwner=e=>ownerOf(e)===me();
+const mine=x=>ownerOf(x)===me();             // fornecedores e tipos do meu catálogo
+const profOf=id=>S.profiles.find(p=>p.id===id);
+const profName=id=>{ const p=profOf(id); return p?(p.nome||p.email):(id===me()?(sync.email||'Eu'):'Utilizador'); };
+const myName=()=>{ const p=profOf(me()); return (p&&p.nome)||sync.email||''; };
+const membersOf=e=>Array.from(new Set([ownerOf(e)].concat(S.members.filter(m=>m.eventoId===e.id).map(m=>m.userId))));
+const isShared=e=>membersOf(e).length>1;
+const AVC=[['#DCE7FB','#1F5FD6'],['#FCE6D6','#9A4A12'],['#DDF1E6','#1B7A4B'],['#EDE6FD','#5B3CC4'],['#FADDDA','#A3231B'],['#E2F3F6','#0E6E7E']];
+function avEl(id,big){
+  let hsh=0; String(id).split('').forEach(c=>{ hsh=(hsh*31+c.charCodeAt(0))>>>0; });
+  const c=id===me()?AVC[0]:AVC[1+hsh%(AVC.length-1)], n=profName(id);
+  return h('span',{class:'av'+(big?' l':''),style:'background:'+c[0]+';color:'+c[1],title:n,'aria-hidden':'true',text:(n.trim().charAt(0)||'?').toUpperCase()});
+}
+function avStack(e){
+  const ids=membersOf(e); if(ids.length<2) return null;
+  return h('span',{class:'avs',role:'img','aria-label':'Partilhado: '+ids.map(profName).join(', ')},ids.slice(0,4).map(id=>avEl(id)));
+}
 function metrics(e,list){
   const cs=list||costsOf(e.id), total=sum(cs), paid=sumPaid(cs), b=e.orcamento==null?null:e.orcamento;
   return {total,paid,unpaid:total-paid,n:cs.length,forn:new Set(cs.filter(c=>c.fornecedorId).map(c=>c.fornecedorId)).size,
@@ -701,13 +823,13 @@ function metrics(e,list){
 }
 
 /* ---------- estado da interface ---------- */
-const ui={evQ:'',evState:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,fOpen:false,attOpen:null,attShow:(function(){ try{ return localStorage.getItem('attShow')==='1'; }catch(e){ return false; } })(),dper:'tudo',dashSeen:false,animT:0};
+const ui={evQ:'',evState:'todos',evOwn:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,fOpen:false,attOpen:null,attShow:(function(){ try{ return localStorage.getItem('attShow')==='1'; }catch(e){ return false; } })(),dper:'tudo',dashSeen:false,animT:0};
 function route(){
   const x=location.hash.replace(/^#/,'');
   if(x.indexOf('evento-')===0) return {name:'evento',id:x.slice(7)};
   // ligação antiga: Fornecedores passou para dentro de Configurações
   if(x==='fornecedores'){ ui.cfg='fornecedores'; try{ history.replaceState(null,'','#configuracoes'); }catch(e){} return {name:'configuracoes'}; }
-  if(x==='eventos'||x==='configuracoes'||x==='dados') return {name:x};
+  if(x==='eventos'||x==='configuracoes'||x==='dados'||x==='perfil') return {name:x};
   return {name:'dashboard'};
 }
 
@@ -893,16 +1015,17 @@ document.addEventListener('click',ev=>{ if(!ev.target.closest||!ev.target.closes
 document.addEventListener('keydown',ev=>{ if(ev.key==='Escape') closeUserMenu(true); });
 document.addEventListener('click',ev=>{ document.querySelectorAll('details.more[open]').forEach(d=>{ if(!d.contains(ev.target)) d.open=false; }); });
 function topbar(){
-  const em=sync.email||'';
+  const em=sync.email||'', nm=myName()||em;
   return h('header',{class:'topbar'},h('div',{class:'topbar-in'},
     brandEl(),
     h('div',{class:'uwrap'},
       h('button',{id:'ubtn',class:'ubtn',type:'button','aria-haspopup':'menu','aria-expanded':'false','aria-controls':'umenu','aria-label':'Menu do utilizador '+em,onclick:toggleUserMenu},
-        h('div',{class:'uinfo'},h('span',{class:'uemail',text:em,title:em}),h('span',{class:'usub',text:'Dados partilhados'})),
-        h('span',{class:'avatar','aria-hidden':'true',text:(em.charAt(0)||'?').toUpperCase()})),
+        h('div',{class:'uinfo'},h('span',{class:'uemail',text:nm,title:nm}),h('span',{class:'usub',text:em})),
+        h('span',{class:'avatar','aria-hidden':'true',text:(nm.charAt(0)||'?').toUpperCase()})),
       h('div',{id:'uscrim',class:'uscrim',hidden:true,onclick:()=>closeUserMenu()}),
       h('div',{id:'umenu',class:'umenu',role:'menu',hidden:true},
-        h('div',{class:'umenu-h'},h('span',{class:'uemail',text:em,title:em}),h('span',{class:'usub',text:'Dados partilhados'})),
+        h('div',{class:'umenu-h'},h('span',{class:'uemail',text:nm,title:nm}),h('span',{class:'usub',text:em})),
+        acc.on?h('a',{class:'umitem',role:'menuitem',href:'#perfil',text:'Perfil',onclick:()=>closeUserMenu()}):null,
         h('button',{class:'umitem danger',type:'button',role:'menuitem',text:'Terminar sessão',onclick:()=>{ closeUserMenu(); logout(); }}),
         deployEl('deploy-menu')))));
 }
@@ -995,7 +1118,7 @@ function evCard(e){
     h('div',{class:'track'},h('div',{class:'fill',style:'width:'+(m.total?m.paid/m.total*100:0)+'%'})),
     h('span',{class:'gv',style:'min-width:0',text:(m.total?pct(m.paid/m.total):'0 %')+' pago'}));
   return h('a',{class:'evcard',href:'#evento-'+e.id},
-    h('div',{class:'ec-top'},photoEl(e),h('div',{class:'ec-t'},h('h3',{text:e.nome}),h('div',{class:'sub',text:when||'Sem data nem local'}),h('div',{class:'ec-p'},m.over?pill('Ultrapassado','bad'):null,statePill(e)))),
+    h('div',{class:'ec-top'},photoEl(e),h('div',{class:'ec-t'},h('h3',{text:e.nome}),h('div',{class:'sub',text:when||'Sem data nem local'}),h('div',{class:'ec-p'},m.over?pill('Ultrapassado','bad'):null,statePill(e),isShared(e)?pill('Partilhado','accent'):null))),
     h('div',null,h('div',{class:'ec-v',text:money(m.total)}),h('div',{class:'sub',text:m.budget!=null?'de '+money(m.budget)+' de orçamento':'Sem orçamento definido'})),
     bar,
     h('div',{class:'ec-s'},
@@ -1012,9 +1135,10 @@ function viewDashboard(){
   const budSum=withB.reduce((a,e)=>a+e.orcamento,0), paidWB=withB.reduce((a,e)=>a+metrics(e).paid,0), devAll=paidWB-budSum;
   const latest=S.costs.slice().sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0)).slice(0,8);
   const out=[];
-  out.push(h('div',{class:'head'},h('div',null,h('h1',{text:'Dashboard'}),h('p',{class:'muted',text:'Situação financeira de todos os eventos, em euros.'})),
+  out.push(h('div',{class:'head'},h('div',null,h('h1',{text:'Dashboard'}),h('p',{class:'muted',text:'Situação financeira dos seus eventos e dos partilhados consigo, em euros.'})),
     h('div',{class:'actions'},h('button',{class:'btn primary',text:'Novo evento',onclick:()=>eventForm()}))));
-  if(allConfirmed() && !S.events.length && !S.costs.length && !S.suppliers.length){
+  if(!acc.on) out.push(h('div',{class:'notice'},'Contas e partilha ainda não estão ativas: corra o ficheiro supabase/contas.sql no SQL Editor do Supabase.'));
+  if(allConfirmed() && !S.events.length && !S.costs.length && !S.suppliers.filter(mine).length){
     out.push(h('div',{class:'card'},h('h2',{text:'Comece por aqui'}),
       h('p',{class:'muted',style:'margin:4px 0 14px',text:'Ainda não há dados. Pode configurar os tipos de custo habituais ou explorar a aplicação com um conjunto de exemplo.'}),
       h('div',{class:'onboard'},
@@ -1064,6 +1188,8 @@ function viewEvents(){
   let list=S.events.slice().sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0));
   if(ui.evState==='ativos') list=list.filter(e=>e.estado!=='concluido');
   if(ui.evState==='concluidos') list=list.filter(e=>e.estado==='concluido');
+  if(ui.evOwn==='meus') list=list.filter(isOwner);
+  if(ui.evOwn==='comigo') list=list.filter(e=>!isOwner(e));
   const q=ui.evQ.trim().toLowerCase();
   if(q) list=list.filter(e=>(e.nome+' '+(e.local||'')).toLowerCase().indexOf(q)>=0);
   const ids=new Set(list.map(e=>e.id)), cs=S.costs.filter(c=>ids.has(c.eventoId));
@@ -1073,6 +1199,7 @@ function viewEvents(){
       h('div',{class:'actions'},h('button',{class:'btn primary',text:'Criar evento',onclick:()=>eventForm()}))),
     h('div',{class:'toolbar'},
       seg([['todos','Todos'],['ativos','Ativos'],['concluidos','Concluídos']],ui.evState,v=>{ui.evState=v;render();}),
+      acc.on&&S.events.some(e=>!isOwner(e))?seg([['todos','De todos'],['meus','Os meus'],['comigo','Partilhados comigo']],ui.evOwn,v=>{ui.evOwn=v;render();}):null,
       h('div',{class:'grow'},h('input',{id:'ev-q',type:'search',placeholder:'Pesquisar por nome ou local',value:ui.evQ,'aria-label':'Pesquisar eventos',oninput:ev=>{ui.evQ=ev.target.value;render();}}))),
     list.length?h('div',{class:'evcards'},list.map(evCard)):
       (S.events.length?h('section',{class:'card'},empty('Nenhum evento corresponde à pesquisa')):
@@ -1121,8 +1248,10 @@ function viewEvent(id){
       h('div',{style:'min-width:0;flex:1 1 200px'},h('h1',{text:e.nome}),
         h('p',{class:'muted',style:'margin-top:4px',text:[e.local,e.dataInicio?fdate(e.dataInicio)+(e.dataFim&&e.dataFim!==e.dataInicio?' – '+fdate(e.dataFim):''):''].filter(Boolean).join(' · ')||'Sem local nem datas'}),
         e.descricao?h('p',{style:'margin-top:6px;max-width:70ch',text:e.descricao}):null,
-        h('div',{style:'display:flex;gap:6px;margin-top:8px;flex-wrap:wrap'},statePill(e))),
-      h('div',{class:'actions'},
+        h('div',{style:'display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center'},statePill(e),isOwner(e)?null:pill('Partilhado por '+profName(ownerOf(e)),'accent'))),
+      h('div',{class:'actions',style:'align-items:center'},
+        acc.on?avStack(e):null,
+        acc.on?h('button',{class:'btn',text:'Partilhar',onclick:()=>shareModal(e)}):null,
         h('button',{class:'btn',text:'Editar',onclick:()=>eventForm(e)}),
         h('details',{class:'more'},h('summary',{class:'btn','aria-label':'Mais ações'},'Mais'),
           h('div',{class:'umenu'},
@@ -1131,7 +1260,8 @@ function viewEvent(id){
               text:locked?'O evento volta a ficar ativo e pode receber alterações.':'O evento fica só para consulta e mantém todo o histórico. Pode reabri-lo quando quiser.',
               label:locked?'Reabrir':'Concluir',
               onConfirm:async()=>{ await put('events',Object.assign({},e,{estado:locked?'ativo':'concluido'})); toast(locked?'Evento reaberto':'Evento concluído'); }})}),
-            h('button',{type:'button',class:'umitem danger',text:'Eliminar evento',onclick:()=>deleteEvent(e,all)})))))));
+            isOwner(e)?h('button',{type:'button',class:'umitem danger',text:'Eliminar evento',onclick:()=>deleteEvent(e,all)}):
+              h('button',{type:'button',class:'umitem danger',text:'Sair do evento',onclick:()=>leaveEvent(e)})))))));
   out.push(evSummary(g,all));
   if(locked) out.push(h('div',{class:'notice'},'Evento concluído: custos só para consulta. Pode continuar a registar pagamentos e a anexar documentos.'));
   out.push(h('div',{class:'tabs',role:'tablist'},[['custos','Custos'],['analise','Análise']].map(t=>
@@ -1218,8 +1348,10 @@ function tabCustos(e,list,locked,all,isF,fm,g){
         h('tr',null,h('td',{colspan:2,text:'Por pagar'}),h('td',{class:'num',text:money(sum(rows)-sumPaid(rows))}),h('td'),h('td'))))));
 }
 function costForm(e,c){
-  const types=S.types.filter(t=>t.ativo||(c&&c.tipoId===t.id)).sort((a,b)=>coll.compare(a.nome,b.nome));
-  const sups=S.suppliers.filter(s=>s.ativo||(c&&c.fornecedorId===s.id)).sort((a,b)=>coll.compare(a.nome,b.nome));
+  // Num evento partilhado usa-se o catálogo do dono do evento, para todos verem os mesmos tipos e fornecedores.
+  const cat=ownerOf(e), inCat=x=>ownerOf(x)===cat;
+  const types=S.types.filter(t=>(inCat(t)&&t.ativo)||(c&&c.tipoId===t.id)).sort((a,b)=>coll.compare(a.nome,b.nome));
+  const sups=S.suppliers.filter(s=>(inCat(s)&&s.ativo)||(c&&c.fornecedorId===s.id)).sort((a,b)=>coll.compare(a.nome,b.nome));
   formModal({title:c?'Editar custo':'Adicionar custo',
     fields:[
       {k:'descricao',label:'Descrição',required:true,full:true},
@@ -1227,8 +1359,8 @@ function costForm(e,c){
       {k:'data',label:'Data',type:'date',required:true},
       {k:'tipoId',label:'Tipo de custo',type:'select',required:true,options:[{v:'',l:'Escolha…'}].concat(types.map(t=>({v:t.id,l:t.nome+(t.ativo?'':' (inativo)')})),[{v:NEW,l:'+ Novo tipo de custo…'}])},
       {k:'fornecedorId',label:'Fornecedor',type:'select',options:[{v:'',l:'Sem fornecedor'}].concat(sups.map(s=>({v:s.id,l:s.nome+(s.ativo?'':' (inativo)')})),[{v:NEW,l:'+ Novo fornecedor…'}])},
-      {k:'novoTipo',label:'Nome do novo tipo de custo',required:true,showWhen:{k:'tipoId',v:NEW},hint:'Fica guardado em Configurações.'},
-      {k:'novoFornecedor',label:'Nome do novo fornecedor',required:true,showWhen:{k:'fornecedorId',v:NEW},hint:'Fica guardado em Configurações; pode completar os dados lá.'},
+      {k:'novoTipo',label:'Nome do novo tipo de custo',required:true,showWhen:{k:'tipoId',v:NEW},hint:cat===me()?'Fica guardado em Configurações.':'Fica no catálogo de '+profName(cat)+', dono do evento.'},
+      {k:'novoFornecedor',label:'Nome do novo fornecedor',required:true,showWhen:{k:'fornecedorId',v:NEW},hint:cat===me()?'Fica guardado em Configurações; pode completar os dados lá.':'Fica no catálogo de '+profName(cat)+', dono do evento.'},
       {k:'pagamento',label:'Pagamento',type:'select',options:PAG_OPTS},
       {k:'valorPago',label:'Valor já pago (€)',inputmode:'decimal',showWhen:{k:'pagamento',v:'parcial'},hint:'Superior a zero e inferior ao valor da despesa.'},
       {k:'notas',label:'Notas',type:'textarea',full:true}],
@@ -1243,9 +1375,9 @@ function costForm(e,c){
       let tipoId=v.tipoId, novoTipo=null;
       if(tipoId===NEW){
         if(!v.novoTipo) return 'Indique o nome do novo tipo de custo.';
-        const ex=S.types.find(x=>coll.compare(x.nome,v.novoTipo)===0);
+        const ex=S.types.find(x=>inCat(x)&&coll.compare(x.nome,v.novoTipo)===0);
         if(ex){ if(!ex.ativo) return 'Já existe um tipo de custo inativo com este nome. Ative-o em Configurações ou use outro nome.'; tipoId=ex.id; }
-        else { novoTipo={id:uid('t'),nome:v.novoTipo,ativo:true}; tipoId=novoTipo.id; }
+        else { novoTipo={id:uid('t'),nome:v.novoTipo,ativo:true,dono:acc.on?cat:null}; tipoId=novoTipo.id; }
       } else {
         const t=typeOf(tipoId); if(!t||(!t.ativo&&!(c&&c.tipoId===t.id))) return 'Escolha um tipo de custo ativo.';
       }
@@ -1253,9 +1385,9 @@ function costForm(e,c){
       let fornecedorId=v.fornecedorId||null, novoForn=null;
       if(fornecedorId===NEW){
         if(!v.novoFornecedor) return 'Indique o nome do novo fornecedor.';
-        const ex=S.suppliers.find(x=>coll.compare(x.nome,v.novoFornecedor)===0);
+        const ex=S.suppliers.find(x=>inCat(x)&&coll.compare(x.nome,v.novoFornecedor)===0);
         if(ex){ if(!ex.ativo) return 'Já existe um fornecedor inativo com este nome. Ative-o em Configurações ou use outro nome.'; fornecedorId=ex.id; }
-        else { novoForn={id:uid('f'),nome:v.novoFornecedor,nif:'',telefone:'',email:'',ativo:true,criadoEm:Date.now()}; fornecedorId=novoForn.id; }
+        else { novoForn={id:uid('f'),nome:v.novoFornecedor,nif:'',telefone:'',email:'',ativo:true,criadoEm:Date.now(),dono:acc.on?cat:null}; fornecedorId=novoForn.id; }
       } else if(fornecedorId){
         const s=supOf(fornecedorId); if(!s||(!s.ativo&&!(c&&c.fornecedorId===s.id))) return 'Escolha um fornecedor ativo.';
       }
@@ -1518,6 +1650,122 @@ function attRow(a){
       }})));
 }
 
+/* ---------- partilha do evento ---------- */
+// Todos os participantes podem partilhar; só o dono remove pessoas. A procura da conta pelo email é feita no Supabase.
+function shareModal(e){
+  const owner=isOwner(e);
+  const list=h('div',{class:'members'});
+  const fill=()=>{
+    list.replaceChildren(...membersOf(e).map(id=>{
+      const p=profOf(id), self=id===me(), dono=id===ownerOf(e);
+      return h('div',{class:'member'},avEl(id,true),
+        h('div',{class:'mi'},h('div',{style:'font-weight:500'},profName(id),self?h('span',{class:'muted',style:'font-weight:400',text:' (você)'}):null),
+          h('div',{class:'sub',text:p?p.email:''})),
+        dono?pill('Dono'):(owner?h('button',{type:'button',class:'btn sm',style:'color:var(--bad)',text:'Remover',onclick:()=>removeMember(e,id,fill)}):null));
+    }));
+  };
+  fill();
+  const err=h('p',{class:'form-err',role:'alert',hidden:true});
+  const inp=h('input',{id:'sh-email',type:'email',autocomplete:'off',inputmode:'email',placeholder:'nome@exemplo.pt',style:'flex:1;min-width:0'});
+  const form=h('form',{class:'form single',novalidate:true},
+    h('div',{class:'f'},h('label',{for:'sh-email',text:'Email da pessoa'}),
+      h('div',{style:'display:flex;gap:8px'},inp,h('button',{type:'submit',class:'btn primary',text:'Adicionar'}))),err);
+  form.addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    const email=inp.value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent='Indique um email válido.'; err.hidden=false; return; }
+    const btn=form.querySelector('button[type=submit]'); btn.disabled=true; err.hidden=true;
+    const r=await sb.rpc('partilhar_evento',{p_evento:String(e.id),p_email:email});
+    btn.disabled=false;
+    if(r.error){ err.textContent=errMsg(r.error); err.hidden=false; return; }
+    inp.value='';
+    await reload(['members','profiles']); fill();
+    toast('Evento partilhado com '+((r.data&&(r.data.nome||r.data.email))||email));
+  });
+  openModal('Partilhar “'+e.nome+'”',h('div',{style:'display:flex;flex-direction:column;gap:16px'},
+    h('p',{class:'muted',text:'Quem participa vê e edita os custos deste evento. A pessoa tem de ter conta no Budget Tracker.'}),
+    form,
+    h('div',null,h('div',{class:'sub',style:'text-transform:uppercase;letter-spacing:.06em;padding-bottom:6px',text:'Participantes'}),list),
+    h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Fechar',onclick:closeModal}))));
+}
+async function removeMember(e,id,after){
+  const r=await sb.rpc('remover_participante',{p_evento:String(e.id),p_utilizador:id});
+  if(r.error){ toast(errMsg(r.error),true); return; }
+  await reload(['members']); after(); toast(profName(id)+' deixou de ter acesso ao evento');
+}
+function leaveEvent(e){
+  confirmModal({title:'Sair do evento',
+    text:'Deixa de ver o evento "'+e.nome+'" e os seus custos. Os dados não são apagados; '+profName(ownerOf(e))+' pode voltar a partilhá-lo consigo.',
+    label:'Sair do evento',danger:true,
+    onConfirm:async()=>{
+      const r=await sb.rpc('sair_evento',{p_evento:String(e.id)}); if(r.error) throw r.error;
+      location.hash='eventos'; await reload(KINDS); toast('Saiu do evento');
+    }});
+}
+
+/* ---------- perfil ---------- */
+function viewProfile(){
+  const p=profOf(me())||{nome:'',email:sync.email};
+  const own=S.events.filter(isOwner), shared=own.filter(isShared);
+  const nameErr=h('p',{class:'form-err',role:'alert',hidden:true});
+  const nameForm=h('form',{class:'form',novalidate:true},
+    h('div',{class:'f'},h('label',{for:'pf-nome',text:'Nome'}),h('input',{id:'pf-nome',type:'text',autocomplete:'name',value:p.nome})),
+    h('div',{class:'f'},h('label',{for:'pf-email',text:'Email'}),h('input',{id:'pf-email',type:'email',value:sync.email,readonly:true,style:'background:var(--sunk);color:var(--muted)'})),
+    nameErr,h('div',{class:'dfoot'},h('button',{type:'submit',class:'btn primary',text:'Guardar'})));
+  nameForm.addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    const nome=$('#pf-nome').value.trim();
+    if(!nome){ nameErr.textContent='Indique o seu nome.'; nameErr.hidden=false; return; }
+    const r=await sb.from('perfis').update({nome}).eq('id',me());
+    if(r.error){ nameErr.textContent=errMsg(r.error); nameErr.hidden=false; return; }
+    sb.auth.updateUser({data:{nome}}).catch(()=>{});
+    await reload(['profiles']); render(); toast('Perfil atualizado');
+  });
+  const passErr=h('p',{class:'form-err',role:'alert',hidden:true});
+  const passForm=h('form',{class:'form',novalidate:true},
+    h('div',{class:'f'},h('label',{for:'pf-p1',text:'Nova palavra-passe'}),h('input',{id:'pf-p1',type:'password',autocomplete:'new-password'}),h('span',{class:'hint',text:'Mínimo de 8 caracteres.'})),
+    h('div',{class:'f'},h('label',{for:'pf-p2',text:'Repetir palavra-passe'}),h('input',{id:'pf-p2',type:'password',autocomplete:'new-password'})),
+    passErr,h('div',{class:'dfoot'},h('button',{type:'submit',class:'btn',text:'Alterar palavra-passe'})));
+  passForm.addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    const a=$('#pf-p1').value, b=$('#pf-p2').value, fail=m=>{ passErr.textContent=m; passErr.hidden=false; };
+    if(a.length<8) return fail('A palavra-passe tem de ter pelo menos 8 caracteres.');
+    if(a!==b) return fail('As duas palavras-passe não são iguais.');
+    const r=await sb.auth.updateUser({password:a});
+    if(r.error) return fail(errMsg(r.error));
+    passErr.hidden=true; $('#pf-p1').value=''; $('#pf-p2').value=''; toast('Palavra-passe alterada');
+  });
+  return [
+    h('div',{class:'head'},h('div',null,h('h1',{text:'Perfil'}),h('p',{class:'muted',text:'Os seus dados de acesso. O nome aparece às pessoas com quem partilha eventos.'}))),
+    h('section',{class:'card',style:'display:flex;flex-direction:column;gap:16px'},
+      h('div',{style:'display:flex;align-items:center;gap:14px'},avEl(me(),true),
+        h('div',null,h('div',{style:'font-weight:600;font-size:1.05rem',text:p.nome||sync.email}),
+          h('div',{class:'sub',text:own.length+(own.length===1?' evento seu':' eventos seus')+' · '+(S.events.length-own.length)+((S.events.length-own.length)===1?' partilhado consigo':' partilhados consigo')}))),
+      nameForm),
+    h('section',{class:'card',style:'display:flex;flex-direction:column;gap:14px'},h('h2',{text:'Alterar palavra-passe'}),passForm),
+    h('section',{class:'card danger-card',style:'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px'},
+      h('div',{style:'flex:1 1 320px'},h('h2',{style:'color:var(--bad)',text:'Eliminar conta'}),
+        h('p',{class:'muted',style:'margin-top:4px',text:'Apaga os eventos de que é dono, com custos e anexos, e retira-o dos eventos partilhados. Não pode ser desfeito.'})),
+      h('button',{type:'button',class:'btn danger',text:'Eliminar conta',onclick:()=>deleteAccount(own,shared)}))
+  ];
+}
+function deleteAccount(own,shared){
+  const ids=new Set(own.map(e=>e.id)), costs=S.costs.filter(c=>ids.has(c.eventoId));
+  const others=Array.from(new Set(shared.flatMap(e=>membersOf(e).filter(id=>id!==me())))).map(profName);
+  formModal({title:'Eliminar conta',submitLabel:'Eliminar conta definitivamente',
+    intro:'Vão ser apagados '+own.length+(own.length===1?' evento':' eventos')+' e '+costs.length+(costs.length===1?' custo':' custos')+', com os anexos.'+
+      (others.length?' '+others.join(', ')+' deixa'+(others.length>1?'m':'')+' de ter acesso a '+shared.length+(shared.length===1?' evento partilhado.':' eventos partilhados.'):'')+
+      ' Escreva ELIMINAR para confirmar.',
+    fields:[{k:'conf',label:'Confirmação',required:true,full:true}],
+    onSubmit:async v=>{
+      if(v.conf!=='ELIMINAR') return 'Escreva ELIMINAR, em maiúsculas, para confirmar.';
+      await removeFilesOfCosts(costs.map(c=>c.id));
+      const r=await sb.rpc('eliminar_conta'); if(r.error) throw r.error;
+      location.hash=''; await sb.auth.signOut().catch(()=>{});
+      auth.tab='entrar'; auth.info='A sua conta foi eliminada.'; render();
+    }});
+}
+
 function deleteEvent(e,all){
   confirmModal({title:'Eliminar evento',
     text:all.length?'Este evento tem '+all.length+(all.length===1?' custo registado':' custos registados')+' ('+money(sum(all))+'). Ao eliminar o evento, estes registos e os respetivos anexos também são eliminados. Esta ação não pode ser anulada. Se só quer arquivar o evento, use Concluir.':'Eliminar o evento "'+e.nome+'"? Esta ação não pode ser anulada.',
@@ -1536,18 +1784,19 @@ function viewSettings(){
 
 /* ---------- fornecedores ---------- */
 function viewSuppliers(){
-  let list=S.suppliers.slice().sort((a,b)=>coll.compare(a.nome,b.nome));
+  const own=S.suppliers.filter(mine);
+  let list=own.slice().sort((a,b)=>coll.compare(a.nome,b.nome));
   if(ui.sState==='ativos') list=list.filter(s=>s.ativo);
   if(ui.sState==='inativos') list=list.filter(s=>!s.ativo);
   const q=ui.sq.trim().toLowerCase();
   if(q) list=list.filter(s=>(s.nome+' '+(s.nif||'')).toLowerCase().indexOf(q)>=0);
   return [
-    h('div',{class:'head'},h('div',null,h('h2',{text:'Fornecedores'}),h('p',{class:'muted',text:'Catálogo único, reutilizável em todos os eventos.'})),
+    h('div',{class:'head'},h('div',null,h('h2',{text:'Fornecedores'}),h('p',{class:'muted',text:'O seu catálogo, reutilizável em todos os seus eventos.'})),
       h('div',{class:'actions'},h('button',{class:'btn primary',text:'Novo fornecedor',onclick:()=>supplierForm()}))),
     h('div',{class:'toolbar'},
       seg([['todos','Todos'],['ativos','Ativos'],['inativos','Inativos']],ui.sState,v=>{ui.sState=v;render();}),
       h('div',{class:'grow'},h('input',{id:'s-q',type:'search',placeholder:'Pesquisar por nome ou NIF',value:ui.sq,'aria-label':'Pesquisar fornecedores',oninput:ev=>{ui.sq=ev.target.value;render();}}))),
-    h('section',{class:'card'},!list.length?empty(S.suppliers.length?'Nenhum fornecedor corresponde à pesquisa':'Ainda não há fornecedores','',!S.suppliers.length?h('button',{class:'btn primary',text:'Novo fornecedor',onclick:()=>supplierForm()}):null):
+    h('section',{class:'card'},!list.length?empty(own.length?'Nenhum fornecedor corresponde à pesquisa':'Ainda não há fornecedores','',!own.length?h('button',{class:'btn primary',text:'Novo fornecedor',onclick:()=>supplierForm()}):null):
       h('div',{class:'tscroll'},h('table',{class:'tbl'},
         h('thead',null,h('tr',null,th('Fornecedor'),th('NIF'),th('Contacto'),th('Despesas',1),th('Total',1),th('Estado'),h('th'))),
         h('tbody',null,list.map(s=>{
@@ -1579,7 +1828,7 @@ function supplierForm(s){
       const nif=v.nif.replace(/\s/g,'');
       if(nif){
         if(!nifValid(nif)) return 'NIF inválido: são 9 dígitos e o último é um dígito de controlo.';
-        if(S.suppliers.some(x=>x.nif===nif&&(!s||x.id!==s.id))) return 'Já existe um fornecedor com este NIF.';
+        if(S.suppliers.some(x=>mine(x)&&x.nif===nif&&(!s||x.id!==s.id))) return 'Já existe um fornecedor com este NIF.';
       }
       if(v.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return 'O email não parece válido.';
       await put('suppliers',Object.assign({ativo:true,criadoEm:Date.now()},s||{},{id:s?s.id:uid('f'),nome:v.nome,nif,telefone:v.telefone,email:v.email}));
@@ -1598,14 +1847,15 @@ function supplierCosts(s){
 
 /* ---------- tipos de custo ---------- */
 function viewTypes(){
-  let list=S.types.slice().sort((a,b)=>coll.compare(a.nome,b.nome));
+  const own=S.types.filter(mine);
+  let list=own.slice().sort((a,b)=>coll.compare(a.nome,b.nome));
   if(ui.tState==='ativos') list=list.filter(t=>t.ativo);
   if(ui.tState==='inativos') list=list.filter(t=>!t.ativo);
   return [
     h('div',{class:'head'},h('div',null,h('h2',{text:'Tipos de custo'}),h('p',{class:'muted',text:'Categorias usadas no registo das despesas. Alterar o nome atualiza também o histórico.'})),
       h('div',{class:'actions'},h('button',{class:'btn primary',text:'Novo tipo',onclick:()=>typeForm()}))),
     h('div',{class:'toolbar'},seg([['todos','Todos'],['ativos','Ativos'],['inativos','Inativos']],ui.tState,v=>{ui.tState=v;render();})),
-    h('section',{class:'card'},!list.length?empty(S.types.length?'Nenhum tipo neste filtro':'Ainda não há tipos de custo','Sem tipos ativos não é possível registar despesas.',!S.types.length?h('button',{class:'btn primary',text:'Criar tipos predefinidos',onclick:createDefaultTypes}):null):
+    h('section',{class:'card'},!list.length?empty(own.length?'Nenhum tipo neste filtro':'Ainda não há tipos de custo','Sem tipos ativos não é possível registar despesas.',!own.length?h('button',{class:'btn primary',text:'Criar tipos predefinidos',onclick:createDefaultTypes}):null):
       h('div',{class:'tscroll'},h('table',{class:'tbl'},
         h('thead',null,h('tr',null,th('Tipo'),th('Despesas',1),th('Total',1),th('Estado'),h('th'))),
         h('tbody',null,list.map(t=>{
@@ -1623,7 +1873,7 @@ function typeForm(t){
   formModal({title:t?'Editar tipo de custo':'Novo tipo de custo',fields:[{k:'nome',label:'Nome',required:true,full:true}],initial:t||{},
     onSubmit:async v=>{
       if(!v.nome) return 'Indique o nome do tipo de custo.';
-      if(S.types.some(x=>coll.compare(x.nome,v.nome)===0&&(!t||x.id!==t.id))) return 'Já existe um tipo de custo com este nome.';
+      if(S.types.some(x=>mine(x)&&coll.compare(x.nome,v.nome)===0&&(!t||x.id!==t.id))) return 'Já existe um tipo de custo com este nome.';
       await put('types',Object.assign({ativo:true},t||{},{id:t?t.id:uid('t'),nome:v.nome}));
       toast(t?'Tipo atualizado':'Tipo criado');
     }});
@@ -1632,7 +1882,7 @@ const DEFAULT_TYPES=['Espaço e aluguer','Alimentação e catering','Comunicaç�
 async function ensureTypes(names){
   const map={};
   for(const n of names){
-    let t=S.types.find(x=>coll.compare(x.nome,n)===0);
+    let t=S.types.find(x=>mine(x)&&coll.compare(x.nome,n)===0);
     if(!t){ t={id:uid('t'),nome:n,ativo:true}; await put('types',t); }
     map[n]=t.id;
   }
@@ -1698,10 +1948,11 @@ async function removeSample(){
 
 /* ---------- composição ---------- */
 function render(){
+  if(sync.recovery&&sync.userId){ $('#app').replaceChildren(viewRecovery()); return; }
   if(sync.mode!=='ready'){ $('#app').replaceChildren(statusView()); return; }
   const a=document.activeElement, fid=a&&a.id, ss=a&&a.selectionStart, se=a&&a.selectionEnd;
   const r=route();
-  const body=(r.name==='dashboard'?viewDashboard():r.name==='eventos'?viewEvents():r.name==='evento'?viewEvent(r.id):r.name==='dados'?viewData():viewSettings());
+  const body=(r.name==='dashboard'?viewDashboard():r.name==='eventos'?viewEvents():r.name==='evento'?viewEvent(r.id):r.name==='dados'?viewData():r.name==='perfil'?viewProfile():viewSettings());
   $('#app').replaceChildren(topbar(),h('div',{class:'shell'},sidebar(r),h('main',{id:'main'},body)),deployEl('deploy-corner')||'');
   labelTables();
   if(fid){ const el=document.getElementById(fid); if(el){ el.focus(); try{ if(ss!=null) el.setSelectionRange(ss,se); }catch(e){} } }
