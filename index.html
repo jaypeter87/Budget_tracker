@@ -1224,7 +1224,7 @@ function costForm(e,c){
       {k:'pagamento',label:'Pagamento',type:'select',options:PAG_OPTS},
       {k:'valorPago',label:'Valor já pago (€)',inputmode:'decimal',showWhen:{k:'pagamento',v:'parcial'},hint:'Superior a zero e inferior ao valor da despesa.'},
       {k:'notas',label:'Notas',type:'textarea',full:true}],
-    initial:c?Object.assign({},c,{valor:toInput(c.valorCent),fornecedorId:c.fornecedorId||'',pagamento:c.pagamento||'nao_pago',valorPago:c.pagamento==='parcial'?toInput(paidOf(c)):''}):{pagamento:'nao_pago',data:e.dataInicio&&e.dataInicio<todayISO()?e.dataInicio:todayISO()},
+    initial:c?Object.assign({},c,{valor:toInput(c.valorCent),fornecedorId:c.fornecedorId||'',pagamento:c.pagamento||'nao_pago',valorPago:c.pagamento==='parcial'?toInput(paidOf(c)):''}):{pagamento:'nao_pago',data:todayISO()},
     onSubmit:async v=>{
       if(!v.descricao) return 'Indique a descrição da despesa.';
       const val=parseMoney(v.valor);
