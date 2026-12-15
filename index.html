@@ -89,6 +89,29 @@ main{min-width:0;display:flex;flex-direction:column;gap:20px}
 .linkbtn{border:0;background:none;padding:0;color:var(--accent);cursor:pointer;text-decoration:underline;font-size:.85rem}
 .danger-card{border-color:var(--bad-soft)}
 .notice.good{background:var(--good-soft);color:var(--good)}
+.notice.bad{background:var(--bad-soft);color:var(--bad)}
+.bmonth{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.bnav{display:flex;align-items:center;gap:8px}.bnav strong{min-width:140px;text-align:center}
+.bsel{min-height:36px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:0 8px}
+.bk{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bbar{display:flex;gap:2px;height:28px;border-radius:8px;overflow:hidden}.bbar i{display:block;height:100%}
+.bpeople{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.bp-h{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.mono.big{font-size:1.15rem}.mono.pos{color:var(--good)}.mono.neg{color:var(--bad)}
+.bclose{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.bprev{background:var(--sunk);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:2px}
+.bprev .kv{padding:6px 0}
+.cellbtn{border:0;background:none;padding:2px 4px;font:inherit;font-family:var(--mono);cursor:pointer;color:var(--fg);border-radius:4px;text-decoration:underline dotted;text-underline-offset:3px}
+.cellbtn:hover{background:var(--sunk)}
+.est,.cellbtn.est{color:var(--muted);font-style:italic}
+.tbl.sal td,.tbl.sal th{padding-left:6px;padding-right:6px}
+.curm{background:var(--accent-soft)}
+.curcard{border-color:var(--accent)}
+tr.dim td{opacity:.6}
+.only-mob{display:none}
+.bmcards{flex-direction:column;gap:12px}
+@media (max-width:900px){ .bk{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:700px){ .only-desk{display:none} .only-mob{display:flex} }
 .mono{font-family:var(--mono);font-weight:500}
 .eq-buy{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .eq-pr{font-family:var(--mono);font-weight:500;font-size:1.05rem;white-space:nowrap}
@@ -525,8 +548,11 @@ const withCheck=b8=>b8+nifDigit(b8);
 const SUPABASE_URL='https://kgpooruxgncxfmmsqpkp.supabase.co';
 const SUPABASE_KEY='sb_publishable_ZD0_hrj4VwiRRGamo2fq7g_ysv8gZx7';
 
-const KINDS=['events','costs','suppliers','types','attachments','members','profiles','equipment','eqMembers','repairs','eqAttachments','categories'];
-const S={events:[],costs:[],suppliers:[],types:[],attachments:[],members:[],profiles:[],equipment:[],eqMembers:[],repairs:[],eqAttachments:[],categories:[]};
+const KINDS=['events','costs','suppliers','types','attachments','members','profiles','equipment','eqMembers','repairs','eqAttachments','categories','budgets','bMembers','bExpenses','bSalaries','bMonths'];
+const S={events:[],costs:[],suppliers:[],types:[],attachments:[],members:[],profiles:[],equipment:[],eqMembers:[],repairs:[],eqAttachments:[],categories:[],budgets:[],bMembers:[],bExpenses:[],bSalaries:[],bMonths:[]};
+// Orçamento: desligado enquanto o supabase/orcamento.sql não for corrido.
+const bud={on:true};
+const B_KINDS=['budgets','bMembers','bExpenses','bSalaries','bMonths'];
 // Equipamentos: desligado enquanto o supabase/equipamentos.sql não for corrido.
 const eq={on:true,attMissing:false};
 const EQ_KINDS=['equipment','eqMembers','repairs','eqAttachments','categories'];
@@ -585,7 +611,21 @@ const MAP={
     from:r=>({id:r.id,equipamentoId:r.equipamento_id,tipo:r.tipo,nome:r.nome,caminho:r.caminho,mime:r.mime,tamOrig:Number(r.tamanho_original),tam:Number(r.tamanho),comp:r.compactacao,criadoEm:Date.parse(r.criado_em)})},
   categories:{table:'categorias_equipamento',
     to:o=>Object.assign({id:o.id,nome:o.nome,ativo:o.ativo!==false},o.dono?{dono_id:o.dono}:{}),
-    from:r=>({id:r.id,nome:r.nome,ativo:r.ativo,dono:r.dono_id||null})}
+    from:r=>({id:r.id,nome:r.nome,ativo:r.ativo,dono:r.dono_id||null})},
+  budgets:{table:'orcamentos',
+    to:o=>({id:o.id,nome:o.nome,metodo:o.metodo||'proporcional',poupanca_tipo:o.pTipo||'percentagem',poupanca_valor:o.pTipo==='valor'?toEur(o.pCent||0):(o.pPct||0),criado_em:iso(o.criadoEm)}),
+    from:r=>({id:r.id,nome:r.nome,metodo:r.metodo,pTipo:r.poupanca_tipo,pPct:r.poupanca_tipo==='percentagem'?Number(r.poupanca_valor):0,pCent:r.poupanca_tipo==='valor'?toCents(r.poupanca_valor):0,dono:r.dono_id||null,criadoEm:Date.parse(r.criado_em)})},
+  // membros: só leitura aqui; entram por partilha e são alterados com updMember()
+  bMembers:{table:'orcamento_membros',order:'orcamento_id',
+    from:r=>({id:r.orcamento_id+'|'+r.utilizador_id,orcamentoId:r.orcamento_id,userId:r.utilizador_id,habitualCent:toCents(r.ordenado_habitual),pct:r.percentagem==null?null:Number(r.percentagem),criadoEm:Date.parse(r.criado_em)})},
+  bExpenses:{table:'orcamento_despesas',
+    to:o=>({id:o.id,orcamento_id:o.orcamentoId,nome:o.nome,categoria:o.categoria||'',valor:toEur(o.valorCent),periodicidade:o.periodicidade||1,ativa:o.ativa!==false,criado_em:iso(o.criadoEm)}),
+    from:r=>({id:r.id,orcamentoId:r.orcamento_id,nome:r.nome,categoria:r.categoria||'',valorCent:toCents(r.valor),periodicidade:Number(r.periodicidade),ativa:r.ativa,criadoEm:Date.parse(r.criado_em)})},
+  bSalaries:{table:'orcamento_ordenados',
+    to:o=>({id:o.id,orcamento_id:o.orcamentoId,utilizador_id:o.userId,mes:o.mes,valor:toEur(o.valorCent),data_rececao:o.dataRececao||null,nota:o.nota||'',criado_em:iso(o.criadoEm)}),
+    from:r=>({id:r.id,orcamentoId:r.orcamento_id,userId:r.utilizador_id,mes:r.mes,valorCent:toCents(r.valor),dataRececao:r.data_rececao||'',nota:r.nota||'',criadoEm:Date.parse(r.criado_em)})},
+  bMonths:{table:'orcamento_meses',order:'mes',
+    from:r=>({id:r.orcamento_id+'|'+r.mes,orcamentoId:r.orcamento_id,mes:r.mes,resumo:r.resumo,fechadoEm:Date.parse(r.fechado_em)})}
 };
 
 function errMsg(e){
@@ -616,9 +656,10 @@ async function fetchAll(table,order){
 }
 const isMissingTable=e=>!!e&&(e.code==='PGRST205'||e.code==='42P01'||/could not find the table|does not exist/i.test(e.message||''));
 async function loadKind(k){
-  try{ S[k]=(await fetchAll(MAP[k].table,MAP[k].order)).map(MAP[k].from); if(k==='attachments') att.missing=false; if(k==='members') acc.on=true; if(k==='equipment') eq.on=true; if(k==='eqAttachments') eq.attMissing=false; }
+  try{ S[k]=(await fetchAll(MAP[k].table,MAP[k].order)).map(MAP[k].from); if(k==='attachments') att.missing=false; if(k==='members') acc.on=true; if(k==='equipment') eq.on=true; if(k==='budgets') bud.on=true; if(k==='eqAttachments') eq.attMissing=false; }
   catch(e){
     if((k==='members'||k==='profiles')&&isMissingTable(e)){ S[k]=[]; if(k==='members') acc.on=false; return; }
+    if(B_KINDS.includes(k)&&isMissingTable(e)){ S[k]=[]; if(k==='budgets') bud.on=false; return; }
     if(EQ_KINDS.includes(k)&&isMissingTable(e)){ S[k]=[]; if(k==='equipment') eq.on=false; if(k==='eqAttachments') eq.attMissing=true; return; }
     // Enquanto o SQL dos anexos não for corrido no Supabase, a aplicação continua a funcionar sem anexos.
     if(k==='attachments'&&isMissingTable(e)){ S[k]=[]; att.missing=true; return; }
@@ -648,7 +689,7 @@ const ready=()=>sync.mode==='ready';
 
 /* tempo real: quando a outra pessoa altera algo, recarrega essa tabela */
 const timers={};
-function scheduleReload(k){ clearTimeout(timers[k]); timers[k]=setTimeout(()=>{ reload(k==='members'||k==='eqMembers'?KINDS:[k]).catch(()=>{}); },250); }
+function scheduleReload(k){ clearTimeout(timers[k]); timers[k]=setTimeout(()=>{ reload(k==='members'||k==='eqMembers'||k==='bMembers'?KINDS:[k]).catch(()=>{}); },250); }
 function startRealtime(){
   stopRealtime();
   try{
@@ -880,6 +921,7 @@ const myName=()=>{ const p=profOf(me()); return (p&&p.nome)||sync.email||''; };
 // Partilha: eventos e equipamentos usam as mesmas regras (dono + participantes).
 const SH={
   event:{mem:()=>S.members,fk:'eventoId',add:'partilhar_evento',rem:'remover_participante',leave:'sair_evento',p:'p_evento',kinds:['members','profiles'],noun:'evento',art:'o',back:'eventos'},
+  budget:{mem:()=>S.bMembers,fk:'orcamentoId',add:'partilhar_orcamento',rem:'remover_membro_orcamento',leave:'sair_orcamento',p:'p_orcamento',kinds:['bMembers','profiles'],noun:'orçamento',art:'o',back:'orcamento'},
   eq:{mem:()=>S.eqMembers,fk:'equipamentoId',add:'partilhar_equipamento',rem:'remover_participante_equipamento',leave:'sair_equipamento',p:'p_equipamento',kinds:['eqMembers','profiles'],noun:'equipamento',art:'o',back:'equipamentos'}};
 const membersOf=(e,k)=>{ const c=SH[k||'event']; return Array.from(new Set([ownerOf(e)].concat(c.mem().filter(m=>m[c.fk]===e.id).map(m=>m.userId)))); };
 const isShared=(e,k)=>membersOf(e,k).length>1;
@@ -900,14 +942,14 @@ function metrics(e,list){
 }
 
 /* ---------- estado da interface ---------- */
-const ui={eqG:'todas',eqCat:'',eqLoja:'',eqEst:'ativos',eqSort:'fim',eqQ:'',cState:'todos',evQ:'',evState:'todos',evOwn:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,supSel:null,fOpen:false,attOpen:null,attShow:(function(){ try{ return localStorage.getItem('attShow')==='1'; }catch(e){ return false; } })(),dper:'tudo',dashSeen:false,animT:0};
+const ui={bId:null,bTab:'mes',bMonth:todayISO().slice(0,7),bYear:+todayISO().slice(0,4),eqG:'todas',eqCat:'',eqLoja:'',eqEst:'ativos',eqSort:'fim',eqQ:'',cState:'todos',evQ:'',evState:'todos',evOwn:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,supSel:null,fOpen:false,attOpen:null,attShow:(function(){ try{ return localStorage.getItem('attShow')==='1'; }catch(e){ return false; } })(),dper:'tudo',dashSeen:false,animT:0};
 function route(){
   const x=location.hash.replace(/^#/,'');
   if(x.indexOf('evento-')===0) return {name:'evento',id:x.slice(7)};
   if(x.indexOf('equipamento-')===0) return {name:'equipamento',id:x.slice(12)};
   // ligação antiga: Fornecedores passou para dentro de Configurações
   if(x==='fornecedores'){ ui.cfg='fornecedores'; try{ history.replaceState(null,'','#configuracoes'); }catch(e){} return {name:'configuracoes'}; }
-  if(x==='eventos'||x==='equipamentos'||x==='configuracoes'||x==='dados'||x==='perfil') return {name:x};
+  if(x==='eventos'||x==='equipamentos'||x==='orcamento'||x==='configuracoes'||x==='dados'||x==='perfil') return {name:x};
   return {name:'dashboard'};
 }
 
@@ -1193,6 +1235,7 @@ const NAVICON={
   dashboard:'<path d="M5 20v-7m7 7V5m7 15v-10"/>',
   eventos:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/>',
   equipamentos:'<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 6h2"/>',
+  orcamento:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
   configuracoes:'<path d="M4 7h10m4 0h2M4 17h2m4 0h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'};
 function sidebar(r){
   const item=(href,label,on)=>{
@@ -1205,6 +1248,7 @@ function sidebar(r){
       item('dashboard','Dashboard',r.name==='dashboard'),
       item('eventos','Eventos',r.name==='eventos'||r.name==='evento'),
       item('equipamentos','Equipamentos',r.name==='equipamentos'||r.name==='equipamento'),
+      item('orcamento','Orçamento',r.name==='orcamento'),
       item('configuracoes','Configurações',r.name==='configuracoes')));
 }
 
@@ -2191,6 +2235,298 @@ function categoryForm(c){
     }});
 }
 
+/* ---------- orçamento: ordenados e conta conjunta ---------- */
+const MESES_L=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const ymNow=()=>todayISO().slice(0,7);
+const ymAdd=(ym,n)=>{ const d=new Date(+ym.slice(0,4),+ym.slice(5,7)-1+n,1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); };
+const ymLabel=ym=>MESES_L[+ym.slice(5,7)-1]+' de '+ym.slice(0,4);
+const B_MET=[{v:'proporcional',l:'Proporcional ao ordenado'},{v:'iguais',l:'Partes iguais'},{v:'fixa',l:'Percentagem fixa'}];
+const B_PER=[{v:'1',l:'Mensal'},{v:'2',l:'Bimestral'},{v:'3',l:'Trimestral'},{v:'6',l:'Semestral'},{v:'12',l:'Anual'}];
+const B_CATS=['Habitação','Energia','Água','Comunicações','Alimentação','Seguros','Transportes','Saúde','Educação','Lazer','Outros'];
+const BCOL=['#7C8BA3','#C77A12','#7A5AF8','#D9534F','#0E6E7E'];
+const bOf=id=>S.budgets.find(b=>b.id===id);
+const fmtPct=x=>NUM1.format(x)+'%';
+// Membros: o dono primeiro, depois pela ordem de entrada
+function bMembers(b){
+  return S.bMembers.filter(m=>m.orcamentoId===b.id).sort((a,c)=>(a.userId===b.dono?-1:c.userId===b.dono?1:0)||((a.criadoEm||0)-(c.criadoEm||0)));
+}
+const bSal=(b,uid,ym)=>S.bSalaries.find(s=>s.orcamentoId===b.id&&s.userId===uid&&s.mes===ym);
+const expMonthly=d=>Math.round(d.valorCent/(d.periodicidade||1));
+// Cálculo do mês. "over" troca valores para pré-visualizar (ordenado registado, método ou poupança novos).
+function bCalc(b,ym,over){
+  over=over||{};
+  const closed=!over.ignoreClosed&&S.bMonths.find(x=>x.orcamentoId===b.id&&x.mes===ym);
+  if(closed&&!over.sal&&!over.b) return Object.assign({closed:true,closedAt:closed.fechadoEm},closed.resumo);
+  const B=Object.assign({},b,over.b||{});
+  const ppl=bMembers(b).map(m=>{
+    const k=over.sal&&over.sal.uid===m.userId?over.sal:null, s=bSal(b,m.userId,ym);
+    return {id:m.userId,sal:k?k.cent:(s?s.valorCent:m.habitualCent),est:!k&&!s,pctFixed:over.pct&&over.pct[m.userId]!=null?over.pct[m.userId]:m.pct};
+  });
+  const income=ppl.reduce((a,p)=>a+p.sal,0);
+  const exp=S.bExpenses.filter(d=>d.orcamentoId===b.id&&d.ativa).reduce((a,d)=>a+expMonthly(d),0);
+  const pou=B.pTipo==='valor'?B.pCent:Math.round(income*(B.pPct||0)/100);
+  const need=exp+pou, n=ppl.length||1;
+  ppl.forEach(p=>{
+    p.share=B.metodo==='fixa'?Math.round(need*(p.pctFixed||0)/100):(B.metodo==='iguais'||!income?Math.round(need/n):Math.round(need*p.sal/income));
+  });
+  const pctSum=ppl.reduce((a,p)=>a+(+p.pctFixed||0),0);
+  if(ppl.length&&(B.metodo!=='fixa'||Math.abs(pctSum-100)<0.01)){ const diff=need-ppl.reduce((a,p)=>a+p.share,0); ppl[ppl.length-1].share+=diff; }
+  ppl.forEach(p=>{ p.pct=need?p.share/need*100:0; p.fica=p.sal-p.share; });
+  return {closed:false,income,exp,pou,need,margin:income-need,metodo:B.metodo,pTipo:B.pTipo,pPct:B.pPct,ppl,pctSum};
+}
+async function updMember(m,patch){
+  const r=await sb.from('orcamento_membros').update(patch).eq('orcamento_id',m.orcamentoId).eq('utilizador_id',m.userId);
+  if(r.error) throw r.error;
+  await reload(['bMembers']);
+}
+
+function viewBudget(){
+  if(!bud.on) return [h('div',{class:'head'},h('div',null,h('h1',{text:'Orçamento'}))),
+    h('div',{class:'notice',text:'O módulo Orçamento ainda não está ativo: corra o ficheiro supabase/orcamento.sql no SQL Editor do Supabase e recarregue a página.'})];
+  const list=S.budgets.slice().sort((a,c)=>(a.criadoEm||0)-(c.criadoEm||0));
+  if(!list.length) return [h('div',{class:'head'},h('div',null,h('h1',{text:'Orçamento'}),h('p',{class:'muted',text:'Ordenados, despesas fixas e quanto cada pessoa transfere para a conta conjunta.'}))),
+    h('section',{class:'card'},empty('Ainda não há orçamento','Crie o orçamento da casa e convide as outras pessoas para dividirem a conta conjunta.',h('button',{class:'btn primary',text:'Criar orçamento',onclick:()=>budgetForm()})))];
+  const b=list.find(x=>x.id===ui.bId)||list[0]; ui.bId=b.id;
+  const tab=ui.bTab;
+  return [
+    h('div',{class:'head'},h('div',{style:'min-width:0;flex:1 1 260px'},h('h1',{text:'Orçamento · '+b.nome}),h('p',{class:'muted',text:'Conta conjunta: despesas fixas, poupança e quanto cada um transfere.'})),
+      h('div',{class:'actions',style:'align-items:center'},
+        list.length>1?h('select',{'aria-label':'Escolher orçamento',class:'bsel',onchange:ev=>{ ui.bId=ev.target.value; render(); }},list.map(x=>h('option',{value:x.id,text:x.nome,selected:x.id===b.id}))):null,
+        avStack(b,'budget'),
+        h('button',{class:'btn',text:'Partilhar',onclick:()=>shareModal(b,'budget')}),
+        h('button',{class:'btn',text:'Definições',onclick:()=>budgetForm(b)}),
+        h('details',{class:'more'},h('summary',{class:'btn','aria-label':'Mais ações'},'Mais'),
+          h('div',{class:'umenu'},
+            h('button',{type:'button',class:'umitem',text:'Novo orçamento',onclick:()=>budgetForm()}),
+            isOwner(b)?h('button',{type:'button',class:'umitem danger',text:'Eliminar orçamento',onclick:()=>confirmModal({title:'Eliminar orçamento',text:'Eliminar "'+b.nome+'", com as despesas fixas, os ordenados registados e os meses fechados? Esta ação não pode ser anulada.',label:'Eliminar',danger:true,onConfirm:async()=>{ ui.bId=null; await del('budgets',b.id); await reload(['bMembers','bExpenses','bSalaries','bMonths']); toast('Orçamento eliminado'); }})}):
+              h('button',{type:'button',class:'umitem danger',text:'Sair do orçamento',onclick:()=>leaveShared(b,'budget')}))))),
+    h('div',{class:'tabs',role:'tablist'},[['mes','Mês'],['despesas','Despesas fixas'],['ordenados','Ordenados']].map(t=>
+      h('button',{type:'button','aria-current':String(tab===t[0]),text:t[1],onclick:()=>{ ui.bTab=t[0]; render(); }})))
+  ].concat(tab==='despesas'?bExpensesTab(b):tab==='ordenados'?bSalariesTab(b):bMonthTab(b));
+}
+
+function bMonthTab(b){
+  const ym=ui.bMonth, c=bCalc(b,ym), out=[];
+  out.push(h('div',{class:'bmonth'},
+    h('div',{class:'bnav'},h('button',{type:'button',class:'btn',text:'‹','aria-label':'Mês anterior',onclick:()=>{ ui.bMonth=ymAdd(ym,-1); render(); }}),
+      h('strong',{text:ymLabel(ym)}),h('button',{type:'button',class:'btn',text:'›','aria-label':'Mês seguinte',onclick:()=>{ ui.bMonth=ymAdd(ym,1); render(); }}),
+      ym!==ymNow()?h('button',{type:'button',class:'btn sm ghost',text:'Hoje',onclick:()=>{ ui.bMonth=ymNow(); render(); }}):null),
+    h('span',{class:'sub'},'Divisão: ',h('b',{text:lbl(B_MET,c.metodo).toLowerCase()}),' · ',h('button',{type:'button',class:'linkbtn',text:'Alterar',onclick:()=>budgetForm(b)}))));
+  if(c.closed) out.push(h('div',{class:'notice info',text:'Mês fechado: estes são os valores guardados quando foi fechado. As mudanças posteriores não o alteram.'}));
+  if(!c.ppl.length) return out.concat([h('section',{class:'card'},empty('Sem pessoas no orçamento','Partilhe o orçamento para acrescentar pessoas.'))]);
+  if(!c.closed&&c.metodo==='fixa'&&Math.abs(c.pctSum-100)>=0.01) out.push(h('div',{class:'notice',text:'As percentagens fixas somam '+fmtPct(c.pctSum)+' e têm de somar 100%. Corrija em Definições.'}));
+  if(c.margin<0) out.push(h('div',{class:'notice bad',text:'As despesas fixas e a poupança ultrapassam o rendimento do mês em '+money(-c.margin)+'.'}));
+  const nEst=c.ppl.filter(p=>p.est).length;
+  out.push(h('div',{class:'kpis bk'},
+    kpi('Rendimento do mês',money(c.income),nEst?nEst+(nEst===1?' ordenado estimado':' ordenados estimados'):'todos registados'),
+    kpi('Despesas fixas',money(c.exp),'equivalente mensal'),
+    kpi('Poupança',money(c.pou),c.pTipo==='valor'?'valor fixo por mês':fmtPct(+c.pPct||0)+' do rendimento','good'),
+    kpi('Margem',money(c.margin),'rendimento − despesas − poupança',c.margin<0?'bad':'good')));
+  // barra: para onde vai o rendimento
+  if(c.income>0){
+    const segs=[{l:'Despesas fixas',v:c.exp,col:'var(--c1)'},{l:'Poupança',v:c.pou,col:'var(--c2)'}].concat(c.ppl.map((p,i)=>({l:profName(p.id).split(' ')[0],v:Math.max(0,p.fica),col:BCOL[i%BCOL.length]})));
+    const tot=Math.max(c.income,segs.reduce((a,s)=>a+s.v,0));
+    out.push(h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Para onde vai o rendimento de '+ymLabel(ym).split(' de ')[0]}),h('span',{class:'sub',text:money(c.income)})),
+      h('div',{class:'bbar',role:'img','aria-label':segs.map(s=>s.l+' '+money(s.v)).join(', ')},segs.filter(s=>s.v>0).map(s=>h('i',{style:'width:'+(s.v/tot*100).toFixed(2)+'%;background:'+s.col,title:s.l+': '+money(s.v)}))),
+      h('div',{class:'legend'},segs.map(s=>h('span',null,h('i',{class:'sw',style:'background:'+s.col}),s.l+' '+money(s.v)))),
+      h('p',{class:'sub',style:'margin-top:6px'},h('b',{style:'color:var(--fg)',text:'Conta conjunta: '+money(c.need)}),' (despesas + poupança) · '+c.ppl.map(p=>profName(p.id).split(' ')[0]+' transfere '+money(p.share)).join(' · '))));
+  }
+  out.push(h('div',{class:'bpeople'},c.ppl.map((p,i)=>h('section',{class:'card bperson'},
+    h('div',{class:'bp-h'},avEl(p.id,true),h('div',{style:'flex:1;min-width:0'},h('div',{style:'font-weight:600',text:profName(p.id)}),
+      p.est?pill('Estimado · ordenado habitual'):pill('Recebido','good')),
+      p.est&&!c.closed?h('button',{type:'button',class:'linkbtn',text:'Registar em Ordenados →',onclick:()=>{ ui.bTab='ordenados'; ui.bYear=+ym.slice(0,4); render(); }}):null),
+    h('div',{class:'kv'},h('span',{class:'muted',text:'Ordenado de '+ymLabel(ym).split(' de ')[0]}),h('span',{class:'mono',text:money(p.sal)})),
+    h('div',{class:'kv'},h('span',{class:'muted',text:'Parte da conta conjunta'}),h('span',{class:'mono',text:fmtPct(p.pct)})),
+    h('div',{class:'kv'},h('span',{class:'muted',text:'Transfere para a conta conjunta'}),h('span',{class:'mono',text:money(p.share)})),
+    h('div',{class:'kv'},h('span',{class:'muted',text:'Fica para si'}),h('span',{class:'mono big '+(p.fica<0?'neg':'pos'),text:money(p.fica)}))))));
+  const missing=c.ppl.filter(p=>p.est).map(p=>profName(p.id).split(' ')[0]);
+  out.push(h('div',{class:'card bclose'},
+    h('span',{class:'muted',text:c.closed?'Mês fechado. Pode reabri-lo para atualizar valores.':(missing.length?'Falta registar o ordenado de '+ymLabel(ym).split(' de ')[0]+' de '+missing.join(' e ')+', na tab Ordenados. Depois pode fechar o mês para guardar esta divisão.':'Todos os ordenados estão registados. Pode fechar o mês para guardar esta divisão.')}),
+    c.closed?h('button',{class:'btn',text:'Reabrir '+ymLabel(ym).split(' de ')[0],onclick:()=>reopenMonth(b,ym)}):
+      h('button',{class:'btn',text:'Fechar '+ymLabel(ym).split(' de ')[0],onclick:()=>closeMonth(b,ym)})));
+  return out;
+}
+function closeMonth(b,ym){
+  const c=bCalc(b,ym,{ignoreClosed:true}), est=c.ppl.filter(p=>p.est).length;
+  confirmModal({title:'Fechar '+ymLabel(ym),text:(est?'Atenção: '+est+(est===1?' ordenado ainda está estimado. ':' ordenados ainda estão estimados. '):'')+'Os valores e a divisão deste mês ficam guardados e deixam de mudar com alterações às despesas, aos ordenados ou ao método.',
+    label:'Fechar mês',onConfirm:async()=>{
+      const resumo={income:c.income,exp:c.exp,pou:c.pou,need:c.need,margin:c.margin,metodo:c.metodo,pTipo:c.pTipo,pPct:c.pPct,pctSum:c.pctSum,ppl:c.ppl};
+      const r=await sb.from('orcamento_meses').upsert({orcamento_id:b.id,mes:ym,resumo,fechado_por:me()},{onConflict:'orcamento_id,mes'});
+      if(r.error) throw r.error; await reload(['bMonths']); toast(ymLabel(ym)+' fechado'); }});
+}
+async function reopenMonth(b,ym){
+  const r=await sb.from('orcamento_meses').delete().eq('orcamento_id',b.id).eq('mes',ym);
+  if(r.error){ toast(errMsg(r.error),true); return; }
+  await reload(['bMonths']); toast(ymLabel(ym)+' reaberto');
+}
+
+function bExpensesTab(b){
+  const list=S.bExpenses.filter(d=>d.orcamentoId===b.id).sort((a,c)=>(c.ativa-a.ativa)||(expMonthly(c)-expMonthly(a)));
+  const act=list.filter(d=>d.ativa), tot=act.reduce((a,d)=>a+expMonthly(d),0), c=bCalc(b,ymNow(),{ignoreClosed:true});
+  return [
+    h('div',{class:'card-h',style:'margin:0'},h('p',{class:'muted',text:'Valores estimados. As despesas que não são mensais contam pelo equivalente mensal.'}),
+      h('button',{class:'btn primary',text:'Nova despesa',onclick:()=>expenseForm(b)})),
+    h('section',{class:'card'},!list.length?empty('Ainda não há despesas fixas','Registe a renda ou crédito, a luz, a água, a internet, o supermercado, os seguros…',h('button',{class:'btn primary',text:'Nova despesa',onclick:()=>expenseForm(b)})):
+      h('div',{class:'tscroll'},h('table',{class:'tbl'},
+        h('thead',null,h('tr',null,th('Despesa'),th('Categoria'),th('Valor',1),th('Periodicidade'),th('Por mês',1),th('Estado'),h('th'))),
+        h('tbody',null,list.map(d=>h('tr',{class:d.ativa?null:'dim'},
+          h('td',{style:'font-weight:500',text:d.nome}),h('td',{class:'muted',text:d.categoria||'—'}),
+          h('td',{class:'num',text:money(d.valorCent)}),h('td',{text:lbl(B_PER,String(d.periodicidade))}),h('td',{class:'num',text:money(expMonthly(d))}),
+          h('td',null,d.ativa?pill('Ativa','good'):pill('Inativa')),
+          h('td',{class:'acts'},h('button',{class:'btn sm ghost',text:'Editar',onclick:()=>expenseForm(b,d)}),
+            h('button',{class:'btn sm ghost',text:d.ativa?'Desativar':'Ativar',onclick:async()=>{ await put('bExpenses',Object.assign({},d,{ativa:!d.ativa})); toast(d.ativa?'Despesa desativada':'Despesa ativada'); }}),
+            h('button',{class:'btn sm ghost danger',text:'Eliminar',onclick:()=>confirmModal({title:'Eliminar despesa',text:'Eliminar "'+d.nome+'"? Os meses fechados não mudam.',label:'Eliminar',danger:true,onConfirm:async()=>{ await del('bExpenses',d.id); toast('Despesa eliminada'); }})}))))),
+        h('tfoot',null,h('tr',null,h('td',{colspan:4,text:'Total por mês'}),h('td',{class:'num',text:money(tot)}),h('td'),h('td')),
+          h('tr',null,h('td',{colspan:4,text:'Poupança ('+(b.pTipo==='valor'?'valor fixo':fmtPct(+b.pPct||0)+' do rendimento de '+ymLabel(ymNow()).split(' de ')[0])+')'}),h('td',{class:'num',text:money(c.pou)}),h('td'),h('td'))))))
+  ];
+}
+function expenseForm(b,d){
+  const used=Array.from(new Set(S.bExpenses.filter(x=>x.orcamentoId===b.id&&x.categoria).map(x=>x.categoria)));
+  const cats=Array.from(new Set(used.concat(B_CATS))).sort((a,c)=>coll.compare(a,c));
+  formModal({title:d?'Editar despesa':'Nova despesa fixa',
+    fields:[
+      {k:'nome',label:'Despesa',required:true,full:true},
+      {k:'categoria',label:'Categoria',type:'combo',searchPlaceholder:'Pesquisar categoria',options:[{v:'',l:'Sem categoria'}].concat(cats.map(x=>({v:x,l:x,sub:usage(S.bExpenses.filter(e=>e.orcamentoId===b.id&&e.categoria===x).length,'despesa','despesas')}))),create:{label:'+ Nova categoria…',field:'novaCategoria'}},
+      {k:'novaCategoria',label:'Nome da nova categoria',required:true,showWhen:{k:'categoria',v:NEW}},
+      {k:'valor',label:'Valor (€)',required:true,inputmode:'decimal'},
+      {k:'periodicidade',label:'Periodicidade',type:'select',options:B_PER,hint:'Uma despesa anual conta 1/12 por mês.'},
+      {k:'ativa',label:'Estado',type:'select',options:[{v:'1',l:'Ativa'},{v:'',l:'Inativa'}]}],
+    initial:d?Object.assign({},d,{valor:toInput(d.valorCent),periodicidade:String(d.periodicidade),ativa:d.ativa?'1':''}):{periodicidade:'1',ativa:'1'},
+    onSubmit:async v=>{
+      if(!v.nome) return 'Indique o nome da despesa.';
+      const val=parseMoney(v.valor); if(val==null||isNaN(val)||val<0) return 'Indique o valor, com no máximo duas casas decimais.';
+      let cat=v.categoria; if(cat===NEW){ if(!v.novaCategoria) return 'Indique o nome da nova categoria.'; cat=v.novaCategoria; }
+      await put('bExpenses',Object.assign({criadoEm:Date.now()},d||{},{id:d?d.id:uid(),orcamentoId:b.id,nome:v.nome,categoria:cat,valorCent:val,periodicidade:+v.periodicidade,ativa:!!v.ativa}));
+      toast(d?'Despesa atualizada':'Despesa criada');
+    }});
+}
+
+function bSalariesTab(b){
+  const y=ui.bYear, mem=bMembers(b), cur=ymNow(), months=Array.from({length:12},(_,i)=>y+'-'+String(i+1).padStart(2,'0'));
+  const canEdit=uidX=>isOwner(b)||uidX===me();
+  const missingNow=String(y)===cur.slice(0,4)?mem.filter(m=>!bSal(b,m.userId,cur)):[];
+  const cell=(m,ym)=>{ const s=bSal(b,m.userId,ym), v=s?s.valorCent:m.habitualCent;
+    return h('td',{class:'num'+(ym===cur?' curm':'')},canEdit(m.userId)&&!S.bMonths.some(x=>x.orcamentoId===b.id&&x.mes===ym)?
+      h('button',{type:'button',class:'cellbtn'+(s?'':' est'),title:(s?'Recebido':'Estimado')+' — clique para '+(s?'alterar':'registar'),text:NUM0.format(v/100),onclick:()=>salaryForm(b,m.userId,ym)}):
+      h('span',{class:s?'':'est',text:NUM0.format(v/100)})); };
+  const totals=months.map(ym=>mem.reduce((a,m)=>{ const s=bSal(b,m.userId,ym); return a+(s?s.valorCent:m.habitualCent); },0));
+  return [
+    h('div',{class:'card-h',style:'margin:0'},
+      h('div',{class:'bnav'},h('button',{type:'button',class:'btn',text:'‹','aria-label':'Ano anterior',onclick:()=>{ ui.bYear--; render(); }}),h('strong',{text:String(y)}),h('button',{type:'button',class:'btn',text:'›','aria-label':'Ano seguinte',onclick:()=>{ ui.bYear++; render(); }})),
+      h('div',{style:'display:flex;gap:12px;align-items:center;flex-wrap:wrap'},h('span',{class:'sub'},'Líquido recebido. ',h('i',{class:'est',text:'Em itálico'}),': estimado pelo ordenado habitual.'),
+        h('button',{class:'btn primary',text:'Registar recebimento',onclick:()=>salaryForm(b,mem.some(m=>m.userId===me())?me():(mem[0]&&mem[0].userId),cur)}))),
+    missingNow.length?h('div',{class:'notice',style:'display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center'},
+      h('span',null,h('b',{text:ymLabel(cur).split(' de ')[0].replace(/^./,x=>x.toUpperCase())+': '}),'falta registar o ordenado de '+missingNow.map(m=>profName(m.userId).split(' ')[0]).join(' e ')+'. Até lá, a divisão usa o ordenado habitual.'),
+      canEdit(missingNow[0].userId)?h('button',{type:'button',class:'linkbtn',style:'color:inherit;font-weight:600',text:'Registar agora',onclick:()=>salaryForm(b,missingNow.find(m=>canEdit(m.userId)).userId,cur)}):null):null,
+    h('section',{class:'card only-desk'},h('div',{class:'tscroll'},h('table',{class:'tbl sal'},
+      h('thead',null,h('tr',null,th('Pessoa'),th('Habitual',1),months.map(ym=>h('th',{class:'num'+(ym===cur?' curm':''),text:MESES[+ym.slice(5,7)-1]})))),
+      h('tbody',null,mem.map(m=>h('tr',null,h('td',null,h('span',{style:'display:flex;align-items:center;gap:8px'},avEl(m.userId),profName(m.userId).split(' ')[0])),
+        h('td',{class:'num'},canEdit(m.userId)?h('button',{type:'button',class:'cellbtn',title:'Alterar o ordenado habitual',text:NUM0.format(m.habitualCent/100),onclick:()=>habitualForm(m)}):NUM0.format(m.habitualCent/100)),
+        months.map(ym=>cell(m,ym))))),
+      h('tfoot',null,h('tr',null,h('td',{text:'Total'}),h('td'),totals.map((t,i)=>h('td',{class:'num'+(months[i]===cur?' curm':''),text:NUM0.format(t/100)}))))))),
+    // telemóvel: meses em cartões, do mais recente para o mais antigo
+    h('div',{class:'only-mob bmcards'},months.filter(ym=>ym<=cur||String(y)!==cur.slice(0,4)).reverse().map(ym=>h('section',{class:'card'+(ym===cur?' curcard':'')},
+      h('div',{class:'card-h',style:'margin-bottom:4px'},h('strong',{text:ymLabel(ym)}),ym===cur?h('span',{class:'sub',text:'mês atual'}):null),
+      mem.map(m=>{ const s=bSal(b,m.userId,ym), v=s?s.valorCent:m.habitualCent;
+        return h('div',{class:'member'},avEl(m.userId),h('div',{class:'mi',style:'font-weight:500',text:profName(m.userId).split(' ')[0]}),
+          h('span',{class:'mono'+(s?'':' est'),text:money(v)}),
+          !s&&canEdit(m.userId)?h('button',{type:'button',class:'btn primary sm',text:'Registar',onclick:()=>salaryForm(b,m.userId,ym)}):null); }))))
+  ];
+}
+const NUM0=new Intl.NumberFormat('pt-PT',{maximumFractionDigits:0});
+function salaryForm(b,uidX,ym){
+  const mem=bMembers(b).filter(m=>isOwner(b)||m.userId===me());
+  if(!mem.length){ toast('Não é membro deste orçamento.',true); return; }
+  const memOf=id=>bMembers(b).find(m=>m.userId===id);
+  const existing=()=>{ const f=document.querySelector('#modal-root form'); return f?bSal(b,f.elements.pessoa.value,f.elements.mes.value):null; };
+  const s0=bSal(b,uidX,ym);
+  formModal({title:'Registar ordenado recebido',
+    fields:[
+      {k:'pessoa',label:'Pessoa',type:'select',options:mem.map(m=>({v:m.userId,l:profName(m.userId)}))},
+      {k:'mes',label:'Mês',type:'month',required:true},
+      {k:'valor',label:'Valor líquido recebido (€)',required:true,inputmode:'decimal'},
+      {k:'dataRececao',label:'Data de receção',type:'date'},
+      {k:'nota',label:'Nota',full:true},
+      {k:'habitual',label:'Ordenado habitual',type:'select',full:true,options:[{v:'',l:'Manter o ordenado habitual'},{v:'1',l:'Passar a usar este valor como ordenado habitual'}]},
+      {k:'sinfo',type:'info'}],
+    initial:{pessoa:uidX,mes:ym,valor:s0?toInput(s0.valorCent):'',dataRececao:s0?s0.dataRececao||'':todayISO(),nota:s0?s0.nota:''},
+    onChange:(form,ev)=>{
+      const el=form.elements, m=memOf(el.pessoa.value), t=ev&&ev.target&&ev.target.name;
+      if(t==='pessoa'||t==='mes'){ const s=bSal(b,el.pessoa.value,el.mes.value); el.valor.value=s?toInput(s.valorCent):''; el.nota.value=s?s.nota:''; }
+      const info=form.querySelector('#fm-sinfo'); if(!info||!m) return;
+      const v=parseMoney(el.valor.value), ymx=el.mes.value;
+      if(!ymx){ info.replaceChildren(); return; }
+      const closed=S.bMonths.some(x=>x.orcamentoId===b.id&&x.mes===ymx);
+      if(closed){ info.replaceChildren(h('div',{class:'notice',style:'margin:0',text:ymLabel(ymx)+' está fechado. Reabra o mês na tab Mês para registar ordenados.'})); return; }
+      const c=bCalc(b,ymx,v!=null&&!isNaN(v)?{sal:{uid:m.userId,cent:v}}:{});
+      info.replaceChildren(h('div',{class:'bprev'},h('div',{style:'font-weight:600',text:ymLabel(ymx).replace(/^./,x=>x.toUpperCase())+' fica assim'}),
+        h('div',{class:'sub',text:'Ordenado habitual de '+profName(m.userId).split(' ')[0]+': '+money(m.habitualCent)}),
+        c.ppl.map(p=>h('div',{class:'kv'},h('span',{text:profName(p.id)}),h('span',{class:'mono',text:'transfere '+money(p.share)+' · fica '+money(p.fica)})))));
+    },
+    onSubmit:async v=>{
+      const m=memOf(v.pessoa); if(!m) return 'Escolha a pessoa.';
+      if(!/^\d{4}-\d{2}$/.test(v.mes)) return 'Escolha o mês.';
+      if(S.bMonths.some(x=>x.orcamentoId===b.id&&x.mes===v.mes)) return ymLabel(v.mes)+' está fechado. Reabra o mês na tab Mês para registar ordenados.';
+      const val=parseMoney(v.valor); if(val==null||isNaN(val)||val<0) return 'Indique o valor recebido, com no máximo duas casas decimais.';
+      const s=bSal(b,v.pessoa,v.mes);
+      await put('bSalaries',Object.assign({criadoEm:Date.now()},s||{},{id:s?s.id:uid(),orcamentoId:b.id,userId:v.pessoa,mes:v.mes,valorCent:val,dataRececao:v.dataRececao||null,nota:v.nota}));
+      if(v.habitual) await updMember(m,{ordenado_habitual:toEur(val)});
+      toast('Ordenado de '+ymLabel(v.mes).split(' de ')[0]+' registado');
+    }});
+  const f=document.querySelector('#modal-root form'); if(f) f.dispatchEvent(new Event('change',{bubbles:true}));
+}
+function habitualForm(m){
+  formModal({title:'Ordenado habitual de '+profName(m.userId),intro:'É usado nos meses em que o ordenado ainda não foi registado.',
+    fields:[{k:'valor',label:'Ordenado líquido habitual (€)',required:true,inputmode:'decimal',full:true}],initial:{valor:toInput(m.habitualCent)},
+    onSubmit:async v=>{ const val=parseMoney(v.valor); if(val==null||isNaN(val)||val<0) return 'Indique um valor válido.'; await updMember(m,{ordenado_habitual:toEur(val)}); toast('Ordenado habitual atualizado'); }});
+}
+
+function budgetForm(b){
+  const mem=b?bMembers(b):[];
+  const fields=[
+    {k:'nome',label:'Nome do orçamento',required:true,full:true,hint:b?null:'Ex.: Casa'},
+    {k:'metodo',label:'Como dividir a conta conjunta',type:'select',full:true,options:B_MET}]
+    .concat(mem.map(m=>({k:'p_'+m.userId,label:'Percentagem de '+profName(m.userId).split(' ')[0]+' (%)',inputmode:'decimal',showWhen:{k:'metodo',v:'fixa'}})))
+    .concat([
+      {k:'pTipo',label:'Poupança por mês',type:'select',options:[{v:'percentagem',l:'Percentagem do rendimento'},{v:'valor',l:'Valor fixo'}]},
+      {k:'pValor',label:'Poupança (% ou €)',inputmode:'decimal'}],
+      b?[]:[{k:'habitual',label:'O seu ordenado líquido habitual (€)',inputmode:'decimal',full:true,hint:'Pode mudar depois na tab Ordenados.'}],
+      b?[{k:'binfo',type:'info'}]:[]);
+  const init=b?Object.assign({nome:b.nome,metodo:b.metodo,pTipo:b.pTipo,pValor:b.pTipo==='valor'?toInput(b.pCent):String(b.pPct||0).replace('.',',')},
+      Object.fromEntries(mem.map(m=>['p_'+m.userId,m.pct==null?'':String(m.pct).replace('.',',')]))):{metodo:'proporcional',pTipo:'percentagem',pValor:'10'};
+  const pnum=x=>{ const t=String(x||'').replace(',','.').replace('%','').trim(); return t===''?null:Number(t); };
+  formModal({title:b?'Definições do orçamento':'Novo orçamento',fields,initial:init,submitLabel:b?'Guardar':'Criar orçamento',
+    onChange:b?(form)=>{
+      const el=form.elements, info=form.querySelector('#fm-binfo'); if(!info) return;
+      const pv=pnum(el.pValor.value), pct={};
+      mem.forEach(m=>{ pct[m.userId]=pnum(el['p_'+m.userId].value); });
+      const over={b:{metodo:el.metodo.value,pTipo:el.pTipo.value,pPct:el.pTipo.value==='percentagem'?(pv||0):b.pPct,pCent:el.pTipo.value==='valor'?(parseMoney(el.pValor.value)||0):b.pCent},pct};
+      const c=bCalc(b,ui.bMonth,Object.assign({ignoreClosed:true},over));
+      info.replaceChildren(h('div',{class:'bprev'},h('div',{style:'font-weight:600',text:'Como fica '+ymLabel(ui.bMonth)}),
+        c.ppl.map(p=>h('div',{class:'kv'},h('span',{text:profName(p.id)}),h('span',{class:'mono',text:'transfere '+money(p.share)+' · fica '+money(p.fica)}))),
+        el.metodo.value==='fixa'&&Math.abs(c.pctSum-100)>=0.01?h('div',{class:'sub',style:'color:var(--bad)',text:'As percentagens somam '+fmtPct(c.pctSum)+'; têm de somar 100%.'}):null,
+        h('div',{class:'sub',text:'Os meses fechados não mudam.'})));
+    }:null,
+    onSubmit:async v=>{
+      if(!v.nome) return 'Indique o nome do orçamento.';
+      const pTipo=v.pTipo; let pPct=0, pCent=0;
+      if(pTipo==='valor'){ const x=parseMoney(v.pValor||'0'); if(x==null||isNaN(x)||x<0) return 'Indique o valor da poupança.'; pCent=x; }
+      else { const x=pnum(v.pValor); if(x==null||isNaN(x)||x<0||x>100) return 'A percentagem de poupança tem de estar entre 0 e 100.'; pPct=x; }
+      if(b&&v.metodo==='fixa'){
+        let tot=0; for(const m of mem){ const x=pnum(v['p_'+m.userId]); if(x==null||isNaN(x)||x<0||x>100) return 'Indique a percentagem de '+profName(m.userId).split(' ')[0]+'.'; tot+=x; }
+        if(Math.abs(tot-100)>=0.01) return 'As percentagens somam '+fmtPct(tot)+'; têm de somar 100%.';
+      }
+      let hab=null; if(!b&&v.habitual){ hab=parseMoney(v.habitual); if(hab==null||isNaN(hab)||hab<0) return 'Indique o ordenado habitual, com no máximo duas casas decimais.'; }
+      const obj=Object.assign({criadoEm:Date.now()},b||{},{id:b?b.id:uid(),nome:v.nome,metodo:v.metodo,pTipo,pPct,pCent});
+      await put('budgets',obj);
+      if(b&&v.metodo==='fixa') for(const m of mem) await updMember(m,{percentagem:pnum(v['p_'+m.userId])});
+      if(!b){ await reload(['bMembers']); ui.bId=obj.id; ui.bTab='mes';
+        const m=S.bMembers.find(x=>x.orcamentoId===obj.id&&x.userId===me()); if(m&&hab!=null) await updMember(m,{ordenado_habitual:toEur(hab)}); }
+      toast(b?'Definições guardadas':'Orçamento criado');
+    }});
+  const f=document.querySelector('#modal-root form'); if(f) f.dispatchEvent(new Event('change',{bubbles:true}));
+}
+
 /* ---------- partilha do evento ---------- */
 // Todos os participantes podem partilhar; só o dono remove pessoas. A procura da conta pelo email é feita no Supabase.
 function shareModal(e,k){
@@ -2222,10 +2558,10 @@ function shareModal(e,k){
     if(r.error){ err.textContent=errMsg(r.error); err.hidden=false; return; }
     inp.value='';
     await reload(C.kinds); fill();
-    toast((k==='eq'?'Equipamento':'Evento')+' partilhado com '+((r.data&&(r.data.nome||r.data.email))||email));
+    toast(({eq:'Equipamento',budget:'Orçamento'}[k]||'Evento')+' partilhado com '+((r.data&&(r.data.nome||r.data.email))||email));
   });
   openModal('Partilhar “'+e.nome+'”',h('div',{style:'display:flex;flex-direction:column;gap:16px'},
-    h('p',{class:'muted',text:k==='eq'?'Quem participa vê e edita este equipamento, os documentos e as avarias. A pessoa tem de ter conta no Budget Tracker.':'Quem participa vê e edita os custos deste evento. A pessoa tem de ter conta no Budget Tracker.'}),
+    h('p',{class:'muted',text:({eq:'Quem participa vê e edita este equipamento, os documentos e as avarias.',budget:'Quem participa entra na divisão da conta conjunta, vê os ordenados de todos e regista o seu.'}[k]||'Quem participa vê e edita os custos deste evento.')+' A pessoa tem de ter conta no Budget Tracker.'}),
     form,
     h('div',null,h('div',{class:'sub',style:'text-transform:uppercase;letter-spacing:.06em;padding-bottom:6px',text:'Participantes'}),list),
     h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Fechar',onclick:closeModal}))));
@@ -2504,7 +2840,7 @@ function render(){
   if(sync.mode!=='ready'){ $('#app').replaceChildren(statusView()); return; }
   const a=document.activeElement, fid=a&&a.id, ss=a&&a.selectionStart, se=a&&a.selectionEnd;
   const r=route();
-  const body=(r.name==='dashboard'?viewDashboard():r.name==='eventos'?viewEvents():r.name==='evento'?viewEvent(r.id):r.name==='dados'?viewData():r.name==='perfil'?viewProfile():r.name==='equipamentos'?viewEquipments():r.name==='equipamento'?viewEquipment(r.id):viewSettings());
+  const body=(r.name==='dashboard'?viewDashboard():r.name==='eventos'?viewEvents():r.name==='evento'?viewEvent(r.id):r.name==='dados'?viewData():r.name==='perfil'?viewProfile():r.name==='orcamento'?viewBudget():r.name==='equipamentos'?viewEquipments():r.name==='equipamento'?viewEquipment(r.id):viewSettings());
   $('#app').replaceChildren(topbar(),h('div',{class:'shell'},sidebar(r),h('main',{id:'main'},body)),deployEl('deploy-corner')||'');
   labelTables();
   if(fid){ const el=document.getElementById(fid); if(el){ el.focus(); try{ if(ss!=null) el.setSelectionRange(ss,se); }catch(e){} } }
