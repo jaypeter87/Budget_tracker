@@ -90,6 +90,31 @@ main{min-width:0;display:flex;flex-direction:column;gap:20px}
 .danger-card{border-color:var(--bad-soft)}
 .notice.good{background:var(--good-soft);color:var(--good)}
 .notice.bad{background:var(--bad-soft);color:var(--bad)}
+.dtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.dtile{display:flex;flex-direction:column;gap:10px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);text-decoration:none;min-width:0;transition:border-color .15s}
+.dtile:hover{border-color:var(--accent)}
+.dt-h{display:flex;align-items:center;gap:10px}.dt-t{font-weight:600}.dt-go{margin-left:auto;color:var(--muted)}
+.dt-v{font-family:var(--mono);font-weight:500;font-size:1.4rem}
+.dt-rows{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:8px;font-size:.85rem}
+.dt-rows>div{display:flex;justify-content:space-between;gap:10px}
+.mono.warnc{color:var(--warn)}
+.dico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none}
+.dico.orc{background:var(--accent-soft);color:var(--accent)}.dico.eq{background:color-mix(in srgb,var(--c2) 15%,var(--surface));color:var(--c2)}.dico.ev{background:color-mix(in srgb,var(--c4) 15%,var(--surface));color:var(--c4)}
+.dico.warn{background:var(--warn-soft);color:var(--warn)}.dico.bad{background:var(--bad-soft);color:var(--bad)}.dico.muted{background:var(--sunk);color:var(--muted)}
+.attl{display:flex;flex-direction:column}
+.att{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.att .mi{flex:1;min-width:0}.att-a{font-weight:500;white-space:nowrap;font-size:.88rem;text-decoration:none}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
+.dcol{display:flex;flex-direction:column;gap:16px;min-width:0}
+.mono .pos,.mono>.pos{color:var(--good)}.mono .neg{color:var(--bad)}
+@media (max-width:1000px){ .dgrid{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:700px){
+  .dgrid{display:flex;flex-direction:column;align-items:stretch;gap:16px} .dgrid>.dcol{display:contents}
+  .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}
+  .dtiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .dtile{padding:10px 12px;gap:6px}.dt-h{flex-direction:column;align-items:flex-start;gap:6px}.dt-t{font-size:.75rem;font-weight:500;color:var(--muted)}
+  .dt-go,.dt-rows{display:none}.dt-v{font-size:1rem}.dtile .sub{font-size:.72rem}
+}
 .bmonth{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .bnav{display:flex;align-items:center;gap:8px}.bnav strong{min-width:140px;text-align:center}
 .bsel{min-height:36px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:0 8px}
@@ -1331,17 +1356,66 @@ function evCard(e){
         h('div',null,h('div',{class:'l',text:'Despesas'}),h('div',{class:'v',text:String(m.n)}))));
 }
 
+/* ---------- dashboard: resumo dos três módulos ---------- */
+const DICO={orc:NAVICON_ORC(),eq:NAVICON_EQ(),ev:NAVICON_EV()};
+function NAVICON_ORC(){ return '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>'; }
+function NAVICON_EQ(){ return '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 6h2"/>'; }
+function NAVICON_EV(){ return '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/>'; }
+function dIco(k,tone){ const s=h('span',{class:'dico '+(tone||k),'aria-hidden':'true'}); s.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+DICO[k]+'</svg>'; return s; }
+function dTile(k,title,big,bigSub,rows,href){
+  return h('a',{class:'dtile',href},
+    h('div',{class:'dt-h'},dIco(k),h('span',{class:'dt-t',text:title}),h('span',{class:'dt-go','aria-hidden':'true',text:'›'})),
+    h('div',null,h('div',{class:'dt-v',text:big}),h('div',{class:'sub',text:bigSub})),
+    h('div',{class:'dt-rows'},rows.map(r=>h('div',null,h('span',{class:'muted',text:r[0]}),h('span',{class:'mono'+(r[2]?' '+r[2]:''),text:r[1]})))));
+}
+// O orçamento mostrado no dashboard: o escolhido no módulo ou o primeiro
+const dashBudget=()=>bud.on&&S.budgets.length?(bOf(ui.bId)||S.budgets.slice().sort((a,c)=>(a.criadoEm||0)-(c.criadoEm||0))[0]):null;
+function attentionItems(){
+  const items=[], ym=ymNow(), mesN=ymLabel(ym).split(' de ')[0];
+  const b=dashBudget();
+  if(b){
+    const mem=bMembers(b), c=bCalc(b,ym);
+    if(!c.closed) mem.filter(m=>!bSal(b,m.userId,ym)&&(isOwner(b)||m.userId===me())).forEach(m=>items.push({k:'orc',t:'Ordenado de '+mesN+(m.userId===me()?' por registar':' de '+profName(m.userId).split(' ')[0]+' por registar'),
+      s:'A divisão está a usar o ordenado habitual ('+money(m.habitualCent)+').',a:'Registar',go:()=>salaryForm(b,m.userId,ym)}));
+    if(c.margin<0) items.push({k:'orc',tone:'bad',t:'Despesas acima do rendimento em '+mesN,s:'Faltam '+money(-c.margin)+' para cobrir as despesas fixas e a poupança.',a:'Ver orçamento',go:()=>{ ui.bId=b.id; ui.bTab='mes'; ui.bMonth=ym; location.hash='orcamento'; }});
+    const prev=ymAdd(ym,-1), created=b.criadoEm?new Date(b.criadoEm).toISOString().slice(0,7):ym;
+    if(created<=prev&&!S.bMonths.some(x=>x.orcamentoId===b.id&&x.mes===prev)){
+      const miss=mem.filter(m=>!bSal(b,m.userId,prev)).length;
+      items.push({k:'orc',tone:'muted',t:ymLabel(prev).split(' de ')[0].replace(/^./,x=>x.toUpperCase())+' ainda não foi fechado',s:miss?miss+(miss===1?' ordenado ainda estimado':' ordenados ainda estimados'):'Todos os ordenados estão registados.',a:'Fechar mês',go:()=>closeMonth(b,prev)});
+    }
+  }
+  if(eq.on) S.equipment.filter(eqActive).map(q=>({q,w:warranty(q)})).filter(x=>x.w.st==='breve').sort((a,c)=>a.w.end<c.w.end?-1:1)
+    .forEach(x=>items.push({k:'eq',tone:'warn',t:'Garantia de '+x.q.nome+(x.w.left===0?' termina hoje':' termina em '+x.w.left+(x.w.left===1?' dia':' dias')),s:[x.q.fornecedorId?supName(x.q.fornecedorId):'','garantia até '+fdate(x.w.end)].filter(Boolean).join(' · '),a:'Ver',href:'#equipamento-'+x.q.id}));
+  const today=todayISO();
+  S.events.filter(e=>e.estado!=='concluido').forEach(e=>{
+    const m=metrics(e);
+    if(m.over) items.push({k:'ev',tone:'bad',t:e.nome+': orçamento ultrapassado',s:'Excedido em '+money(-m.avail)+'.',a:'Ver custos',href:'#evento-'+e.id});
+    else if(m.unpaid>0&&e.dataInicio&&e.dataInicio>=today&&daysBetween(today,e.dataInicio)<=14){
+      const d=daysBetween(today,e.dataInicio);
+      items.push({k:'ev',tone:'warn',t:e.nome+': '+money(m.unpaid)+' por pagar',s:'Evento a '+fdate(e.dataInicio)+(d===0?', hoje':d===1?', amanhã':', daqui a '+d+' dias')+'.',a:'Ver custos',href:'#evento-'+e.id});
+    }
+  });
+  return items;
+}
 function viewDashboard(){
-  const evs=S.events.slice().sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0));
+  const evs=S.events.slice().sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0)), activeEvs=evs.filter(e=>e.estado!=='concluido');
   const latest=S.costs.slice().sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0)).slice(0,8);
+  const b=dashBudget(), ym=ymNow(), mesN=ymLabel(ym).split(' de ')[0];
+  const first=(myName()||'').split(' ')[0];
   const out=[];
-  out.push(h('div',{class:'head'},h('div',null,h('h1',{text:'Dashboard'}),h('p',{class:'muted',text:'Situação financeira dos seus eventos e dos partilhados consigo, em euros.'})),
-    h('div',{class:'actions'},h('button',{class:'btn primary',text:'Novo evento',onclick:()=>eventForm()}))));
+  out.push(h('div',{class:'head'},h('div',null,h('h1',{text:first?'Olá, '+first:'Dashboard'}),
+      h('p',{class:'muted',text:'Resumo de '+mesN+': '+[b?'orçamento da casa':null,eq.on&&S.equipment.length?'equipamentos':null,'eventos'].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' e $1')+'.'})),
+    h('div',{class:'actions'},
+      b&&bMembers(b).some(m=>m.userId===me())?h('button',{class:'btn',text:'Registar ordenado',onclick:()=>salaryForm(b,me(),ym)}):null,
+      eq.on?h('button',{class:'btn',text:'Novo equipamento',onclick:()=>equipmentForm()}):null,
+      h('button',{class:'btn primary',text:'Novo evento',onclick:()=>eventForm()}))));
   if(!acc.on) out.push(h('div',{class:'notice'},'Contas e partilha ainda não estão ativas: corra o ficheiro supabase/contas.sql no SQL Editor do Supabase.'));
-  if(allConfirmed() && !S.events.length && !S.costs.length && !S.suppliers.filter(mine).length){
+  if(allConfirmed() && !S.events.length && !S.costs.length && !S.suppliers.filter(mine).length && !S.equipment.length && !S.budgets.length){
     out.push(h('div',{class:'card'},h('h2',{text:'Comece por aqui'}),
-      h('p',{class:'muted',style:'margin:4px 0 14px',text:'Ainda não há dados. Pode configurar os tipos de custo habituais ou explorar a aplicação com um conjunto de exemplo.'}),
+      h('p',{class:'muted',style:'margin:4px 0 14px',text:'Ainda não há dados. Pode criar o orçamento da casa, registar equipamentos, ou explorar os eventos com um conjunto de exemplo.'}),
       h('div',{class:'onboard'},
+        bud.on?h('div',{class:'opt'},h('strong',{text:'Orçamento da casa'}),h('span',{class:'muted',text:'Ordenados, despesas fixas e quanto cada pessoa transfere para a conta conjunta.'}),
+          h('button',{class:'btn',text:'Criar orçamento',onclick:()=>{ location.hash='orcamento'; setTimeout(()=>budgetForm(),0); }})):null,
         h('div',{class:'opt'},h('strong',{text:'Tipos de custo predefinidos'}),h('span',{class:'muted',text:'Cria as oito categorias habituais: espaço, catering, comunicação, equipamentos, logística, alojamento, serviços externos e outros.'}),
           h('button',{class:'btn',text:'Criar tipos de custo',onclick:createDefaultTypes})),
         h('div',{class:'opt'},h('strong',{text:'Dados de exemplo'}),h('span',{class:'muted',text:'Quatro eventos com fornecedores e despesas, para ver os indicadores em funcionamento. Pode removê-los depois.'}),
@@ -1349,29 +1423,79 @@ function viewDashboard(){
   }
   const sampleN=S.events.filter(e=>e.exemplo).length;
   if(sampleN) out.push(h('div',{class:'notice info'},'Está a ver dados de exemplo.',h('button',{class:'btn sm',text:'Remover dados de exemplo',onclick:()=>confirmModal({title:'Remover dados de exemplo',text:'Os eventos de exemplo e as suas despesas serão eliminados. Os dados que criou não são afetados.',label:'Remover',danger:true,onConfirm:removeSample})})));
-  const wc=warrantyCard(); if(wc) out.push(wc);
-  // eventos em primeiro plano, logo a seguir ao cabeçalho
-  out.push(h('section',{class:'sechead',style:'margin-top:0'},h('h2',{text:'Eventos'}),h('a',{href:'#eventos',text:evs.length>6?'Ver todos ('+evs.length+')':'Ver todos'})));
-  out.push(evs.length?h('div',{class:'evcards'},evs.slice(0,6).map(evCard)):
+
+  // 1) um cartão por módulo
+  const tiles=[];
+  if(b){
+    const c=bCalc(b,ym), p=c.ppl.find(x=>x.id===me());
+    tiles.push(dTile('orc','Orçamento · '+mesN,p?money(p.fica):money(c.need),p?'fica para si este mês':'conta conjunta este mês',
+      [['Conta conjunta',money(c.need)],p?['Transfere',money(p.share)]:['Rendimento',money(c.income)],['Margem da casa',money(c.margin),c.margin<0?'neg':'pos']],'#orcamento'));
+  }
+  if(eq.on&&S.equipment.length){
+    const act=S.equipment.filter(eqActive), ws=act.map(warranty), n=st=>ws.filter(w=>w.st===st).length;
+    tiles.push(dTile('eq','Equipamentos',String(act.length),money(act.reduce((s,q)=>s+q.precoCent,0))+' em compras',
+      [['Em garantia',String(n('em')+n('breve')),'pos'],['Terminam em breve',String(n('breve')),n('breve')?'warnc':null],['Fora de garantia',String(n('fora'))]],'#equipamentos'));
+  }
+  if(evs.length){
+    const ids=new Set(activeEvs.map(e=>e.id)), cs=S.costs.filter(c=>ids.has(c.eventoId)), over=activeEvs.filter(e=>metrics(e).over).length;
+    tiles.push(dTile('ev','Eventos',activeEvs.length+(activeEvs.length===1?' ativo':' ativos'),'de '+evs.length+(evs.length===1?' evento':' eventos'),
+      [['Custos dos ativos',money(sum(cs))],['Por pagar',money(sum(cs)-sumPaid(cs)),sum(cs)-sumPaid(cs)>0?'warnc':null],['Orçamento ultrapassado',String(over),over?'neg':null]],'#eventos'));
+  }
+  if(tiles.length>1) out.push(h('div',{class:'dtiles'},tiles));
+
+  // 2) avisos + eventos à esquerda; orçamento e garantias à direita
+  const left=[], right=[];
+  const att=attentionItems();
+  if(att.length) left.push(h('section',{class:'card o1'},h('div',{class:'card-h',style:'margin-bottom:4px'},h('h2',{text:'Precisa de atenção'}),pill(String(att.length),'warn')),
+    h('div',{class:'attl'},att.slice(0,6).map(it=>{
+      const act=it.href?h('a',{class:'att-a',href:it.href,text:it.a}):h('button',{type:'button',class:'linkbtn att-a',text:it.a,onclick:it.go});
+      return h('div',{class:'att'},dIco(it.k,it.tone||it.k),h('div',{class:'mi'},h('div',{style:'font-weight:500',text:it.t}),h('div',{class:'sub',text:it.s})),act); })),
+    att.length>6?h('p',{class:'sub',text:'E mais '+(att.length-6)+'.'}):null));
+  const showEv=(activeEvs.length?activeEvs:evs).slice(0,tiles.length>1?4:6);
+  left.push(h('section',{class:'sechead o4',style:'margin-top:0'},h('h2',{text:activeEvs.length?'Eventos ativos':'Eventos'}),h('a',{href:'#eventos',text:'Ver todos ('+evs.length+')'})));
+  left.push(evs.length?h('div',{class:'evcards o5'},showEv.map(evCard)):
     empty('Ainda não há eventos','Crie o primeiro evento para começar a registar custos.',h('button',{class:'btn primary',text:'Criar evento',onclick:()=>eventForm()})));
-  if(!ui.dashSeen){ ui.dashSeen=true; ui.animT=Date.now(); }
-  const anim=Date.now()-ui.animT<1500;
-  const pc=periodCosts(), ptot=sum(pc);
-  out.push(h('div',{class:'tools'},h('h2',{text:'Análise de custos'}),
-    seg([['tudo','Tudo'],['12m','12 meses'],['ano','Este ano']],ui.dper,v=>{ ui.dper=v; ui.dashSeen=false; render(); })));
-  out.push(h('div',{class:'charts'+(anim?' anim':'')},
-    h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Custos por tipo'}),h('span',{class:'sub',text:money(ptot)})),donutChart(groupBy(pc,c=>c.tipoId,typeName),ptot)),
-    h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Evolução mensal'}),h('span',{class:'sub',text:'Últimos 12 meses'})),monthlyChart(pc))));
-  out.push(h('div',{class:'cols'},
-    h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Principais fornecedores'}),h('span',{class:'sub',text:'No período escolhido'})),
-      barRows(groupBy(pc,c=>c.fornecedorId||'',k=>supName(k||null)).slice(0,5),ptot)),
-    h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Últimos custos registados'})),
-      latest.length?h('div',{style:'display:flex;flex-direction:column;gap:12px'},latest.map(c=>{
-        const e=evOf(c.eventoId);
-        return h('div',{style:'display:flex;justify-content:space-between;gap:12px'},
-          h('div',{style:'min-width:0'},h('div',{style:'font-weight:500;overflow-wrap:anywhere',text:c.descricao}),h('div',{class:'sub',text:(e?e.nome:'—')+' · '+fdate(c.data)})),
-          h('div',{style:'font-family:var(--mono);font-weight:500;white-space:nowrap',text:money(c.valorCent)}));
-      })):empty('Sem despesas','As despesas registadas aparecem aqui.'))));
+  if(b){
+    const c=bCalc(b,ym), segs=[{l:'Despesas',v:c.exp,col:'var(--c1)'},{l:'Poupança',v:c.pou,col:'var(--c2)'}].concat(c.ppl.map((p,i)=>({l:profName(p.id).split(' ')[0],v:Math.max(0,p.fica),col:BCOL[i%BCOL.length]})));
+    const tot=Math.max(1,c.income,segs.reduce((a,s)=>a+s.v,0));
+    right.push(h('section',{class:'card o2'},h('div',{class:'card-h'},h('h2',{text:'Orçamento de '+mesN}),h('a',{href:'#orcamento',onclick:()=>{ ui.bId=b.id; ui.bTab='mes'; ui.bMonth=ym; },text:'Abrir orçamento'})),
+      c.income>0?h('div',{class:'bbar',style:'height:14px'},segs.filter(s=>s.v>0).map(s=>h('i',{style:'width:'+(s.v/tot*100).toFixed(2)+'%;background:'+s.col,title:s.l+': '+money(s.v)}))):null,
+      h('div',{class:'legend',style:'margin-top:8px'},segs.map(s=>h('span',null,h('i',{class:'sw',style:'background:'+s.col}),s.l+' '+money(s.v)))),
+      h('div',{class:'members',style:'margin-top:8px'},c.ppl.map(p=>h('div',{class:'member'},avEl(p.id),
+        h('div',{class:'mi'},h('span',{style:'font-weight:500',text:profName(p.id).split(' ')[0]}),h('span',{class:'sub',text:' '+(p.est?'estimado':'recebido')})),
+        h('div',{class:'mono',style:'text-align:right;font-size:.85rem'},h('div',{text:'transfere '+money(p.share)}),h('div',{class:p.fica<0?'neg':'pos',text:'fica '+money(p.fica)})))))));
+  }
+  if(eq.on&&S.equipment.length){
+    const next=S.equipment.filter(eqActive).map(q=>({q,w:warranty(q)})).filter(x=>x.w.st!=='fora').sort((a,c)=>a.w.end<c.w.end?-1:1).slice(0,4);
+    right.push(h('section',{class:'card o3'},h('div',{class:'card-h'},h('h2',{text:'Garantias'}),h('a',{href:'#equipamentos',text:'Ver equipamentos'})),
+      next.length?h('div',{class:'members'},next.map(x=>h('a',{class:'member',href:'#equipamento-'+x.q.id,style:'text-decoration:none;color:inherit'},
+        h('div',{class:'mi'},h('div',{style:'font-weight:500',text:x.q.nome}),h('div',{class:'sub',text:[x.q.fornecedorId?supName(x.q.fornecedorId):'','até '+fdate(x.w.end)].filter(Boolean).join(' · ')})),
+        pill(x.w.left<=EQ_SOON?(x.w.left===0?'hoje':x.w.left+(x.w.left===1?' dia':' dias')):monthsLeftText(x.w).replace('faltam ',''),x.w.st==='breve'?'warn':'good')))):
+        h('p',{class:'sub',text:'Nenhum equipamento em garantia.'})));
+  }
+  out.push(right.length?h('div',{class:'dgrid'},h('div',{class:'dcol'},left),h('div',{class:'dcol'},right)):h('div',{class:'dcol'},left));
+
+  // 3) análise de custos dos eventos (como antes)
+  if(S.costs.length){
+    if(!ui.dashSeen){ ui.dashSeen=true; ui.animT=Date.now(); }
+    const anim=Date.now()-ui.animT<1500;
+    const pc=periodCosts(), ptot=sum(pc);
+    out.push(h('div',{class:'tools'},h('h2',{text:'Análise de custos dos eventos'}),
+      seg([['tudo','Tudo'],['12m','12 meses'],['ano','Este ano']],ui.dper,v=>{ ui.dper=v; ui.dashSeen=false; render(); })));
+    out.push(h('div',{class:'charts'+(anim?' anim':'')},
+      h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Custos por tipo'}),h('span',{class:'sub',text:money(ptot)})),donutChart(groupBy(pc,c=>c.tipoId,typeName),ptot)),
+      h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Evolução mensal'}),h('span',{class:'sub',text:'Últimos 12 meses'})),monthlyChart(pc))));
+    out.push(h('div',{class:'cols'},
+      h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Principais fornecedores'}),h('span',{class:'sub',text:'No período escolhido'})),
+        barRows(groupBy(pc,c=>c.fornecedorId||'',k=>supName(k||null)).slice(0,5),ptot)),
+      h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Últimos custos registados'})),
+        latest.length?h('div',{style:'display:flex;flex-direction:column;gap:12px'},latest.map(c=>{
+          const e=evOf(c.eventoId);
+          return h('div',{style:'display:flex;justify-content:space-between;gap:12px'},
+            h('div',{style:'min-width:0'},h('div',{style:'font-weight:500;overflow-wrap:anywhere',text:c.descricao}),h('div',{class:'sub',text:(e?e.nome:'—')+' · '+fdate(c.data)})),
+            h('div',{style:'font-family:var(--mono);font-weight:500;white-space:nowrap',text:money(c.valorCent)}));
+        })):empty('Sem despesas','As despesas registadas aparecem aqui.'))));
+  }
   return out;
 }
 function kpi(l,v,n,tone){ return h('div',{class:'kpi'+(tone?' '+tone:'')},h('div',{class:'l',text:l}),h('div',{class:'v',text:v}),n?h('div',{class:'n',text:n}):null); }
