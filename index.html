@@ -1018,6 +1018,10 @@ function viewDashboard(){
   }
   const sampleN=S.events.filter(e=>e.exemplo).length;
   if(sampleN) out.push(h('div',{class:'notice info'},'Está a ver dados de exemplo.',h('button',{class:'btn sm',text:'Remover dados de exemplo',onclick:()=>confirmModal({title:'Remover dados de exemplo',text:'Os eventos de exemplo e as suas despesas serão eliminados. Os dados que criou não são afetados.',label:'Remover',danger:true,onConfirm:removeSample})})));
+  // eventos em primeiro plano, logo a seguir ao cabeçalho
+  out.push(h('section',{class:'sechead',style:'margin-top:0'},h('h2',{text:'Eventos'}),h('a',{href:'#eventos',text:evs.length>6?'Ver todos ('+evs.length+')':'Ver todos'})));
+  out.push(evs.length?h('div',{class:'evcards'},evs.slice(0,6).map(evCard)):
+    empty('Ainda não há eventos','Crie o primeiro evento para começar a registar custos.',h('button',{class:'btn primary',text:'Criar evento',onclick:()=>eventForm()})));
   out.push(h('div',{class:'kpis'},
     kpi('Eventos',String(evs.length)),
     kpi('Eventos ativos',String(evs.filter(e=>e.estado!=='concluido').length)),
@@ -1034,9 +1038,6 @@ function viewDashboard(){
   out.push(h('div',{class:'charts'+(anim?' anim':'')},
     h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Custos por tipo'}),h('span',{class:'sub',text:money(ptot)})),donutChart(groupBy(pc,c=>c.tipoId,typeName),ptot)),
     h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Evolução mensal'}),h('span',{class:'sub',text:'Últimos 12 meses'})),monthlyChart(pc))));
-  out.push(h('section',{class:'sechead',style:'margin-top:4px'},h('h2',{text:'Eventos'}),h('a',{href:'#eventos',text:evs.length>6?'Ver todos ('+evs.length+')':'Ver todos'})));
-  out.push(evs.length?h('div',{class:'evcards'},evs.slice(0,6).map(evCard)):
-    empty('Ainda não há eventos','Crie o primeiro evento para começar a registar custos.',h('button',{class:'btn primary',text:'Criar evento',onclick:()=>eventForm()})));
   out.push(h('div',{class:'cols'},
     h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Principais fornecedores'}),h('span',{class:'sub',text:'No período escolhido'})),
       barRows(groupBy(pc,c=>c.fornecedorId||'',k=>supName(k||null)).slice(0,5),ptot)),
