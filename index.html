@@ -652,6 +652,51 @@ button.nitem:hover{background:var(--sunk)}
   .ivfoot{display:none}
   .ivform .dfoot{flex-wrap:nowrap}
 }
+
+/* equipamentos: com quem está e seleção de vários */
+.eq-share{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px;min-width:0}
+.eq-share .avs .av{width:24px;height:24px;font-size:.7rem}
+.eq-share-t{font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av-none{width:22px;height:22px;border-radius:50%;border:1.5px dashed var(--line);color:var(--muted);display:grid;place-items:center;font-size:.8rem;flex:none;box-sizing:border-box}
+.eqwrap{position:relative;display:flex;min-width:0}.eqwrap>.evcard{flex:1;min-width:0}
+.eqwrap .ec-top,.eqsel .ec-top{padding-right:28px}
+.eq-cbb{position:absolute;top:6px;right:6px;width:40px;height:40px;border:0;background:transparent;padding:0;display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .12s}
+.eqwrap:hover .eq-cbb,.eq-cbb:focus-visible{opacity:1}
+@media (pointer:coarse){.eq-cbb{display:none}}
+.eq-cb{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--muted);background:var(--surface);display:grid;place-items:center;color:var(--accent-fg);box-sizing:border-box}
+.eq-cb svg{width:14px;height:14px}
+.eq-cb.on{background:var(--accent);border-color:var(--accent)}
+.eqsel{position:relative;cursor:pointer;user-select:none}
+.eqsel>.eq-cb{position:absolute;top:14px;right:14px}
+.eqsel.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent-soft) 35%,var(--surface))}
+.eqselmode{padding-bottom:90px}
+.eqbar{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:35;display:flex;align-items:center;gap:10px;
+  background:var(--fg);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 12px 32px rgba(5,10,22,.35);max-width:calc(100vw - 32px)}
+.eqb-n{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.eqb-all{border:0;background:transparent;color:inherit;opacity:.8;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:.85rem;padding:6px 2px}
+.eqb-a{display:flex;gap:6px;border-left:1px solid color-mix(in srgb,var(--bg) 25%,transparent);padding-left:10px}
+.eqb-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid color-mix(in srgb,var(--bg) 25%,transparent);background:color-mix(in srgb,var(--bg) 8%,transparent);color:inherit;font-weight:500;cursor:pointer;white-space:nowrap}
+.eqb-btn:disabled{opacity:.45;cursor:default}
+.eqb-btn.bad{color:#FFB4AE}
+.eqb-i{width:18px;height:18px;display:inline-flex}.eqb-i svg{width:100%;height:100%}
+.eqb-x{width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:inherit;font-size:1.3rem;cursor:pointer;opacity:.8}
+body:has(.eqbar) #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.eqopts{display:flex;flex-direction:column;gap:8px}
+.eqopt{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--fg);cursor:pointer;font-weight:500;text-align:left}
+.eqopt:hover{border-color:var(--accent)}
+.eqdel{list-style:none;margin:0;padding:0;max-height:240px;overflow:auto}
+.eqdel li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+@media (max-width:700px){
+  .eqbar{left:0;right:0;bottom:0;transform:none;max-width:none;border-radius:0;background:var(--surface);color:var(--fg);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(14,26,46,.08);
+    padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));flex-direction:column;align-items:stretch;gap:4px}
+  .eqb-n{justify-content:space-between;padding:2px 8px}
+  .eqb-a{border:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .eqb-btn{flex-direction:column;gap:2px;min-height:52px;padding:4px;border:0;background:transparent;font-size:.72rem}
+  .eqb-btn.bad{color:var(--bad)}
+  .eqb-x{position:absolute;top:2px;right:4px;display:none}
+  .eqselmode{padding-bottom:140px}
+  body:has(.eqbar) #toast{bottom:calc(124px + env(safe-area-inset-bottom,0px))}
+}
 </style>
 </head>
 <body>
@@ -1123,7 +1168,7 @@ function metrics(e,list){
 }
 
 /* ---------- estado da interface ---------- */
-const ui={nOpen:false,nF:'todas',nMod:'',pTab:'conta',bId:null,bTab:'mes',bMonth:todayISO().slice(0,7),bYear:+todayISO().slice(0,4),eqG:'todas',eqCat:'',eqLoja:'',eqEst:'ativos',eqSort:'fim',eqQ:'',cState:'todos',evQ:'',evState:'todos',evOwn:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,supSel:null,fOpen:false,attOpen:null,attShow:(function(){ try{ return localStorage.getItem('attShow')==='1'; }catch(e){ return false; } })(),dper:'tudo',dashSeen:false,animT:0};
+const ui={nOpen:false,nF:'todas',nMod:'',pTab:'conta',bId:null,bTab:'mes',bMonth:todayISO().slice(0,7),bYear:+todayISO().slice(0,4),eqG:'todas',eqCat:'',eqLoja:'',eqEst:'ativos',eqSort:'fim',eqQ:'',eqSel:null,eqLast:null,eqVis:[],cState:'todos',evQ:'',evState:'todos',evOwn:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,supSel:null,fOpen:false,attOpen:null,attShow:(function(){ try{ return localStorage.getItem('attShow')==='1'; }catch(e){ return false; } })(),dper:'tudo',dashSeen:false,animT:0};
 function route(){
   const x=location.hash.replace(/^#/,'');
   if(x.indexOf('evento-')===0) return {name:'evento',id:x.slice(7)};
@@ -2251,14 +2296,173 @@ function monthsLeftText(w){ const m=Math.floor(w.left/30.44); return m>=2?'falta
 
 const EQICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 6h2"/></svg>';
 
-function eqCard(q){
+// Linha "com quem está": avatares e texto (Só seu / Partilhado com … / De … · partilhado consigo)
+const firstName=id=>profName(id).trim().split(/\s+/)[0]||profName(id);
+const joinPt=l=>l.length<2?(l[0]||''):l.slice(0,-1).join(', ')+' e '+l[l.length-1];
+function eqShareRow(q){
+  const ids=eqMembers(q), owner=ownerOf(q), others=ids.filter(id=>id!==me());
+  let txt, avs;
+  if(owner!==me()){ txt='De '+firstName(owner)+' · partilhado consigo'; avs=h('span',{class:'avs'},avEl(owner)); }
+  else if(others.length){ txt='Partilhado com '+joinPt(others.map(firstName)); avs=h('span',{class:'avs'},ids.slice(0,4).map(id=>avEl(id))); }
+  else { txt='Só seu'; avs=h('span',{class:'av-none','aria-hidden':'true',text:'+'}); }
+  return h('div',{class:'eq-share',title:ids.map(profName).join(', ')},avs,h('span',{class:'eq-share-t',text:txt}));
+}
+const CHK='<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 7.3l2.6 2.6L11 4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function eqCard(q,selMode,sel){
   const w=warranty(q);
-  return h('a',{class:'evcard eqcard',href:'#equipamento-'+q.id},
-    h('div',{class:'ec-top'},photoEl(q,false,'equipment'),h('div',{class:'ec-t'},h('h3',{text:q.nome}),
+  const inner=[
+    h('div',{class:'ec-top'},selMode?h('span',{class:'ph'+(q.foto?' has':'')},q.foto?h('img',{src:q.foto,alt:'',loading:'lazy'}):(()=>{ const e=h('span',{class:'ph-e'}); e.innerHTML=EQICON; return e; })()):photoEl(q,false,'equipment'),
+      h('div',{class:'ec-t'},h('h3',{text:q.nome}),
       h('div',{class:'sub',text:[q.marca,q.modelo].filter(Boolean).join(' · ')||catName(q.categoriaId)}),
-      h('div',{class:'ec-p'},eqActive(q)&&q.estado!=='avariado'?null:pill(lbl(EQ_EST,q.estado),q.estado==='avariado'?'bad':null),isShared(q,'eq')?pill('Partilhado','accent'):null))),
+      h('div',{class:'ec-p'},eqActive(q)&&q.estado!=='avariado'?null:pill(lbl(EQ_EST,q.estado),q.estado==='avariado'?'bad':null)))),
     h('div',{class:'eq-buy'},h('span',{class:'sub',text:[q.fornecedorId?supName(q.fornecedorId):'',fdate(q.dataCompra)].filter(Boolean).join(' · ')}),h('span',{class:'eq-pr',text:money(q.precoCent)})),
-    h('div',{class:'eq-w'},h('div',null,wPill(w)),h('div',{class:'eq-bar '+w.st},h('i',{style:'width:'+(w.pct*100).toFixed(1)+'%'}))));
+    h('div',{class:'eq-w'},h('div',null,wPill(w)),h('div',{class:'eq-bar '+w.st},h('i',{style:'width:'+(w.pct*100).toFixed(1)+'%'}))),
+    eqShareRow(q)];
+  const box=h('span',{class:'eq-cb'+(sel?' on':''),'aria-hidden':'true'}); box.innerHTML=sel?CHK:'';
+  if(selMode){
+    // em modo de seleção o cartão inteiro marca/desmarca (Shift + clique: intervalo)
+    return h('div',{class:'evcard eqcard eqsel'+(sel?' on':''),role:'checkbox','aria-checked':String(!!sel),tabindex:'0','aria-label':q.nome,
+      onclick:ev=>eqToggle(q.id,ev.shiftKey),onkeydown:ev=>{ if(ev.key===' '||ev.key==='Enter'){ ev.preventDefault(); eqToggle(q.id,ev.shiftKey); } }},box,...inner);
+  }
+  // fora do modo: a caixa aparece ao passar o rato; um toque longo (telemóvel) também entra no modo
+  let lp=null, long=false;
+  const a=h('a',{class:'evcard eqcard',href:'#equipamento-'+q.id,
+    onpointerdown:ev=>{ if(ev.pointerType!=='touch') return; long=false; lp=setTimeout(()=>{ long=true; eqToggle(q.id); if(navigator.vibrate) try{ navigator.vibrate(15); }catch(e){} },500); },
+    onpointerup:()=>clearTimeout(lp),onpointercancel:()=>clearTimeout(lp),onpointermove:()=>clearTimeout(lp),
+    oncontextmenu:ev=>{ if(long) ev.preventDefault(); },
+    onclick:ev=>{ if(long){ ev.preventDefault(); long=false; } }},...inner);
+  return h('div',{class:'eqwrap'},a,
+    h('button',{type:'button',class:'eq-cbb',title:'Selecionar','aria-label':'Selecionar '+q.nome,onclick:ev=>{ ev.preventDefault(); ev.stopPropagation(); eqToggle(q.id); }},box));
+}
+// seleção de vários equipamentos
+function eqToggle(id,range){
+  const sel=ui.eqSel||new Set(), vis=ui.eqVis||[];
+  if(range&&ui.eqLast&&vis.includes(ui.eqLast)&&vis.includes(id)){
+    const a=vis.indexOf(ui.eqLast), b=vis.indexOf(id);
+    vis.slice(Math.min(a,b),Math.max(a,b)+1).forEach(x=>sel.add(x));
+  } else if(sel.has(id)) sel.delete(id); else sel.add(id);
+  ui.eqSel=sel; ui.eqLast=id; render();
+}
+function eqSelEnd(){ ui.eqSel=null; ui.eqLast=null; render(); }
+document.addEventListener('keydown',ev=>{ if(ev.key==='Escape'&&ui.eqSel&&!document.querySelector('#modal-root .overlay')) eqSelEnd(); });
+const eqSelected=()=>S.equipment.filter(q=>ui.eqSel&&ui.eqSel.has(q.id));
+const fora=n=>n?' '+n+(n===1?' não é seu e fica de fora.':' não são seus e ficam de fora.'):'';
+function eqBar(vis){
+  const sel=eqSelected(), n=sel.length;
+  const ico=p=>{ const s=h('span',{class:'eqb-i','aria-hidden':'true'}); s.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'; return s; };
+  const b=(t,i,on,cls)=>h('button',{type:'button',class:'eqb-btn'+(cls?' '+cls:''),disabled:!n,onclick:on},ico(i),h('span',{text:t}));
+  return h('div',{class:'eqbar',role:'toolbar','aria-label':'Ações para os equipamentos selecionados'},
+    h('div',{class:'eqb-n'},h('strong',{text:n===1?'1 selecionado':n+' selecionados'}),
+      vis.length&&n<vis.length?h('button',{type:'button',class:'eqb-all',text:'Selecionar '+(vis.length===S.equipment.length?'todos':'os '+vis.length),onclick:()=>{ ui.eqSel=new Set(vis); render(); }}):
+        (n?h('button',{type:'button',class:'eqb-all',text:'Limpar',onclick:()=>{ ui.eqSel=new Set(); render(); }}):null)),
+    h('div',{class:'eqb-a'},
+      b('Partilhar','<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3.2 3.1-5 6-5s5.2 1.8 6 5M18 8v6M15 11h6"/>',()=>eqBulkShare(sel)),
+      b('Estado','<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',()=>eqBulkState(sel)),
+      b('Categoria','<path d="M4 7h7l2 2h7v10H4z"/>',()=>eqBulkCat(sel)),
+      b('Eliminar','<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',()=>eqBulkDelete(sel),'bad')),
+    h('button',{type:'button',class:'eqb-x','aria-label':'Sair da seleção',title:'Sair da seleção (Esc)',onclick:eqSelEnd},'×'));
+}
+function eqBulkState(sel){
+  const go=async st=>{
+    closeModal();
+    const ch=sel.filter(q=>q.estado!==st); let ok=0;
+    for(const q of ch){ try{ await put('equipment',Object.assign({},q,{estado:st})); ok++; }catch(e){ toast(errMsg(e),true); } }
+    toast(ok===1?'1 equipamento passou a '+lbl(EQ_EST,st).toLowerCase():ok+' equipamentos passaram a '+lbl(EQ_EST,st).toLowerCase());
+  };
+  openModal('Alterar estado de '+(sel.length===1?'1 equipamento':sel.length+' equipamentos'),h('div',{class:'eqopts'},
+    EQ_EST.map(o=>{ const n=sel.filter(q=>q.estado===o.v).length; return h('button',{type:'button',class:'eqopt',onclick:()=>go(o.v)},h('span',{text:o.l}),h('span',{class:'sub',text:n?(n===sel.length?'todos já estão assim':n+' já '+(n===1?'está':'estão')+' assim'):''})); }),
+    h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Cancelar',onclick:closeModal}))));
+}
+function eqBulkCat(sel){
+  const own=sel.filter(isOwner), skip=sel.length-own.length;
+  if(!own.length){ toast('A categoria só pode ser mudada nos seus equipamentos.',true); return; }
+  const cats=S.categories.filter(c=>mine(c)&&c.ativo).sort((a,b)=>coll.compare(a.nome,b.nome));
+  formModal({title:'Mudar categoria de '+(own.length===1?'1 equipamento':own.length+' equipamentos'),intro:skip?'Só nos seus equipamentos.'+fora(skip):null,
+    fields:[{k:'categoriaId',label:'Categoria',type:'combo',full:true,searchPlaceholder:'Pesquisar categoria',options:[{v:'',l:'Sem categoria'}].concat(cats.map(c=>({v:c.id,l:c.nome}))),create:{label:'+ Nova categoria…',field:'novaCategoria'}},
+      {k:'novaCategoria',label:'Nome da nova categoria',required:true,full:true,showWhen:{k:'categoriaId',v:NEW}}],
+    initial:{categoriaId:own.every(q=>q.categoriaId===own[0].categoriaId)?(own[0].categoriaId||''):''},submitLabel:'Aplicar',
+    onSubmit:async v=>{
+      let cid=v.categoriaId||null, nova=null;
+      if(cid===NEW){
+        if(!v.novaCategoria) return 'Indique o nome da nova categoria.';
+        const ex=S.categories.find(x=>mine(x)&&coll.compare(x.nome,v.novaCategoria)===0);
+        if(ex) cid=ex.id; else { nova={id:uid(),nome:v.novaCategoria,ativo:true,dono:acc.on?me():null}; cid=nova.id; }
+      }
+      if(nova) await put('categories',nova);
+      for(const q of own) if(q.categoriaId!==cid) await put('equipment',Object.assign({},q,{categoriaId:cid}));
+      toast('Categoria aplicada a '+(own.length===1?'1 equipamento':own.length+' equipamentos'));
+    }});
+}
+function eqBulkDelete(sel){
+  const own=sel.filter(isOwner), skip=sel.length-own.length;
+  if(!own.length){ toast('Só pode eliminar os seus equipamentos. Nos de outra pessoa, use Sair na ficha.',true); return; }
+  const files=S.eqAttachments.filter(a=>own.some(q=>q.id===a.equipamentoId));
+  openModal('Eliminar '+(own.length===1?'1 equipamento':own.length+' equipamentos'),h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+    h('p',{style:'margin:0',text:'São eliminados'+(files.length?', com '+files.length+(files.length===1?' documento':' documentos'):'')+' e o histórico de avarias. Esta ação não pode ser anulada.'+fora(skip)}),
+    h('ul',{class:'eqdel'},own.map(q=>h('li',null,h('span',{text:q.nome}),h('span',{class:'sub',text:money(q.precoCent)})))),
+    h('p',{class:'sub',style:'margin:0',text:'Se os vendeu ou abateu, use antes Estado.'}),
+    h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Cancelar',onclick:closeModal}),
+      h('button',{type:'button',class:'btn danger solid',text:'Eliminar',onclick:async()=>{
+        closeModal();
+        try{
+          const paths=files.map(a=>a.caminho);
+          if(paths.length){ const r=await sb.storage.from(BUCKET).remove(paths); if(r.error) throw r.error; }
+          for(const q of own) await del('equipment',q.id);
+          ui.eqSel=null; render();
+          toast(own.length===1?'Equipamento eliminado':own.length+' equipamentos eliminados');
+        }catch(e){ toast(errMsg(e),true); }
+      }}))));
+}
+function eqBulkShare(sel){
+  const own=sel.filter(isOwner), skip=sel.length-own.length, C=SH.eq;
+  if(!own.length){ toast('Só pode partilhar os seus equipamentos.',true); return; }
+  const err=h('p',{class:'form-err',role:'alert',hidden:true});
+  const inp=h('input',{id:'shm-email',type:'text',autocomplete:'off',inputmode:'email',placeholder:'Nome ou email da pessoa',style:'flex:1;min-width:0'});
+  const sugW=h('div',{class:'shsug'}), detail=h('div');
+  // sugestões: pessoas com quem já partilha algo, com quantos destes já têm
+  const people=()=>{ const seen=new Map(); own.forEach(q=>shareSuggestions(q,'eq').forEach(x=>{ if(!seen.has(x.p.id)) seen.set(x.p.id,x); }));
+    S.profiles.forEach(p=>{ if(p.id!==me()&&p.email&&!seen.has(p.id)&&own.some(q=>eqMembers(q).includes(p.id))) seen.set(p.id,{p,n:0}); });
+    return Array.from(seen.values()).sort((a,b)=>(b.n-a.n)||coll.compare(a.p.nome||a.p.email,b.p.nome||b.p.email)); };
+  const has=(p,q)=>eqMembers(q).includes(p.id);
+  const fill=()=>{
+    const qy=fold(inp.value.trim()), l=people().filter(x=>!qy||fold((x.p.nome||'')+' '+x.p.email).indexOf(qy)>=0).slice(0,6);
+    sugW.hidden=!l.length;
+    sugW.replaceChildren(h('div',{class:'sub shsug-h',text:qy?'Pessoas encontradas':'Com quem já partilha'}),
+      ...l.map(x=>{ const k=own.filter(q=>has(x.p,q)).length, all=k===own.length;
+        return h('div',{class:'member',onmouseenter:()=>showDetail(x.p)},avEl(x.p.id),
+          h('div',{class:'mi'},h('div',{style:'font-weight:500',text:x.p.nome||x.p.email}),h('div',{class:'sub',text:x.p.email+' · '+(all?'já tem todos':(k?'já tem '+k+' de '+own.length:'não tem nenhum'))})),
+          h('button',{type:'button',class:'btn sm',text:all?'Já tem':'Partilhar',disabled:all,onclick:()=>share(x.p.email,x.p)})); }));
+  };
+  const showDetail=p=>{
+    detail.replaceChildren(h('div',{class:'sub',style:'text-transform:uppercase;letter-spacing:.06em;padding-bottom:4px',text:'Ao partilhar com '+(p.nome||p.email).split(' ')[0]}),
+      h('ul',{class:'eqdel'},sel.map(q=>h('li',null,h('span',{text:q.nome}),h('span',{class:'sub',text:!isOwner(q)?'Não é seu: fica de fora':(has(p,q)?'Já tem acesso':'Passa a partilhar')})))));
+  };
+  async function share(email,p){
+    err.hidden=true; let ok=0, ja=0, last=null;
+    for(const q of own){
+      if(p&&has(p,q)){ ja++; continue; }
+      const r=await sb.rpc(C.add,{[C.p]:String(q.id),p_email:email});
+      if(r.error){ const m=errMsg(r.error); if(/já|already/i.test(m)) ja++; else last=m; } else ok++;
+    }
+    await reload(C.kinds); inp.value=''; fill(); if(p) showDetail(p);
+    if(last&&!ok){ err.textContent=last; err.hidden=false; return; }
+    toast((ok===1?'1 equipamento partilhado':ok+' equipamentos partilhados')+' com '+((p&&(p.nome||p.email))||email)+(ja?' ('+ja+' já tinha'+(ja===1?'':'m')+' acesso)':''));
+  }
+  const form=h('form',{class:'form single',novalidate:true},
+    h('div',{class:'f'},h('label',{for:'shm-email',text:'Pessoa'}),h('div',{style:'display:flex;gap:8px'},inp,h('button',{type:'submit',class:'btn primary',text:'Partilhar'}))),err);
+  inp.addEventListener('input',fill);
+  form.addEventListener('submit',ev=>{
+    ev.preventDefault();
+    const v=inp.value.trim();
+    if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){ share(v,S.profiles.find(p=>p.email===v)); return; }
+    const m=people().filter(x=>v&&fold((x.p.nome||'')+' '+x.p.email).indexOf(fold(v))>=0);
+    if(m.length===1){ share(m[0].p.email,m[0].p); return; }
+    err.textContent=m.length>1?'Há várias pessoas com este nome: escolha nas sugestões.':'Indique um email válido.'; err.hidden=false;
+  });
+  fill(); const first=people()[0]; if(first) showDetail(first.p);
+  openModal('Partilhar '+(own.length===1?'1 equipamento':own.length+' equipamentos'),h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+    h('p',{class:'muted',style:'margin:0',text:'Quem participa vê e edita estes equipamentos, os documentos e as avarias. A pessoa tem de ter conta no Budget Tracker.'+fora(skip)}),
+    form,sugW,detail,h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Fechar',onclick:closeModal}))));
 }
 
 function viewEquipments(){
@@ -2279,12 +2483,17 @@ function viewEquipments(){
   const cats=Array.from(new Set(all.map(q=>q.categoriaId||'__none'))), lojas=Array.from(new Set(all.map(q=>q.fornecedorId||'__none')));
   const selF=(id,label,cur,opts,on)=>h('label',{class:'eq-sel'},label,h('select',{id,onchange:ev=>on(ev.target.value)},opts.map(o=>h('option',{value:o[0],text:o[1],selected:cur===o[0]}))));
   const outOne=act.filter(q=>ws.get(q.id).st==='fora');
+  // seleção: só ficam selecionados os que estão à vista; Shift + clique usa a ordem visível
+  if(ui.eqSel) ui.eqSel=new Set(Array.from(ui.eqSel).filter(id=>list.some(q=>q.id===id)));   // o que sai da lista (filtros, estado) deixa de estar selecionado
+  const selMode=!!ui.eqSel; ui.eqVis=list.map(q=>q.id);
   return [
     h('div',{class:'head'},h('div',null,h('h1',{text:'Equipamentos'}),h('p',{class:'muted',text:'Compras, lojas e garantias dos seus equipamentos.'})),
-      h('div',{class:'actions'},
+      h('div',{class:'actions'},selMode?h('button',{class:'btn',text:'Concluir seleção',onclick:eqSelEnd}):[
+        all.length?h('button',{class:'btn',text:'Selecionar',title:'Selecionar vários equipamentos',onclick:()=>{ ui.eqSel=new Set(); render(); }}):null,
         h('button',{class:'btn',text:'A partir de fatura',title:'Criar um equipamento a partir da fatura (PDF ou foto)',onclick:()=>ivStart({kind:'equipment'})}),
-        h('button',{class:'btn primary',text:'Novo equipamento',onclick:()=>equipmentForm()}))),
-    all.length?h('div',{class:'kpis eqk'},
+        h('button',{class:'btn primary',text:'Novo equipamento',onclick:()=>equipmentForm()})])),
+    selMode?h('div',{class:'notice info'},'Modo de seleção: '+(matchMedia('(pointer:coarse)').matches?'toque nos cartões para os escolher.':'clique nos cartões para os escolher. Shift + clique seleciona um intervalo; Esc sai.')):null,
+    all.length&&!selMode?h('div',{class:'kpis eqk'},
       kpi('Equipamentos',String(act.length),money(act.reduce((s,q)=>s+q.precoCent,0))+' em compras'),
       kpi('Em garantia',String(em),act.length?pct(em/act.length)+' dos equipamentos':'','good'),
       kpi('Terminam em breve',String(n('breve')),'nos próximos '+EQ_SOON+' dias',n('breve')?'warn':null),
@@ -2296,9 +2505,10 @@ function viewEquipments(){
       selF('eq-est','Estado',ui.eqEst,[['ativos','Em uso e avariados'],['inativos','Vendidos e abatidos'],['todos','Todos']],v=>{ui.eqEst=v;render();}),
       selF('eq-sort','Ordenar',ui.eqSort,[['fim','Fim da garantia'],['compra','Data de compra'],['preco','Preço'],['nome','Nome']],v=>{ui.eqSort=v;render();}),
       h('div',{class:'grow'},h('input',{id:'eq-q',type:'search',placeholder:'Nome, marca, modelo, n.º de série ou loja',value:ui.eqQ,'aria-label':'Pesquisar equipamentos',oninput:ev=>{ui.eqQ=ev.target.value;render();}}))):null,
-    list.length?h('div',{class:'evcards'},list.map(eqCard)):
+    list.length?h('div',{class:'evcards'+(selMode?' eqselmode':'')},list.map(q=>eqCard(q,selMode,selMode&&ui.eqSel.has(q.id)))):
       h('section',{class:'card'},all.length?empty('Nenhum equipamento corresponde aos filtros'):
-        empty('Ainda não há equipamentos','Registe as compras de eletrodomésticos, informática ou ferramentas para acompanhar as garantias.',h('button',{class:'btn primary',text:'Novo equipamento',onclick:()=>equipmentForm()})))
+        empty('Ainda não há equipamentos','Registe as compras de eletrodomésticos, informática ou ferramentas para acompanhar as garantias.',h('button',{class:'btn primary',text:'Novo equipamento',onclick:()=>equipmentForm()}))),
+    selMode?eqBar(list.map(q=>q.id)):null
   ];
 }
 
@@ -3993,6 +4203,7 @@ function render(){
   if(sync.mode!=='ready'){ $('#app').replaceChildren(statusView()); return; }
   const a=document.activeElement, fid=a&&a.id, ss=a&&a.selectionStart, se=a&&a.selectionEnd;
   const r=route();
+  if(r.name!=='equipamentos'&&ui.eqSel){ ui.eqSel=null; ui.eqLast=null; }
   const body=(r.name==='dashboard'?viewDashboard():r.name==='eventos'?viewEvents():r.name==='evento'?viewEvent(r.id):r.name==='dados'?viewData():r.name==='perfil'?viewProfile():r.name==='notificacoes'?viewNotifications():r.name==='orcamento'?viewBudget():r.name==='equipamentos'?viewEquipments():r.name==='equipamento'?viewEquipment(r.id):viewSettings());
   $('#app').replaceChildren(topbar(),h('div',{class:'shell'},sidebar(r),h('main',{id:'main'},body)),deployEl('deploy-corner')||'');
   labelTables();
