@@ -194,9 +194,9 @@ grant select, update on public.perfis to authenticated;
 grant select on public.evento_participantes to authenticated;
 
 -- eventos: vê e edita quem é dono ou participante; só o dono elimina
-create policy eventos_ver      on public.eventos for select to authenticated using (public.bt_ve_evento(id::text));
+create policy eventos_ver      on public.eventos for select to authenticated using (dono_id = auth.uid() or public.bt_ve_evento(id::text));
 create policy eventos_criar    on public.eventos for insert to authenticated with check (dono_id = auth.uid());
-create policy eventos_alterar  on public.eventos for update to authenticated using (public.bt_ve_evento(id::text)) with check (public.bt_ve_evento(id::text));
+create policy eventos_alterar  on public.eventos for update to authenticated using (dono_id = auth.uid() or public.bt_ve_evento(id::text)) with check (dono_id = auth.uid() or public.bt_ve_evento(id::text));
 create policy eventos_eliminar on public.eventos for delete to authenticated using (dono_id = auth.uid());
 
 -- custos: seguem o evento
