@@ -517,6 +517,82 @@ tr.dim td{opacity:.6}
 .attn{min-width:0;flex:1 1 220px}
 .attn .nm{font-weight:500;overflow-wrap:anywhere}
 .atta{display:flex;gap:4px;flex-wrap:wrap}
+
+/* notificações: sino na barra de topo, painel, página e preferências */
+.tright{display:flex;align-items:center;gap:4px}
+.nwrap{position:relative}
+.nbell{position:relative;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--fg);display:grid;place-items:center;cursor:pointer}
+.nbell:hover,.nbell[aria-expanded="true"]{background:var(--sunk)}
+.nbell[aria-expanded="true"]{color:var(--accent);background:var(--accent-soft)}
+.nbadge{position:absolute;top:4px;right:3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--bad);color:#fff;font-size:10.5px;font-weight:600;line-height:14px;text-align:center;border:2px solid var(--surface);box-sizing:border-box}
+.npanel{position:absolute;right:0;top:calc(100% + 6px);z-index:46;width:min(420px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 18px 50px rgba(5,10,22,.22);overflow:hidden;display:flex;flex-direction:column;max-height:min(640px,calc(100vh - 80px))}
+.np-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;flex-wrap:wrap}
+.np-h b{font-weight:600;font-size:1rem}
+.np-x{display:none}
+.nscrim{display:none}
+.nlist{overflow:auto;min-height:0}
+.np-all{display:block;text-align:center;padding:11px;border-top:1px solid var(--line);font-weight:500;text-decoration:none}
+.np-empty{padding:4px 16px 16px}
+.nitem{display:flex;gap:12px;align-items:flex-start;width:100%;padding:10px 14px;border:0;border-top:1px solid var(--line);background:var(--surface);color:var(--fg);text-align:left;font:inherit;cursor:pointer}
+button.nitem:hover{background:var(--sunk)}
+.nitem.unread{background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.nitem .dico{width:34px;height:34px}
+.ni-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.ni-t>span{display:block}
+.dico.sh{background:color-mix(in srgb,var(--c3) 15%,var(--surface));color:var(--c3)}
+.ni-open{border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.ni-ti{font-weight:400}
+.unread .ni-ti{font-weight:500}
+.ni-ti.done{text-decoration:line-through;color:var(--muted)}
+.ni-w{display:flex;flex-direction:column;align-items:flex-end;gap:6px;white-space:nowrap}
+.ni-a{display:flex;gap:14px}
+.ndot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none;margin-top:6px}
+.ndot.off{background:transparent}
+.ngrp{padding:8px 16px 6px;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500;border-top:1px solid var(--line);background:var(--bg)}
+.ngrp:first-child{border-top:0}
+.nbox{padding:0;overflow:hidden}
+.nbox .nitem{padding:12px 16px}
+.nflt{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:99px;padding:4px 12px;font-size:.85rem;font-weight:500;cursor:pointer;min-height:32px}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.sw{width:40px;height:24px;border-radius:12px;border:0;padding:2px;background:#B9C4D6;display:flex;justify-content:flex-start;cursor:pointer;flex:none}
+.sw::after{content:"";width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(5,10,22,.25)}
+.sw[aria-checked="true"]{background:var(--accent);justify-content:flex-end}
+.sw:disabled{opacity:.5;cursor:default}
+.nrow{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--line)}
+.nrow .mi{flex:1;min-width:0}
+.nmod{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500;padding:14px 0 4px}
+.qrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line)}
+.qrow select{min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+#ntoast{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:70;width:min(380px,calc(100vw - 32px));
+  background:var(--fg);color:var(--bg);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;box-shadow:0 12px 30px rgba(5,10,22,.3);
+  opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s}
+#ntoast.show{opacity:1;transform:none;pointer-events:auto}
+#ntoast .nt-t{flex:1;min-width:0;font-weight:500}
+#ntoast .nt-s{font-size:.82rem;font-weight:400;opacity:.75}
+#ntoast button{border:0;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:0 2px;text-decoration:underline}
+#ntoast .nt-x{text-decoration:none;opacity:.7;font-size:1.1rem;line-height:1}
+@media (prefers-reduced-motion:reduce){#ntoast{transition:none}}
+@media (max-width:700px){
+  .nscrim{display:block;position:fixed;inset:0;background:rgba(5,10,22,.45);z-index:58}
+  .npanel{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:80vh;border-radius:16px 16px 0 0;z-index:59;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .np-x{display:grid;place-items:center;width:44px;height:44px;border:0;background:transparent;font-size:1.4rem;color:var(--muted);cursor:pointer;margin:-8px -10px -8px 0}
+  .np-h{padding:14px 16px 8px}
+  .np-mark{order:3;width:100%}
+  .np-all{padding:14px}
+  .nitem{min-height:56px}
+  .ni-w .ni-a{display:none}
+  .nbox .ni-a{display:flex}
+  .nbox .nitem{flex-wrap:wrap}
+  .nbox .ni-t{flex:1 1 calc(100% - 80px)}
+  .nbox .ni-w{order:5;flex-basis:100%;flex-direction:row;justify-content:space-between;align-items:center;padding-left:46px}
+  .nbox .ni-a .linkbtn{min-height:40px}
+  .chip{min-height:40px}
+  .qrow select{font-size:16px;min-height:44px}
+  #ntoast{left:16px;right:16px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
 </style>
 </head>
 <body>
@@ -577,8 +653,11 @@ const withCheck=b8=>b8+nifDigit(b8);
 const SUPABASE_URL='https://kgpooruxgncxfmmsqpkp.supabase.co';
 const SUPABASE_KEY='sb_publishable_ZD0_hrj4VwiRRGamo2fq7g_ysv8gZx7';
 
-const KINDS=['events','costs','suppliers','types','attachments','members','profiles','equipment','eqMembers','repairs','eqAttachments','categories','budgets','bMembers','bExpenses','bSalaries','bMonths'];
-const S={events:[],costs:[],suppliers:[],types:[],attachments:[],members:[],profiles:[],equipment:[],eqMembers:[],repairs:[],eqAttachments:[],categories:[],budgets:[],bMembers:[],bExpenses:[],bSalaries:[],bMonths:[]};
+const KINDS=['events','costs','suppliers','types','attachments','members','profiles','equipment','eqMembers','repairs','eqAttachments','categories','budgets','bMembers','bExpenses','bSalaries','bMonths','notifs','nPrefs'];
+const S={events:[],costs:[],suppliers:[],types:[],attachments:[],members:[],profiles:[],equipment:[],eqMembers:[],repairs:[],eqAttachments:[],categories:[],budgets:[],bMembers:[],bExpenses:[],bSalaries:[],bMonths:[],notifs:[],nPrefs:[]};
+// Notificações: desligado enquanto o supabase/notificacoes.sql não for corrido.
+const notif={on:true,seen:null};
+const N_KINDS=['notifs','nPrefs'];
 // Orçamento: desligado enquanto o supabase/orcamento.sql não for corrido.
 const bud={on:true};
 const B_KINDS=['budgets','bMembers','bExpenses','bSalaries','bMonths'];
@@ -654,7 +733,13 @@ const MAP={
     to:o=>({id:o.id,orcamento_id:o.orcamentoId,utilizador_id:o.userId,mes:o.mes,valor:toEur(o.valorCent),data_rececao:o.dataRececao||null,nota:o.nota||'',criado_em:iso(o.criadoEm)}),
     from:r=>({id:r.id,orcamentoId:r.orcamento_id,userId:r.utilizador_id,mes:r.mes,valorCent:toCents(r.valor),dataRececao:r.data_rececao||'',nota:r.nota||'',criadoEm:Date.parse(r.criado_em)})},
   bMonths:{table:'orcamento_meses',order:'mes',
-    from:r=>({id:r.orcamento_id+'|'+r.mes,orcamentoId:r.orcamento_id,mes:r.mes,resumo:r.resumo,fechadoEm:Date.parse(r.fechado_em)})}
+    from:r=>({id:r.orcamento_id+'|'+r.mes,orcamentoId:r.orcamento_id,mes:r.mes,resumo:r.resumo,fechadoEm:Date.parse(r.fechado_em)})},
+  notifs:{table:'notificacoes',order:'criada_em',
+    from:r=>({id:r.id,tipo:r.tipo,modulo:r.modulo,titulo:r.titulo,detalhe:r.detalhe||'',ligacao:r.ligacao||'',tom:r.tom||'normal',contagem:r.contagem||1,
+      lida:!!r.lida_em,resolvida:!!r.resolvida_em,criadaEm:Date.parse(r.criada_em)})},
+  nPrefs:{table:'notificacao_preferencias',order:'utilizador_id',
+    from:r=>({id:r.utilizador_id,desligados:r.tipos_desligados||[],silencio:!!r.silencio_ativo,ini:String(r.silencio_inicio||'22:00').slice(0,5),
+      fim:String(r.silencio_fim||'08:00').slice(0,5),dia:r.dia_lembrete_ordenado||1})}
 };
 
 function errMsg(e){
@@ -685,9 +770,10 @@ async function fetchAll(table,order){
 }
 const isMissingTable=e=>!!e&&(e.code==='PGRST205'||e.code==='42P01'||/could not find the table|does not exist/i.test(e.message||''));
 async function loadKind(k){
-  try{ S[k]=(await fetchAll(MAP[k].table,MAP[k].order)).map(MAP[k].from); if(k==='attachments') att.missing=false; if(k==='members') acc.on=true; if(k==='equipment') eq.on=true; if(k==='budgets') bud.on=true; if(k==='eqAttachments') eq.attMissing=false; }
+  try{ S[k]=(await fetchAll(MAP[k].table,MAP[k].order)).map(MAP[k].from); if(k==='attachments') att.missing=false; if(k==='members') acc.on=true; if(k==='equipment') eq.on=true; if(k==='budgets') bud.on=true; if(k==='eqAttachments') eq.attMissing=false; if(k==='notifs'){ notif.on=true; notifSeen(); } }
   catch(e){
     if((k==='members'||k==='profiles')&&isMissingTable(e)){ S[k]=[]; if(k==='members') acc.on=false; return; }
+    if(N_KINDS.includes(k)&&isMissingTable(e)){ S[k]=[]; if(k==='notifs') notif.on=false; return; }
     if(B_KINDS.includes(k)&&isMissingTable(e)){ S[k]=[]; if(k==='budgets') bud.on=false; return; }
     if(EQ_KINDS.includes(k)&&isMissingTable(e)){ S[k]=[]; if(k==='equipment') eq.on=false; if(k==='eqAttachments') eq.attMissing=true; return; }
     // Enquanto o SQL dos anexos não for corrido no Supabase, a aplicação continua a funcionar sem anexos.
@@ -733,13 +819,13 @@ function stopRealtime(){ if(rt&&sb){ try{ sb.removeChannel(rt); }catch(e){} } rt
 async function onSession(s){
   if(!s){
     if(sync.mode==='login') return;
-    stopRealtime(); KINDS.forEach(k=>{ S[k]=[]; });
+    stopRealtime(); KINDS.forEach(k=>{ S[k]=[]; }); notif.seen=null; ui.nOpen=false;
     sync.mode='login'; sync.userId=null; sync.email=''; render(); return;
   }
   sync.email=s.user.email||'';
   if(sync.userId===s.user.id&&(sync.mode==='ready'||sync.mode==='loading')){ if(sync.recovery) render(); return; }
   sync.userId=s.user.id; sync.mode='loading'; render();
-  try{ await loadAll(); sync.mode='ready'; startRealtime(); }
+  try{ notif.seen=null; await loadAll(); sync.mode='ready'; startRealtime(); notifDaily(); }
   catch(e){ sync.mode='error'; sync.err=errMsg(e); }
   render();
 }
@@ -971,14 +1057,14 @@ function metrics(e,list){
 }
 
 /* ---------- estado da interface ---------- */
-const ui={bId:null,bTab:'mes',bMonth:todayISO().slice(0,7),bYear:+todayISO().slice(0,4),eqG:'todas',eqCat:'',eqLoja:'',eqEst:'ativos',eqSort:'fim',eqQ:'',cState:'todos',evQ:'',evState:'todos',evOwn:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,supSel:null,fOpen:false,attOpen:null,attShow:(function(){ try{ return localStorage.getItem('attShow')==='1'; }catch(e){ return false; } })(),dper:'tudo',dashSeen:false,animT:0};
+const ui={nOpen:false,nF:'todas',nMod:'',pTab:'conta',bId:null,bTab:'mes',bMonth:todayISO().slice(0,7),bYear:+todayISO().slice(0,4),eqG:'todas',eqCat:'',eqLoja:'',eqEst:'ativos',eqSort:'fim',eqQ:'',cState:'todos',evQ:'',evState:'todos',evOwn:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,supSel:null,fOpen:false,attOpen:null,attShow:(function(){ try{ return localStorage.getItem('attShow')==='1'; }catch(e){ return false; } })(),dper:'tudo',dashSeen:false,animT:0};
 function route(){
   const x=location.hash.replace(/^#/,'');
   if(x.indexOf('evento-')===0) return {name:'evento',id:x.slice(7)};
   if(x.indexOf('equipamento-')===0) return {name:'equipamento',id:x.slice(12)};
   // ligação antiga: Fornecedores passou para dentro de Configurações
   if(x==='fornecedores'){ ui.cfg='fornecedores'; try{ history.replaceState(null,'','#configuracoes'); }catch(e){} return {name:'configuracoes'}; }
-  if(x==='eventos'||x==='equipamentos'||x==='orcamento'||x==='configuracoes'||x==='dados'||x==='perfil') return {name:x};
+  if(x==='eventos'||x==='equipamentos'||x==='orcamento'||x==='configuracoes'||x==='dados'||x==='perfil'||x==='notificacoes') return {name:x};
   return {name:'dashboard'};
 }
 
@@ -1246,6 +1332,7 @@ function topbar(){
   const em=sync.email||'', nm=myName()||em;
   return h('header',{class:'topbar'},h('div',{class:'topbar-in'},
     brandEl(),
+    h('div',{class:'tright'},bellEl(),
     h('div',{class:'uwrap'},
       h('button',{id:'ubtn',class:'ubtn',type:'button','aria-haspopup':'menu','aria-expanded':'false','aria-controls':'umenu','aria-label':'Menu do utilizador '+em,onclick:toggleUserMenu},
         h('div',{class:'uinfo'},h('span',{class:'uemail',text:nm,title:nm}),h('span',{class:'usub',text:em})),
@@ -1255,7 +1342,7 @@ function topbar(){
         h('div',{class:'umenu-h'},h('span',{class:'uemail',text:nm,title:nm}),h('span',{class:'usub',text:em})),
         acc.on?h('a',{class:'umitem',role:'menuitem',href:'#perfil',text:'Perfil',onclick:()=>closeUserMenu()}):null,
         h('button',{class:'umitem danger',type:'button',role:'menuitem',text:'Terminar sessão',onclick:()=>{ closeUserMenu(); logout(); }}),
-        deployEl('deploy-menu')))));
+        deployEl('deploy-menu'))))));
 }
 
 /* ---------- barra lateral (em ecrãs estreitos é a barra de separadores do fundo) ---------- */
@@ -1361,7 +1448,7 @@ function evCard(e){
 }
 
 /* ---------- dashboard: resumo dos três módulos ---------- */
-const DICO={orc:NAVICON_ORC(),eq:NAVICON_EQ(),ev:NAVICON_EV()};
+const DICO={orc:NAVICON_ORC(),eq:NAVICON_EQ(),ev:NAVICON_EV(),sh:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 8v6m-3-3h6"/>',ok:'<path d="M5 12l4 4 10-10"/>'};
 function NAVICON_ORC(){ return '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>'; }
 function NAVICON_EQ(){ return '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 6h2"/>'; }
 function NAVICON_EV(){ return '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/>'; }
@@ -1450,7 +1537,8 @@ function viewDashboard(){
   // 2) avisos + eventos à esquerda; orçamento e garantias à direita
   const left=[], right=[];
   const att=attentionItems();
-  if(att.length) left.push(h('section',{class:'card o1'},h('div',{class:'card-h',style:'margin-bottom:4px'},h('h2',{text:'Precisa de atenção'}),pill(String(att.length),'warn')),
+  if(att.length) left.push(h('section',{class:'card o1'},h('div',{class:'card-h',style:'margin-bottom:4px'},h('div',{style:'display:flex;align-items:center;gap:8px'},h('h2',{text:'Precisa de atenção'}),pill(String(att.length),'warn')),
+      notif.on?h('a',{href:'#notificacoes',style:'font-size:.85rem',text:'Ver notificações'}):null),
     h('div',{class:'attl'},att.slice(0,6).map(it=>{
       const act=it.href?h('a',{class:'att-a',href:it.href,text:it.a}):h('button',{type:'button',class:'linkbtn att-a',text:it.a,onclick:it.go});
       return h('div',{class:'att'},dIco(it.k,it.tone||it.k),h('div',{class:'mi'},h('div',{style:'font-weight:500',text:it.t}),h('div',{class:'sub',text:it.s})),act); })),
@@ -2779,8 +2867,12 @@ function viewProfile(){
     if(r.error) return fail(errMsg(r.error));
     passErr.hidden=true; $('#pf-p1').value=''; $('#pf-p2').value=''; toast('Palavra-passe alterada');
   });
+  const ptabs=notif.on?h('div',{class:'tabs',role:'tablist'},[['conta','Conta'],['notif','Notificações']].map(t=>
+    h('button',{type:'button','aria-current':String(ui.pTab===t[0]),text:t[1],onclick:()=>{ ui.pTab=t[0]; render(); }}))):null;
+  const phead=h('div',{class:'head'},h('div',null,h('h1',{text:'Perfil'}),h('p',{class:'muted',text:notif.on?'Os seus dados de acesso e as notificações que quer receber.':'Os seus dados de acesso. O nome aparece às pessoas com quem partilha eventos.'})));
+  if(notif.on&&ui.pTab==='notif') return [phead,ptabs].concat(notifPrefsView());
   return [
-    h('div',{class:'head'},h('div',null,h('h1',{text:'Perfil'}),h('p',{class:'muted',text:'Os seus dados de acesso. O nome aparece às pessoas com quem partilha eventos.'}))),
+    phead,ptabs,
     h('section',{class:'card',style:'display:flex;flex-direction:column;gap:16px'},
       h('div',{style:'display:flex;align-items:center;gap:14px'},avEl(me(),true),
         h('div',null,h('div',{style:'font-weight:600;font-size:1.05rem',text:p.nome||sync.email}),
@@ -2993,12 +3085,180 @@ async function removeSample(){
 }
 
 /* ---------- composição ---------- */
+
+/* ---------- notificações ---------- */
+// Criadas pela base de dados (supabase/notificacoes.sql); aqui só se mostram, marcam como lidas e apagam.
+const NTYPES=[
+  ['Partilhas',[['partilha_nova','Partilharam um item consigo','Evento, equipamento ou orçamento'],['partilha_saida','Alguém saiu ou foi removido de um item seu','']]],
+  ['Eventos',[['evento_custos','Custos novos de outra pessoa','Agrupados por hora, num evento partilhado'],['evento_orcamento','Orçamento do evento ultrapassado',''],
+    ['evento_proximo','Evento daqui a 7 dias com custos por pagar','Verificado todos os dias às 8h00']]],
+  ['Equipamentos',[['garantia','Garantia a terminar','Aos 60, 30 e 7 dias'],['avaria','Avaria registada por outra pessoa','']]],
+  ['Orçamento',[['ordenado_falta','Ordenado do mês por registar','A partir do dia escolhido em baixo, de 3 em 3 dias'],['ordenado_registado','Outra pessoa registou o ordenado',''],
+    ['orcamento_definicoes','Método de divisão ou poupança alterados',''],['orcamento_despesas_acima','Despesas fixas acima do rendimento',''],['orcamento_mes_fechar','Mês anterior por fechar','No dia 3 de cada mês']]]];
+const N_MODS=[['','Todos os módulos'],['partilha','Partilhas'],['eventos','Eventos'],['equipamentos','Equipamentos'],['orcamento','Orçamento']];
+const BELL='<path d="M6 9a6 6 0 0 1 12 0c0 6.5 2.5 8 2.5 8h-17S6 15.5 6 9"/><path d="M10.3 20.5a2 2 0 0 0 3.4 0"/>';
+const svgEl=(d,s)=>{ const x=h('span',{'aria-hidden':'true',style:'display:grid;line-height:0'}); x.innerHTML='<svg width="'+(s||22)+'" height="'+(s||22)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>'; return x; };
+const nUnread=n=>!n.lida&&!n.resolvida;
+const nSorted=()=>S.notifs.slice().sort((a,b)=>b.criadaEm-a.criadaEm);
+const nCount=()=>S.notifs.filter(nUnread).length;
+function myPrefs(){ return S.nPrefs.find(p=>p.id===me())||{id:me(),desligados:[],silencio:false,ini:'22:00',fim:'08:00',dia:1}; }
+function inQuiet(){
+  const p=myPrefs(); if(!p.silencio) return false;
+  const t=x=>{ const a=String(x).split(':'); return (+a[0])*60+(+a[1]||0); }, d=new Date(), m=d.getHours()*60+d.getMinutes(), a=t(p.ini), b=t(p.fim);
+  return a===b?false:(a<b?(m>=a&&m<b):(m>=a||m<b));
+}
+// Avisa no canto do ecrã quando chega uma notificação nova (exceto nas horas de silêncio).
+function notifSeen(){
+  const first=!notif.seen, fresh=[];
+  const seen=new Map(S.notifs.map(n=>[n.id,n.criadaEm]));
+  if(!first) S.notifs.forEach(n=>{ if(nUnread(n)&&notif.seen.get(n.id)!==n.criadaEm&&Date.now()-n.criadaEm<15*60000) fresh.push(n); });
+  notif.seen=seen;
+  if(fresh.length&&sync.mode==='ready'&&!inQuiet()){ fresh.sort((a,b)=>b.criadaEm-a.criadaEm); nToast(fresh[0],fresh.length); }
+}
+function nToast(n,count){
+  let el=$('#ntoast'); if(!el){ el=h('div',{id:'ntoast',role:'status','aria-live':'polite'}); document.body.appendChild(el); }
+  const hide=()=>{ el.className=''; };
+  el.replaceChildren(svgEl(BELL,18),
+    h('div',{class:'nt-t'},h('div',{text:n.titulo}),h('div',{class:'nt-s',text:count>1?'e mais '+(count-1)+(count===2?' notificação nova':' notificações novas'):n.detalhe})),
+    h('button',{type:'button',text:'Abrir',onclick:()=>{ hide(); count>1?(location.hash='notificacoes'):goNotif(n); }}),
+    h('button',{type:'button',class:'nt-x','aria-label':'Fechar aviso',text:'×',onclick:hide}));
+  el.className='show'; clearTimeout(nToast.t); nToast.t=setTimeout(hide,6000);
+}
+// Sem pg_cron no Supabase, a verificação diária (garantias, eventos, ordenados) corre ao abrir a app, uma vez por dia.
+async function notifDaily(){
+  if(!notif.on||!me()) return;
+  const k='bt_nverif_'+me(), t=todayISO();
+  try{ if(localStorage.getItem(k)===t) return; }catch(e){}
+  const r=await sb.rpc('verificar_notificacoes').catch(e=>({error:e}));
+  if(r&&r.error) return;
+  try{ localStorage.setItem(k,t); }catch(e){}
+  reload(['notifs']).catch(()=>{});
+}
+async function markRead(ids,read){
+  if(!ids.length) return;
+  const on=read!==false;
+  S.notifs=S.notifs.map(n=>ids.includes(n.id)?Object.assign({},n,{lida:on}):n); render();
+  const r=await sb.from('notificacoes').update({lida_em:on?new Date().toISOString():null}).in('id',ids);
+  if(r.error){ reload(['notifs']).catch(()=>{}); throw r.error; }
+}
+const markAll=()=>markRead(S.notifs.filter(nUnread).map(n=>n.id)).catch(e=>toast(errMsg(e),true));
+function goNotif(n){
+  ui.nOpen=false;
+  if(!n.lida) markRead([n.id]).catch(()=>{});
+  const p=(n.ligacao||'').split(':');
+  if(p[0]==='evento'&&p[1]) location.hash='evento-'+p[1];
+  else if(p[0]==='equipamento'&&p[1]) location.hash='equipamento-'+p[1];
+  else if(p[0]==='orcamento'&&p[1]){
+    ui.bId=p[1]; ui.bTab=p[2]||'mes'; if(p[3]){ ui.bMonth=p[3]; ui.bYear=+p[3].slice(0,4); }
+    if(location.hash==='#orcamento'){ render(); window.scrollTo(0,0); } else location.hash='orcamento';
+  } else render();
+}
+function nDayDiff(ms){ const d=new Date(ms), n=new Date(); return Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5); }
+function nWhen(ms){
+  const d=new Date(ms), min=(Date.now()-ms)/60000, hm=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'), dd=nDayDiff(ms);
+  if(min<1) return 'agora'; if(min<60) return 'há '+Math.floor(min)+' min';
+  if(dd<=0) return hm; if(dd===1) return 'ontem, '+hm;
+  if(dd<7) return ['dom','seg','ter','qua','qui','sex','sáb'][d.getDay()]+', '+hm;
+  return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+}
+function nIco(n){
+  const k={partilha:'sh',eventos:'ev',equipamentos:'eq',orcamento:'orc'}[n.modulo]||'orc';
+  return n.resolvida?dIco('ok','muted'):dIco(k,n.tom==='aviso'?'warn':(k==='sh'?'sh':k));
+}
+function nItem(n,full){
+  const un=nUnread(n);
+  const sub=n.resolvida?'Resolvido'+(n.detalhe?' · '+n.detalhe:''):n.detalhe;
+  const txt=[h('span',{class:'ni-ti'+(n.resolvida?' done':''),text:n.titulo}),sub?h('span',{class:'sub',text:sub}):null];
+  const when=h('span',{class:'sub',text:nWhen(n.criadaEm)});
+  const dot=h('span',{class:'ndot'+(un?'':' off'),'aria-hidden':'true'});
+  if(!full) return h('button',{type:'button',class:'nitem'+(un?' unread':''),'aria-label':(un?'Por ler: ':'')+n.titulo,onclick:()=>goNotif(n)},nIco(n),h('div',{class:'ni-t'},txt),h('div',{class:'ni-w'},when),dot);
+  return h('div',{class:'nitem'+(un?' unread':'')},nIco(n),
+    h('button',{type:'button',class:'ni-t ni-open','aria-label':(un?'Por ler: ':'')+n.titulo,onclick:()=>goNotif(n)},txt),
+    h('div',{class:'ni-w'},when,h('div',{class:'ni-a'},
+      n.resolvida?null:h('button',{type:'button',class:'linkbtn',text:n.lida?'Marcar como por ler':'Marcar como lida',onclick:()=>markRead([n.id],!n.lida).catch(e=>toast(errMsg(e),true))}),
+      h('button',{type:'button',class:'linkbtn',style:'color:var(--muted)',text:'Apagar',onclick:()=>del('notifs',n.id).catch(e=>toast(errMsg(e),true))}))),dot);
+}
+function closeNotif(){ if(!ui.nOpen) return; ui.nOpen=false; render(); const b=$('#nbtn'); if(b) b.focus(); }
+function toggleNotif(){ closeUserMenu(); ui.nOpen=!ui.nOpen; render(); if(ui.nOpen){ const f=$('#npanel .nitem,#npanel .np-all'); if(f&&!matchMedia('(pointer:coarse)').matches) f.focus(); } }
+document.addEventListener('click',ev=>{ if(ui.nOpen&&ev.target.closest&&!ev.target.closest('.nwrap')&&document.body.contains(ev.target)){ ui.nOpen=false; render(); } });
+document.addEventListener('keydown',ev=>{ if(ev.key==='Escape'&&ui.nOpen) closeNotif(); });
+function bellEl(){
+  if(!notif.on) return null;
+  const c=nCount();
+  const b=h('button',{id:'nbtn',class:'nbell',type:'button','aria-label':'Notificações'+(c?', '+c+' por ler':''),'aria-expanded':String(!!ui.nOpen),'aria-controls':'npanel',onclick:toggleNotif},svgEl(BELL));
+  if(c) b.appendChild(h('span',{class:'nbadge','aria-hidden':'true',text:c>9?'9+':String(c)}));
+  return h('div',{class:'nwrap'},b,ui.nOpen?h('div',{class:'nscrim',onclick:closeNotif}):null,ui.nOpen?notifPanel(c):null);
+}
+function notifPanel(c){
+  const list=nSorted().slice(0,10);
+  return h('div',{id:'npanel',class:'npanel',role:'dialog','aria-label':'Notificações'},
+    h('div',{class:'np-h'},h('b',null,'Notificações',c?h('span',{class:'sub',style:'font-weight:500',text:' · '+c+' por ler'}):null),
+      c?h('button',{type:'button',class:'linkbtn np-mark',text:'Marcar todas como lidas',onclick:markAll}):null,
+      h('button',{type:'button',class:'np-x','aria-label':'Fechar',text:'×',onclick:closeNotif})),
+    list.length?h('div',{class:'nlist'},list.map(n=>nItem(n,false)))
+      :h('p',{class:'muted np-empty',text:'Ainda não há notificações. Aparecem aqui as partilhas, o que os outros mudam nos itens partilhados e os prazos a chegar.'}),
+    h('a',{class:'np-all',href:'#notificacoes',onclick:()=>{ ui.nOpen=false; if(location.hash==='#notificacoes') render(); },text:'Ver todas as notificações'}));
+}
+function viewNotifications(){
+  if(!notif.on) return [h('div',{class:'head'},h('h1',{text:'Notificações'})),h('div',{class:'notice'},'As notificações ainda não estão ativas: corra o ficheiro supabase/notificacoes.sql no SQL Editor do Supabase.')];
+  const c=nCount();
+  const list=nSorted().filter(n=>(ui.nF!=='porler'||nUnread(n))&&(!ui.nMod||n.modulo===ui.nMod));
+  const groups=[];
+  list.forEach(n=>{ const d=nDayDiff(n.criadaEm), g=d<=0?'Hoje':d===1?'Ontem':d<7?'Esta semana':'Mais antigas';
+    let x=groups.find(y=>y.g===g); if(!x){ x={g,items:[]}; groups.push(x); } x.items.push(n); });
+  return [
+    h('div',{class:'head'},h('div',null,h('h1',{text:'Notificações'}),h('p',{class:'muted',text:'O que mudou nos seus eventos, equipamentos e orçamentos. As lidas são apagadas ao fim de 90 dias.'})),
+      h('div',{class:'actions'},
+        h('a',{class:'btn',href:'#perfil',onclick:()=>{ ui.pTab='notif'; },text:'Preferências'}),
+        c?h('button',{type:'button',class:'btn',text:'Marcar todas como lidas',onclick:markAll}):null)),
+    h('div',{class:'nflt'},seg([['todas','Todas'],['porler','Por ler'+(c?' ('+c+')':'')]],ui.nF,v=>{ ui.nF=v; render(); }),
+      h('div',{class:'chips',role:'group','aria-label':'Módulo'},N_MODS.map(m=>h('button',{type:'button',class:'chip','aria-pressed':String(ui.nMod===m[0]),text:m[1],onclick:()=>{ ui.nMod=m[0]; render(); }})))),
+    list.length?h('section',{class:'card nbox'},groups.map(x=>[h('div',{class:'ngrp',text:x.g})].concat(x.items.map(n=>nItem(n,true)))))
+      :empty(ui.nF==='porler'||ui.nMod?'Nada para mostrar':'Ainda não há notificações',
+        ui.nF==='porler'||ui.nMod?'Não há notificações com estes filtros.':'Aparecem aqui as partilhas, o que os outros mudam nos itens partilhados e os prazos a chegar: garantias, eventos e ordenados.')
+  ];
+}
+function swEl(on,label,onclick,disabled){ return h('button',{type:'button',class:'sw',role:'switch','aria-checked':String(!!on),'aria-label':label,disabled:!!disabled,onclick}); }
+async function savePrefs(patch){
+  const p=Object.assign({},myPrefs(),patch);
+  S.nPrefs=[p]; render();
+  const r=await sb.from('notificacao_preferencias').upsert({utilizador_id:me(),tipos_desligados:p.desligados,silencio_ativo:p.silencio,
+    silencio_inicio:p.ini,silencio_fim:p.fim,dia_lembrete_ordenado:p.dia,atualizado_em:new Date().toISOString()},{onConflict:'utilizador_id'});
+  if(r.error){ reload(['nPrefs']).catch(()=>{}); toast(errMsg(r.error),true); return; }
+  toast('Preferências guardadas');
+}
+function notifPrefsView(){
+  const p=myPrefs(), off=new Set(p.desligados);
+  const times=[]; for(let i=0;i<48;i++) times.push(String(Math.floor(i/2)).padStart(2,'0')+':'+(i%2?'30':'00'));
+  const tsel=(id,val,k)=>{ const s=h('select',{id,disabled:!p.silencio},(times.includes(val)?times:times.concat([val]).sort()).map(t=>h('option',{value:t,text:t,selected:t===val})));
+    s.addEventListener('change',()=>savePrefs({[k]:s.value})); return s; };
+  const quiet=h('section',{class:'card',style:'display:flex;flex-direction:column;gap:12px'},
+    h('div',{style:'display:flex;align-items:center;gap:14px'},
+      h('div',{style:'flex:1'},h('h2',{text:'Horas de silêncio'}),h('p',{class:'muted',style:'margin-top:2px',text:'Só para si. Durante este intervalo as notificações entram no sino sem o aviso no canto do ecrã.'})),
+      swEl(p.silencio,'Horas de silêncio',()=>savePrefs({silencio:!p.silencio}))),
+    h('div',{class:'qrow'},h('label',{for:'nq-ini',text:'Das'}),tsel('nq-ini',p.ini,'ini'),h('label',{for:'nq-fim',text:'às'}),tsel('nq-fim',p.fim,'fim'),
+      p.silencio&&inQuiet()?h('span',{class:'sub',text:'Ativas agora, até às '+p.fim}):null));
+  const anyOff=off.size>0;
+  const types=h('section',{class:'card'},
+    h('div',{class:'card-h',style:'margin-bottom:2px'},h('h2',{text:'O que quer receber no sino'}),
+      anyOff?h('button',{type:'button',class:'linkbtn',text:'Ligar todas',onclick:()=>savePrefs({desligados:[]})}):null),
+    h('p',{class:'muted',style:'margin-bottom:4px',text:'Os tipos desligados deixam de ser criados para si. Nunca é notificado do que fez.'}),
+    NTYPES.filter(g=>(g[0]!=='Equipamentos'||eq.on)&&(g[0]!=='Orçamento'||bud.on)).map(g=>[h('div',{class:'nmod',text:g[0]})].concat(g[1].map(t=>
+      h('div',{class:'nrow'},h('div',{class:'mi'},h('div',{style:'font-weight:500',text:t[1]}),t[2]?h('div',{class:'sub',text:t[2]}):null),
+        swEl(!off.has(t[0]),t[1],()=>savePrefs({desligados:off.has(t[0])?p.desligados.filter(x=>x!==t[0]):p.desligados.concat([t[0]])})))))));
+  const dsel=h('select',{id:'nq-dia'},Array.from({length:28},(_,i)=>h('option',{value:String(i+1),text:String(i+1),selected:i+1===p.dia})));
+  dsel.addEventListener('change',()=>savePrefs({dia:+dsel.value}));
+  const remind=bud.on?h('section',{class:'card',style:'display:flex;flex-direction:column;gap:10px'},h('h2',{text:'Lembrete do ordenado'}),
+    h('div',{class:'qrow',style:'border-top:0;padding-top:0'},h('label',{for:'nq-dia',text:'Lembrar a partir do dia'}),dsel,h('span',{text:'de cada mês, se o ordenado ainda não estiver registado.'}))):null;
+  return [quiet,types,remind];
+}
+
 function render(){
   if(sync.recovery&&sync.userId){ $('#app').replaceChildren(viewRecovery()); return; }
   if(sync.mode!=='ready'){ $('#app').replaceChildren(statusView()); return; }
   const a=document.activeElement, fid=a&&a.id, ss=a&&a.selectionStart, se=a&&a.selectionEnd;
   const r=route();
-  const body=(r.name==='dashboard'?viewDashboard():r.name==='eventos'?viewEvents():r.name==='evento'?viewEvent(r.id):r.name==='dados'?viewData():r.name==='perfil'?viewProfile():r.name==='orcamento'?viewBudget():r.name==='equipamentos'?viewEquipments():r.name==='equipamento'?viewEquipment(r.id):viewSettings());
+  const body=(r.name==='dashboard'?viewDashboard():r.name==='eventos'?viewEvents():r.name==='evento'?viewEvent(r.id):r.name==='dados'?viewData():r.name==='perfil'?viewProfile():r.name==='notificacoes'?viewNotifications():r.name==='orcamento'?viewBudget():r.name==='equipamentos'?viewEquipments():r.name==='equipamento'?viewEquipment(r.id):viewSettings());
   $('#app').replaceChildren(topbar(),h('div',{class:'shell'},sidebar(r),h('main',{id:'main'},body)),deployEl('deploy-corner')||'');
   labelTables();
   if(fid){ const el=document.getElementById(fid); if(el){ el.focus(); try{ if(ss!=null) el.setSelectionRange(ss,se); }catch(e){} } }
