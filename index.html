@@ -593,6 +593,65 @@ button.nitem:hover{background:var(--sunk)}
   .qrow select{font-size:16px;min-height:44px}
   #ntoast{left:16px;right:16px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 }
+
+/* leitura de faturas */
+.ivacts{display:flex;gap:8px;flex-wrap:wrap}
+.ivstart{display:flex;flex-direction:column;gap:16px}
+.ivdrop{border:2px dashed var(--line);border-radius:12px;background:var(--bg);padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.ivdrop.on{border-color:var(--accent);background:var(--accent-soft)}
+.ivdrop-i{width:40px;height:40px;color:var(--accent)}.ivdrop-i svg{width:100%;height:100%}
+.ivdrop-t{margin:0;font-weight:600}
+.ivdrop .sub{margin:0}
+.ivdrop-b{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.ivh3{margin:0 0 8px;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.ivhow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ivhow li{display:flex;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.ivhow li>span:last-child{display:flex;flex-direction:column}
+.ivn{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-size:.75rem;font-weight:600}
+.ivfile{display:flex;flex-direction:column}
+.ivprog{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ivprog li{display:flex;align-items:center;gap:10px}
+.ivpl{flex:1}.ivps{color:var(--muted);font-size:.85rem}
+.ivdot{width:12px;height:12px;border-radius:50%;border:2px solid var(--line);flex:none}
+.ivprog li.run .ivdot{border-color:var(--accent);border-top-color:transparent;animation:ivspin .8s linear infinite}
+.ivprog li.run .ivpl{font-weight:600}.ivprog li.run .ivps{color:var(--accent)}
+.ivprog li.ok .ivdot{background:var(--good);border-color:var(--good)}.ivprog li.ok .ivps{color:var(--good)}
+.ivprog li.none .ivdot,.ivprog li.skip .ivdot{background:var(--sunk)}
+@keyframes ivspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ivprog li.run .ivdot{animation:none;background:var(--accent-soft)}}
+.ivbar{height:6px;border-radius:99px;background:var(--sunk);overflow:hidden}.ivbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.dialog.ivwide{width:min(1100px,100%)}
+.ivc{display:flex;flex-direction:column;gap:12px}
+.ivhead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.ivorig{font-size:.8rem;font-weight:500;padding:3px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.ivgrid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}
+.ivpv{background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0}
+.ivpv img{display:block;width:100%;max-height:62vh;object-fit:contain;background:#fff;border-radius:6px}
+.ivpv iframe{display:block;width:100%;height:62vh;border:0;border-radius:6px;background:#fff}
+.ivpvbtn{display:none}
+.ivlab{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ivtag{display:inline-flex;align-items:center;gap:4px;font-size:.74rem;font-weight:500;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.ivtag.good{background:var(--good-soft);color:var(--good)}.ivtag.warn{background:var(--warn-soft);color:var(--warn)}.ivtag.info{background:var(--accent-soft);color:var(--accent)}
+.ivi{width:12px;height:12px;display:inline-flex}.ivi svg{width:100%;height:100%}
+.form .f.iv-good input,.form .f.iv-good .cb-t{border-color:var(--good)}
+.form .f.iv-warn input,.form .f.iv-warn .cb-t{border-color:var(--warn);background:var(--warn-soft)}
+.form input.ivmoney{font-family:var(--mono);font-weight:600;font-size:1.05rem}
+.ivchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px}
+.ivchip{min-height:30px;padding:0 10px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--fg);font-family:var(--mono);font-size:.8rem;cursor:pointer}
+.ivchip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.ivnote{display:flex;align-items:flex-start;gap:8px;font-size:.82rem;font-weight:400;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;margin-top:4px}
+.ivnote[hidden]{display:none}
+.form .ivnote input{width:16px;min-height:0;height:16px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
+.ivform .dfoot{flex-wrap:nowrap;align-items:center}
+.ivfoot{margin-right:auto;flex:1 1 auto;min-width:0;font-size:.78rem}
+@media (max-width:800px){
+  .ivgrid{grid-template-columns:minmax(0,1fr)}
+  .ivpv{display:none;position:static}.ivpv.open{display:flex}
+  .ivpvbtn{display:inline-flex;align-self:flex-start}
+  .ivhow{grid-template-columns:minmax(0,1fr)}
+  .ivfoot{display:none}
+  .ivform .dfoot{flex-wrap:nowrap}
+}
 </style>
 </head>
 <body>
@@ -653,8 +712,8 @@ const withCheck=b8=>b8+nifDigit(b8);
 const SUPABASE_URL='https://kgpooruxgncxfmmsqpkp.supabase.co';
 const SUPABASE_KEY='sb_publishable_ZD0_hrj4VwiRRGamo2fq7g_ysv8gZx7';
 
-const KINDS=['events','costs','suppliers','types','attachments','members','profiles','equipment','eqMembers','repairs','eqAttachments','categories','budgets','bMembers','bExpenses','bSalaries','bMonths','notifs','nPrefs'];
-const S={events:[],costs:[],suppliers:[],types:[],attachments:[],members:[],profiles:[],equipment:[],eqMembers:[],repairs:[],eqAttachments:[],categories:[],budgets:[],bMembers:[],bExpenses:[],bSalaries:[],bMonths:[],notifs:[],nPrefs:[]};
+const KINDS=['events','costs','suppliers','types','attachments','members','profiles','equipment','eqMembers','repairs','eqAttachments','categories','budgets','bMembers','bExpenses','bSalaries','bMonths','notifs','nPrefs','invoiceRules'];
+const S={events:[],costs:[],suppliers:[],types:[],attachments:[],members:[],profiles:[],equipment:[],eqMembers:[],repairs:[],eqAttachments:[],categories:[],budgets:[],bMembers:[],bExpenses:[],bSalaries:[],bMonths:[],notifs:[],nPrefs:[],invoiceRules:[]};
 // Notificações: desligado enquanto o supabase/notificacoes.sql não for corrido.
 const notif={on:true,seen:null};
 const N_KINDS=['notifs','nPrefs'];
@@ -684,10 +743,12 @@ const MAP={
     from:r=>({id:r.id,nome:r.nome,local:r.localizacao||'',dataInicio:r.data_inicio||'',dataFim:r.data_fim||'',descricao:r.descricao||'',
       orcamento:r.orcamento_previsto==null?null:toCents(r.orcamento_previsto),estado:r.estado,exemplo:!!r.exemplo,foto:r.foto||'',dono:r.dono_id||null,criadoEm:Date.parse(r.criado_em)})},
   costs:{table:'custos',
-    to:o=>({id:o.id,evento_id:o.eventoId,tipo_id:o.tipoId,fornecedor_id:o.fornecedorId||null,descricao:o.descricao,valor:toEur(o.valorCent),
-      data_custo:o.data,notas:o.notas||'',pagamento:o.pagamento||'nao_pago',valor_pago:toEur(paidOf(o)),exemplo:!!o.exemplo,criado_em:iso(o.criadoEm)}),
+    to:o=>Object.assign({id:o.id,evento_id:o.eventoId,tipo_id:o.tipoId,fornecedor_id:o.fornecedorId||null,descricao:o.descricao,valor:toEur(o.valorCent),
+      data_custo:o.data,notas:o.notas||'',pagamento:o.pagamento||'nao_pago',valor_pago:toEur(paidOf(o)),exemplo:!!o.exemplo,criado_em:iso(o.criadoEm)},
+      // nº do documento e NIF da fatura: só enviados quando existem, para não falhar em bases sem o supabase/faturas.sql
+      o.docRef?{documento_ref:o.docRef,documento_nif:o.docNif||null}:{}),
     from:r=>({id:r.id,eventoId:r.evento_id,tipoId:r.tipo_id,fornecedorId:r.fornecedor_id||null,descricao:r.descricao,valorCent:toCents(r.valor),
-      data:r.data_custo,notas:r.notas||'',pagamento:r.pagamento,valorPagoCent:toCents(r.valor_pago),exemplo:!!r.exemplo,criadoEm:Date.parse(r.criado_em)})},
+      data:r.data_custo,notas:r.notas||'',pagamento:r.pagamento,valorPagoCent:toCents(r.valor_pago),exemplo:!!r.exemplo,docRef:r.documento_ref||'',docNif:r.documento_nif||'',criadoEm:Date.parse(r.criado_em)})},
   suppliers:{table:'fornecedores',
     to:o=>Object.assign({id:o.id,nome:o.nome,nif:nz(o.nif),telefone:o.telefone||'',email:o.email||'',ativo:o.ativo!==false,exemplo:!!o.exemplo,criado_em:iso(o.criadoEm)},o.dono?{dono_id:o.dono}:{}),
     from:r=>({id:r.id,nome:r.nome,nif:r.nif||'',telefone:r.telefone||'',email:r.email||'',ativo:r.ativo,exemplo:!!r.exemplo,dono:r.dono_id||null,criadoEm:Date.parse(r.criado_em)})},
@@ -701,14 +762,14 @@ const MAP={
   members:{table:'evento_participantes',order:'evento_id',
     from:r=>({id:r.evento_id+'|'+r.utilizador_id,eventoId:r.evento_id,userId:r.utilizador_id,criadoEm:Date.parse(r.criado_em)})},
   profiles:{table:'perfis',
-    from:r=>({id:r.id,nome:r.nome||'',email:r.email||''})},
+    from:r=>({id:r.id,nome:r.nome||'',email:r.email||'',nif:r.nif||''})},
   equipment:{table:'equipamentos',
     to:o=>Object.assign({id:o.id,nome:o.nome,categoria_id:o.categoriaId||null,marca:o.marca||'',modelo:o.modelo||'',numero_serie:o.numeroSerie||'',fornecedor_id:o.fornecedorId||null,
       data_compra:o.dataCompra,preco:toEur(o.precoCent),condicao:o.condicao||'novo',garantia_meses:o.garantiaMeses==null?36:o.garantiaMeses,garantia_comercial_ate:o.garantiaComercialAte||null,
-      estado:o.estado||'em_uso',notas:o.notas||'',criado_em:iso(o.criadoEm)},o.foto?{foto:o.foto}:(o.foto===''?{foto:null}:{})),
+      estado:o.estado||'em_uso',notas:o.notas||'',criado_em:iso(o.criadoEm)},o.foto?{foto:o.foto}:(o.foto===''?{foto:null}:{}),o.docRef?{documento_ref:o.docRef,documento_nif:o.docNif||null}:{}),
     from:r=>({id:r.id,nome:r.nome,categoriaId:r.categoria_id||null,marca:r.marca||'',modelo:r.modelo||'',numeroSerie:r.numero_serie||'',fornecedorId:r.fornecedor_id||null,
       dataCompra:r.data_compra,precoCent:toCents(r.preco),condicao:r.condicao,garantiaMeses:Number(r.garantia_meses),garantiaComercialAte:r.garantia_comercial_ate||null,
-      estado:r.estado,foto:r.foto||'',notas:r.notas||'',dono:r.dono_id||null,criadoEm:Date.parse(r.criado_em)})},
+      estado:r.estado,foto:r.foto||'',notas:r.notas||'',dono:r.dono_id||null,docRef:r.documento_ref||'',docNif:r.documento_nif||'',criadoEm:Date.parse(r.criado_em)})},
   eqMembers:{table:'equipamento_participantes',order:'equipamento_id',
     from:r=>({id:r.equipamento_id+'|'+r.utilizador_id,equipamentoId:r.equipamento_id,userId:r.utilizador_id,criadoEm:Date.parse(r.criado_em)})},
   repairs:{table:'equipamento_reparacoes',
@@ -717,6 +778,10 @@ const MAP={
   eqAttachments:{table:'equipamento_anexos',
     to:o=>({id:o.id,equipamento_id:o.equipamentoId,tipo:o.tipo,nome:o.nome,caminho:o.caminho,mime:o.mime,tamanho_original:o.tamOrig,tamanho:o.tam,compactacao:o.comp,criado_em:iso(o.criadoEm)}),
     from:r=>({id:r.id,equipamentoId:r.equipamento_id,tipo:r.tipo,nome:r.nome,caminho:r.caminho,mime:r.mime,tamOrig:Number(r.tamanho_original),tam:Number(r.tamanho),comp:r.compactacao,criadoEm:Date.parse(r.criado_em)})},
+  // regras aprendidas na leitura de faturas: cada utilizador só vê as suas
+  invoiceRules:{table:'fatura_regras',
+    to:o=>({id:o.id,fornecedor_id:o.fornecedorId,campo:o.campo,valor:o.valor,acertos:o.acertos||0,falhas:o.falhas||0,atualizado_em:iso(o.atualizadoEm)}),
+    from:r=>({id:r.id,fornecedorId:r.fornecedor_id,campo:r.campo,valor:r.valor,acertos:Number(r.acertos)||0,falhas:Number(r.falhas)||0,atualizadoEm:Date.parse(r.atualizado_em)})},
   categories:{table:'categorias_equipamento',
     to:o=>Object.assign({id:o.id,nome:o.nome,ativo:o.ativo!==false},o.dono?{dono_id:o.dono}:{}),
     from:r=>({id:r.id,nome:r.nome,ativo:r.ativo,dono:r.dono_id||null})},
@@ -770,9 +835,10 @@ async function fetchAll(table,order){
 }
 const isMissingTable=e=>!!e&&(e.code==='PGRST205'||e.code==='42P01'||/could not find the table|does not exist/i.test(e.message||''));
 async function loadKind(k){
-  try{ S[k]=(await fetchAll(MAP[k].table,MAP[k].order)).map(MAP[k].from); if(k==='attachments') att.missing=false; if(k==='members') acc.on=true; if(k==='equipment') eq.on=true; if(k==='budgets') bud.on=true; if(k==='eqAttachments') eq.attMissing=false; if(k==='notifs'){ notif.on=true; notifSeen(); } }
+  try{ S[k]=(await fetchAll(MAP[k].table,MAP[k].order)).map(MAP[k].from); if(k==='attachments') att.missing=false; if(k==='members') acc.on=true; if(k==='equipment') eq.on=true; if(k==='budgets') bud.on=true; if(k==='eqAttachments') eq.attMissing=false; if(k==='notifs'){ notif.on=true; notifSeen(); } if(k==='invoiceRules') iv.on=true; }
   catch(e){
     if((k==='members'||k==='profiles')&&isMissingTable(e)){ S[k]=[]; if(k==='members') acc.on=false; return; }
+    if(k==='invoiceRules'&&isMissingTable(e)){ S[k]=[]; iv.on=false; return; }
     if(N_KINDS.includes(k)&&isMissingTable(e)){ S[k]=[]; if(k==='notifs') notif.on=false; return; }
     if(B_KINDS.includes(k)&&isMissingTable(e)){ S[k]=[]; if(k==='budgets') bud.on=false; return; }
     if(EQ_KINDS.includes(k)&&isMissingTable(e)){ S[k]=[]; if(k==='equipment') eq.on=false; if(k==='eqAttachments') eq.attMissing=true; return; }
@@ -1814,7 +1880,9 @@ function tabCustos(e,list,locked,all,isF,fm,g){
     locked?null:h('button',{class:'btn sm ghost danger',text:'Eliminar',onclick:()=>confirmModal({title:'Eliminar custo',text:'Eliminar "'+c.descricao+'" ('+money(c.valorCent)+')?'+(attOf(c.id).length?' Os '+attOf(c.id).length+' anexos deste custo também são eliminados.':'')+' Os indicadores do evento são atualizados.',label:'Eliminar',danger:true,onConfirm:async()=>{await removeFilesOfCosts([c.id]);await del('costs',c.id);toast('Custo eliminado');}})}));
   const meta=c=>[typeName(c.tipoId)+(typeOf(c.tipoId)&&!typeOf(c.tipoId).ativo?' (inativo)':''),c.fornecedorId?supName(c.fornecedorId)+(supOf(c.fornecedorId)&&!supOf(c.fornecedorId).ativo?' (inativo)':''):null].filter(Boolean).join(' · ');
   return h('section',{class:'card'},
-    h('div',{class:'card-h'},h('h2',{text:'Custos'}),locked?null:h('button',{class:'btn primary',text:'Adicionar custo',onclick:add})),
+    h('div',{class:'card-h'},h('h2',{text:'Custos'}),locked?null:h('div',{class:'ivacts'},
+      h('button',{class:'btn',text:'A partir de fatura',title:'Criar um custo a partir de uma fatura (PDF ou foto)',onclick:()=>ivStart({kind:'cost',e})}),
+      h('button',{class:'btn primary',text:'Adicionar custo',onclick:add}))),
     h('div',{class:'toolbar',style:'margin-bottom:12px'},
       h('div',{class:'grow'},h('input',{id:'c-q',type:'search',placeholder:'Pesquisar por descrição',value:ui.cq,'aria-label':'Pesquisar custos',oninput:ev=>{ui.cq=ev.target.value;render();}})),
       all.some(c=>attOf(c.id).length)?h('button',{type:'button',id:'att-show',class:'btn'+(ui.attShow?' on':''),'aria-pressed':String(ui.attShow),title:'Mostrar ou esconder os ficheiros anexados debaixo de cada custo',text:'Anexos na lista',onclick:()=>{ ui.attShow=!ui.attShow; try{ localStorage.setItem('attShow',ui.attShow?'1':'0'); }catch(e){} render(); }}):null,
@@ -2213,7 +2281,9 @@ function viewEquipments(){
   const outOne=act.filter(q=>ws.get(q.id).st==='fora');
   return [
     h('div',{class:'head'},h('div',null,h('h1',{text:'Equipamentos'}),h('p',{class:'muted',text:'Compras, lojas e garantias dos seus equipamentos.'})),
-      h('div',{class:'actions'},h('button',{class:'btn primary',text:'Novo equipamento',onclick:()=>equipmentForm()}))),
+      h('div',{class:'actions'},
+        h('button',{class:'btn',text:'A partir de fatura',title:'Criar um equipamento a partir da fatura (PDF ou foto)',onclick:()=>ivStart({kind:'equipment'})}),
+        h('button',{class:'btn primary',text:'Novo equipamento',onclick:()=>equipmentForm()}))),
     all.length?h('div',{class:'kpis eqk'},
       kpi('Equipamentos',String(act.length),money(act.reduce((s,q)=>s+q.precoCent,0))+' em compras'),
       kpi('Em garantia',String(em),act.length?pct(em/act.length)+' dos equipamentos':'','good'),
@@ -2835,6 +2905,660 @@ function leaveEvent(e){
     }});
 }
 
+/* ---------- leitura de faturas: motor (sem acessos à base nem ao ecrã) ---------- */
+// Recebe as linhas de texto da fatura (do PDF ou do OCR) e devolve cada campo com o valor,
+// a confiança ('certo' ou 'verificar') e, no total, os outros valores encontrados.
+const ivFold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+// valores com duas casas decimais: 1.234,56 · 1234,56 · 1,234.56 · 1234.56 (o espaço como separador de milhares só conta nas linhas de total)
+const IV_MONEY=/(^|[^\d.,])(\d{1,3}(?:[.\u00a0]\d{3})+,\d{2}|\d+,\d{2}|\d{1,3}(?:,\d{3})+\.\d{2}|\d+\.\d{2})(?![\d])(?![.,]\d)(?!\s*%)/g;
+const IV_MONEY_SP=/(^|[^\d.,])(\d{1,3}(?:[ .\u00a0]\d{3})+,\d{2}|\d+,\d{2}|\d{1,3}(?:,\d{3})+\.\d{2}|\d+\.\d{2})(?![\d])(?![.,]\d)(?!\s*%)/g;
+function ivCents(s){
+  s=String(s).replace(/[\s\u00a0]/g,'');
+  if(/,\d{2}$/.test(s)) s=s.replace(/\./g,'').replace(',','.'); else s=s.replace(/,/g,'');
+  const v=Math.round(parseFloat(s)*100);
+  return isNaN(v)?null:v;
+}
+// rótulo de uma linha: o texto sem números, em minúsculas e sem acentos (é o que fica guardado nas regras)
+const ivLabel=t=>ivFold(t).replace(/[\d.,:;€$%*()\[\]\/\\|_#-]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60);
+const IV_TOT=[[/total a pagar|valor a pagar|montante a pagar|total a liquidar|a pagar|valor total|total do documento|total documento|total da fatura|total geral|importancia total/,5],[/total\s*\(?\s*eur|total\s*€|total c\/ ?iva|total com iva/,5],[/\btotal\b/,3]];
+const IV_NEG=/sub-?\s?total|\biva\b|\bimposto|\bbase\b|incidencia|sem iva|s\/ ?iva|desconto|troco|entregue|recebido|numerario|multibanco|\bcartao|\bmb\b|retencao|\bportes\b|\btaxa\b|\bqtd|\bquant|preco unit|p\.? ?unit|saldo|pontos|poupou/;
+const IV_WITHVAT=/c\/ ?iva|com iva|iva incluido|iva inc/g;
+const IV_CLIENT=/cliente|adquirente|comprador|consumidor|destinatario|v\/ ?n\.?\s?contrib|vosso contrib|exmo/;
+const IV_HDR_SKIP=/fatura|factura|recibo|original|duplicado|triplicado|pagina|\bdata\b|\bnif\b|n\.i\.f|contribuinte|contrib|www\.|@|\btel|telef|\bfax\b|^(rua|r\.|av\.|avenida|travessa|largo|praca|estrada|urb|lugar|zona)\b|codigo|cliente|exmo|capital social|conservatoria|matricula|iban|\bqtd\b|quant|descri[a-z]* .*(preco|valor|total)|^\d/;
+const IV_BRANDS=['bosch','siemens','samsung','lg','philips','apple','lenovo','hp','dell','asus','acer','msi','sony','xiaomi','huawei','oppo','makita','dewalt','black+decker','black & decker','einhell','ryobi','miele','whirlpool','beko','balay','teka','candy','hoover','indesit','electrolux','aeg','zanussi','smeg','delonghi','de\'longhi','krups','moulinex','rowenta','tefal','braun','dyson','irobot','roomba','nespresso','canon','epson','brother','nikon','garmin','logitech','microsoft','nintendo','playstation','tcl','hisense','haier','gorenje','meo'];
+
+// Converte o texto do QR code da AT (A:…*B:…*…) num objeto, ou devolve null se não for desse formato.
+function parseAtQr(t){
+  t=String(t||'').trim();
+  if(!/^A:\d{9}\*B:/.test(t)) return null;
+  const o={};
+  t.split('*').forEach(p=>{ const i=p.indexOf(':'); if(i>0) o[p.slice(0,i)]=p.slice(i+1); });
+  const num=x=>x==null||x===''?null:Math.round(parseFloat(String(x).replace(',','.'))*100);
+  const f=o.F&&/^\d{8}$/.test(o.F)?o.F.slice(0,4)+'-'+o.F.slice(4,6)+'-'+o.F.slice(6,8):'';
+  return {nif:o.A||'',cliente:o.B||'',tipo:(o.D||'').toUpperCase(),data:f,doc:o.G||'',atcud:o.H||'',iva:num(o.N),total:num(o.O)};
+}
+
+function ivDates(lines){
+  const out=[];
+  lines.forEach((ln,i)=>{
+    const re=/(?:^|[^\d])(?:(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})|(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2}))(?!\d)/g; let m;
+    while((m=re.exec(ln.t))){
+      const y=+(m[3]||m[4]), mo=+(m[2]||m[5]), d=+(m[1]||m[6]);
+      if(y<2000||y>2100||mo<1||mo>12||d<1||d>31) continue;
+      const iso=y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+      const lb=ivLabel(ln.t), prev=i>0?ivLabel(lines[i-1].t):'';
+      let s=0;
+      if(/data (de |da )?emiss|data do doc|data da fatura|data fatura|data documento|emitid/.test(lb)) s+=4;
+      else if(/\bdata\b/.test(lb)) s+=2;
+      else if(/data (de |da )?emiss|\bdata\b/.test(prev)&&!/venc/.test(prev)) s+=1;
+      if(/venc|validade|limite|pagamento ate|pagar ate|entrega|periodo|de consumo|leitura|garantia|nascimento/.test(lb)) s-=5;
+      out.push({v:iso,s,label:lb,i});
+    }
+  });
+  return out;
+}
+
+function ivNifs(lines,myNif){
+  const out=[];
+  lines.forEach((ln,i)=>{
+    const re=/(?:^|[^\d])(?:PT\s?)?(\d{3})\s?(\d{3})\s?(\d{3})(?!\d)/g; let m;
+    while((m=re.exec(ln.t))){
+      const n=m[1]+m[2]+m[3];
+      if(!nifValid(n)||n===myNif) continue;
+      const lb=ivFold(ln.t), prev=i>0?ivFold(lines[i-1].t):'';
+      out.push({v:n,i,cliente:IV_CLIENT.test(lb)||(/^(cliente|adquirente)\b/.test(prev.trim()))});
+    }
+  });
+  return out;
+}
+
+// Interpreta as linhas. regras = regras aprendidas deste utilizador para o fornecedor (se já se souber qual é).
+function interpretar(lines,opts){
+  opts=opts||{};
+  const rules=opts.rules||[], myNif=opts.myNif||'';
+  const rTot=rules.filter(r=>r.campo==='total'), rDat=rules.filter(r=>r.campo==='data');
+  const n=lines.length||1;
+  // 1) todos os valores, com pontos conforme a linha onde estão
+  const vals=[];
+  lines.forEach((ln,i)=>{
+    const lb=ivLabel(ln.t), neg=IV_NEG.test(lb.replace(IV_WITHVAT,' ')), prev=i>0?ivLabel(lines[i-1].t):'';
+    const isTot=IV_TOT.some(([re])=>re.test(lb))&&!neg, RE=isTot?IV_MONEY_SP:IV_MONEY;
+    RE.lastIndex=0; let m;
+    const found=[];
+    while((m=RE.exec(ln.t))) found.push(m[2]);
+    found.forEach((raw,k)=>{
+      const v=ivCents(raw); if(v==null||v<=0) return;
+      let s=0, kw=false;
+      for(const [re,p] of IV_TOT) if(re.test(lb)){ s=p; kw=true; break; }
+      // rótulo na linha de cima (ex.: "Total a pagar" numa linha e o valor na seguinte)
+      if(!kw&&!lb.replace(/eur|€/g,'').trim()&&prev){ for(const [re,p] of IV_TOT) if(re.test(prev)){ s=p-1; kw=true; break; } }
+      if(neg) s-=5;
+      const y=ln.y!=null?ln.y:i/n;
+      if(kw&&y>0.4) s+=1;
+      if(kw&&k===found.length-1) s+=0.5;           // o último valor da linha costuma ser o total da linha
+      let rule=null;
+      for(const r of rTot) if(r.valor&&(lb===r.valor||lb.indexOf(r.valor)>=0)){ s+=20; rule=r; break; }   // a regra aprendida manda
+      vals.push({v,s,label:lb||prev,i,kw,neg,rule,iva:false,base:/sub-?\s?total|\bbase\b|incidencia|sem iva|s\/ ?iva|liquido/.test(lb)});
+      const last=vals[vals.length-1]; last.iva=!last.base&&/\biva\b|imposto/.test(lb.replace(IV_WITHVAT,' '));
+    });
+  });
+  // 2) total: mais pontos; em empate, o maior valor
+  const byScore=vals.slice().sort((a,b)=>b.s-a.s||b.v-a.v||b.i-a.i);
+  let tot=byScore.find(x=>x.s>0)||null, totConf='verificar';
+  if(!tot&&vals.length) tot=vals.slice().sort((a,b)=>b.v-a.v)[0];
+  if(tot){
+    // confirmado: há base + IVA que somam o total (±2 cêntimos), ou a regra aprendida acertou 2 vezes seguidas
+    const iv=vals.filter(x=>x.iva&&x.v<tot.v), bs=vals.filter(x=>x.v<tot.v&&x.v!==tot.v);
+    if(iv.some(a=>bs.some(b=>b!==a&&Math.abs(a.v+b.v-tot.v)<=2))) totConf='certo';
+    if(tot.rule&&tot.rule.acertos>=2) totConf='certo';
+  }
+  const seen=new Set(tot?[tot.v]:[]), cands=[];
+  for(const x of byScore.slice().sort((a,b)=>((b.iva||b.base)-(a.iva||a.base))||b.s-a.s||b.v-a.v)){ if(seen.has(x.v)) continue; seen.add(x.v); cands.push({v:x.v,tag:x.iva?'IVA':(x.base?'sem IVA':'')}); if(cands.length>=3) break; }
+  // 3) data
+  const ds=ivDates(lines);
+  ds.forEach(d=>{ for(const r of rDat) if(r.valor&&d.label.indexOf(r.valor)>=0){ d.s+=20; d.rule=r; break; } });
+  const dBest=ds.slice().sort((a,b)=>b.s-a.s||a.i-b.i)[0]||null;
+  // 4) NIF do emitente: o primeiro válido que não seja o do cliente nem o do próprio utilizador
+  const nifs=ivNifs(lines,myNif), nifE=nifs.find(x=>!x.cliente)||null, nifC=nifs.find(x=>x.cliente)||null;
+  // 5) documento e tipo
+  let doc='', tipo='';
+  for(const ln of lines){
+    const m=/\b(FT|FR|FS|NC|ND|FTR)\s?([A-Z0-9][A-Z0-9.\-_ ]{0,20}?\/\d{1,10})\b/.exec(ln.t);
+    if(m){ doc=(m[1]+' '+m[2]).replace(/\s+/g,' ').trim(); tipo=m[1]==='FTR'?'FR':m[1]; break; }
+  }
+  if(!doc) for(const ln of lines){
+    const m=/fa(?:c)?tura(?:[\s-]*recibo)?\s*(?:n\.?\s*[ºo°]?|nr\.?|numero|número|no\.?)\s*:?\s*([A-Z0-9][\w\/\-.]{2,30})/i.exec(ln.t);
+    if(m){ doc=m[1]; break; }
+  }
+  const all=ivFold(lines.map(l=>l.t).join(' \n '));
+  if(!tipo){ if(/fatura[\s-]*recibo|factura[\s-]*recibo/.test(all)) tipo='FR'; else if(/fatura simplificada|factura simplificada/.test(all)) tipo='FS'; else if(/nota de credito/.test(all)) tipo='NC'; else if(/fatura|factura/.test(all)) tipo='FT'; }
+  // 6) nome do emitente como aparece na fatura: a primeira linha "de nome" no topo
+  let header='';
+  for(const ln of lines.slice(0,8)){
+    const f=ivFold(ln.t).trim();
+    if(f.length<3||!/[a-z]{3}/.test(f)||IV_HDR_SKIP.test(f)) continue;
+    header=ln.t.replace(/\s+/g,' ').trim().slice(0,80); break;
+  }
+  // 7) descrição: a primeira linha de artigo (texto e valor na mesma linha), abaixo do cabeçalho
+  let desc='', descLine=null;
+  const start=Math.min(3,Math.floor(n/5));
+  for(let i=start;i<lines.length;i++){
+    const ln=lines[i], f=ivFold(ln.t);
+    IV_MONEY.lastIndex=0;
+    if(!IV_MONEY.test(ln.t)) continue;
+    const lb=ivLabel(ln.t);
+    if(IV_TOT.some(([re])=>re.test(lb))||IV_NEG.test(lb)||IV_CLIENT.test(f)||/nif|contrib|data|fatura|factura|iban|capital|telef|total|resumo|motivo|isento|regime/.test(f)) continue;
+    // tira do fim da linha as quantidades, preços, unidades e taxas; o texto do artigo fica
+    const tk=ln.t.replace(/\s+/g,' ').trim().split(' ');
+    while(tk.length&&/^(\d+([.,]\d+)*|[.,]\d+|€|eur|un|uni|und|unid|kg|lt|l|m|h|x|%|\d+%|\(?\d+([.,]\d+)?%\)?|-)$/i.test(tk[tk.length-1])) tk.pop();
+    let t=tk.join(' ').replace(/^[\s\-–:.*]+|[\s\-–:.*€]+$/g,'').replace(/^\d{3,}\s+/,'').trim();
+    if(t.replace(/[^a-zà-ú]/gi,'').length<4) continue;
+    desc=t.slice(0,80); descLine=ln.t; break;
+  }
+  return {
+    total:tot?{v:tot.v,conf:totConf,rule:tot.rule||null,label:tot.label}:null,
+    cands, values:vals.map(x=>({v:x.v,label:x.label,rank:(x.kw||x.base||x.iva?2:0)+x.i/n})),
+    data:dBest?{v:dBest.v,conf:dBest.s>=4||(dBest.s>=2&&new Set(ds.map(d=>d.v)).size===1)||(dBest.rule&&dBest.rule.acertos>=2)?'certo':'verificar',rule:dBest.rule||null,label:dBest.label}:null,
+    dates:ds.map(d=>({v:d.v,label:d.label})),
+    nif:nifE?nifE.v:'', nifCliente:nifC?nifC.v:'',
+    doc, tipo, header, desc, descLine
+  };
+}
+
+// Fornecedor: 1) pelo NIF; 2) pelo nome aprendido; 3) pelo nome normalizado.
+const ivNorm=s=>ivFold(s).replace(/&/g,' e ').replace(/[.,'"()]/g,' ').replace(/\b(e|de|da|do|das|dos)\b/g,' ').replace(/\b(lda|limitada|s ?a|unipessoal|sociedade|soc|comercio|comercial|e filhos|filhos|sucrs?|sgps|plc|ltd|sl)\b/g,' ').replace(/\s+/g,' ').trim();
+function matchSupplier(rd,sups,rules,lines){
+  if(rd.nif){ const s=sups.find(x=>(x.nif||'').replace(/\s/g,'')===rd.nif); if(s) return {s,how:'nif'}; }
+  const head=ivNorm(lines.slice(0,15).map(l=>l.t).join(' '));
+  for(const r of rules) if(r.campo==='nome_fatura'&&r.valor&&head.indexOf(ivNorm(r.valor))>=0){ const s=sups.find(x=>x.id===r.fornecedorId); if(s) return {s,how:'regra'}; }
+  let best=null;
+  for(const s of sups){
+    const nm=ivNorm(s.nome); if(nm.length<4) continue;
+    const hn=ivNorm(rd.header);
+    if(head.indexOf(nm)>=0||(hn.length>=4&&nm.indexOf(hn)>=0)){ if(!best||nm.length>ivNorm(best.nome).length) best=s; }
+  }
+  return best?{s:best,how:'nome'}:null;
+}
+
+// Marca e modelo (equipamentos), a partir da linha do artigo.
+function ivBrandModel(line,known){
+  const words=String(line||'').replace(/[,;()]/g,' ').split(/\s+/).filter(Boolean);
+  const list=new Set(IV_BRANDS.concat((known||[]).map(ivFold)));
+  for(let i=0;i<words.length;i++){
+    const w=ivFold(words[i]);
+    if(list.has(w)){
+      let model='';
+      for(let j=i+1;j<Math.min(words.length,i+5);j++){ const t=words[j]; if(/[a-z]/i.test(t)&&/\d/.test(t)&&t.length>=3&&!/[,.]\d{2}$/.test(t)){ model=t; break; } }
+      return {marca:w.length<=3?words[i].toUpperCase():words[i].charAt(0).toUpperCase()+words[i].slice(1),modelo:model};
+    }
+  }
+  return {marca:'',modelo:''};
+}
+
+/* ---------- leitura de faturas: bibliotecas e leitura em cascata ---------- */
+// As bibliotecas vêm do jsDelivr e só são carregadas quando o utilizador abre "A partir de fatura"
+// (o OCR só quando é mesmo preciso). A fatura é lida no navegador: só é enviada quando o registo é criado.
+const iv={on:true};   // fica false enquanto o supabase/faturas.sql não for corrido (sem aprendizagem nem aviso de duplicado)
+const IV_MAX=15*1024*1024;
+const IV_LIBS={
+  pdf:'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs',
+  pdfWorker:'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs',
+  qr:'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
+  ocr:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'};
+const ivLibs={};
+function ivScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.async=true; s.crossOrigin='anonymous'; s.onload=()=>res(); s.onerror=()=>rej(new Error('LIB')); document.head.append(s); }); }
+function ivLib(k){
+  if(!ivLibs[k]){
+    let p;
+    if(k==='pdf') p=import(IV_LIBS.pdf).then(m=>{ m.GlobalWorkerOptions.workerSrc=IV_LIBS.pdfWorker; return m; });
+    else if(k==='qr') p=ivScript(IV_LIBS.qr).then(()=>window.jsQR);
+    else p=ivScript(IV_LIBS.ocr).then(()=>window.Tesseract);
+    ivLibs[k]=p.then(x=>{ if(!x) throw new Error('LIB'); return x; }).catch(()=>{ delete ivLibs[k]; throw new Error('LIB'); });
+  }
+  return ivLibs[k];
+}
+async function ivImageCanvas(file,maxSide){
+  let src;
+  try{ src=await createImageBitmap(file,{imageOrientation:'from-image'}); }
+  catch(e){
+    src=await new Promise((res,rej)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>{ URL.revokeObjectURL(u); res(im); }; im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('IMG')); }; im.src=u; });
+  }
+  const w0=src.width||src.naturalWidth, h0=src.height||src.naturalHeight, s=Math.min(1,maxSide/Math.max(w0,h0));
+  const cv=document.createElement('canvas'); cv.width=Math.max(1,Math.round(w0*s)); cv.height=Math.max(1,Math.round(h0*s));
+  const ctx=cv.getContext('2d',{willReadFrequently:true}); ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height); ctx.drawImage(src,0,0,cv.width,cv.height);
+  if(src.close) src.close();
+  return cv;
+}
+async function ivPdfCanvas(doc,p,maxSide){
+  const page=await doc.getPage(p), v1=page.getViewport({scale:1});
+  const vp=page.getViewport({scale:Math.min(3,maxSide/Math.max(v1.width,v1.height))});
+  const cv=document.createElement('canvas'); cv.width=Math.round(vp.width); cv.height=Math.round(vp.height);
+  const ctx=cv.getContext('2d',{willReadFrequently:true}); ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+  await page.render({canvasContext:ctx,viewport:vp}).promise;
+  return cv;
+}
+async function ivQr(cv){
+  try{
+    if('BarcodeDetector' in window){
+      const r=await new window.BarcodeDetector({formats:['qr_code']}).detect(cv);
+      for(const x of r){ const q=parseAtQr(x.rawValue); if(q) return q; }
+    }
+  }catch(e){}
+  const jsQR=await ivLib('qr');
+  const tryAt=c=>{ const d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height); const r=jsQR(d.data,c.width,c.height,{inversionAttempts:'dontInvert'}); return r?parseAtQr(r.data):null; };
+  let q=tryAt(cv); if(q) return q;
+  // o QR costuma estar no fundo da página: tenta também a metade de baixo, ampliada
+  const half=document.createElement('canvas'); half.width=cv.width; half.height=Math.round(cv.height/2);
+  half.getContext('2d',{willReadFrequently:true}).drawImage(cv,0,cv.height-half.height,cv.width,half.height,0,0,half.width,half.height);
+  return tryAt(half);
+}
+// Linhas de texto de um PDF, reconstruídas pela posição de cada pedaço de texto na página.
+async function ivPdfLines(doc){
+  const out=[], np=Math.min(doc.numPages,3);
+  for(let p=1;p<=np;p++){
+    const page=await doc.getPage(p), vp=page.getViewport({scale:1}), tc=await page.getTextContent();
+    const items=tc.items.filter(it=>it.str&&it.str.trim()).map(it=>({s:it.str,x:it.transform[4],y:it.transform[5],w:it.width||0,hh:Math.abs(it.transform[3])||8}));
+    items.sort((a,b)=>b.y-a.y||a.x-b.x);
+    const rows=[];
+    for(const it of items){ const r=rows.find(r=>Math.abs(r.y-it.y)<=Math.max(2,it.hh*0.45)); if(r) r.items.push(it); else rows.push({y:it.y,items:[it]}); }
+    rows.sort((a,b)=>b.y-a.y);
+    for(const r of rows){
+      r.items.sort((a,b)=>a.x-b.x);
+      let t='', end=null;
+      for(const it of r.items){ if(end!=null&&it.x-end>Math.max(1,it.hh*0.15)&&!/\s$/.test(t)) t+=' '; t+=it.s; end=it.x+it.w; }
+      t=t.replace(/\s+/g,' ').trim();
+      if(t) out.push({t,y:(p-1+Math.min(1,Math.max(0,1-r.y/vp.height)))/np});
+    }
+  }
+  return out;
+}
+async function ivOcr(canvases,onPct,ctl){
+  const T=await ivLib('ocr');
+  let page=0;
+  const w=await T.createWorker('por',1,{logger:m=>{ if(m.status==='recognizing text') onPct(Math.round((page+m.progress)/canvases.length*100)); }});
+  ctl.worker=w;
+  const out=[];
+  try{
+    for(;page<canvases.length;page++){
+      if(ctl.stop) break;
+      const cv=canvases[page], r=await w.recognize(cv), H=cv.height||1, ls=(r.data&&r.data.lines)||[];
+      if(ls.length) ls.forEach(l=>out.push({t:String(l.text||'').replace(/\s+/g,' ').trim(),y:(page+(l.bbox?l.bbox.y0/H:0))/canvases.length}));
+      else String((r.data&&r.data.text)||'').split('\n').forEach((t,k,a)=>out.push({t:t.trim(),y:(page+k/a.length)/canvases.length}));
+    }
+  }finally{ ctl.worker=null; try{ await w.terminate(); }catch(e){} }
+  return out.filter(l=>l.t);
+}
+// A cascata: QR code → texto do PDF → ler a imagem (OCR). step(passo, estado, extra) atualiza o ecrã de progresso.
+async function ivRead(file,step,ctl){
+  const isPdf=/pdf/i.test(file.type)||/\.pdf$/i.test(file.name);
+  const rd={origem:'manual',qr:null,lines:[],preview:null,isPdf};
+  let canv=[];
+  step('qr','run');
+  if(isPdf){
+    const pdfjs=await ivLib('pdf');
+    const doc=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+    try{
+      for(const p of [...new Set([1,doc.numPages])].slice(0,2)) canv.push(await ivPdfCanvas(doc,p,2000));
+      rd.preview=canv[0].toDataURL('image/jpeg',0.82);
+      for(const c of canv){ if(ctl.stop) return null; rd.qr=await ivQr(c); if(rd.qr) break; }
+      step('qr',rd.qr?'ok':'none');
+      if(ctl.stop) return null;
+      step('pdf','run');
+      rd.lines=await ivPdfLines(doc);
+      if(rd.lines.reduce((a,l)=>a+l.t.length,0)<30) rd.lines=[];
+      step('pdf',rd.lines.length?'ok':'none',rd.lines.length?null:'Sem texto (digitalizado)');
+    }finally{ try{ doc.destroy(); }catch(e){} }
+  } else {
+    const c=await ivImageCanvas(file,2000); canv=[c];
+    rd.preview=c.toDataURL('image/jpeg',0.82);
+    rd.qr=await ivQr(c);
+    step('qr',rd.qr?'ok':'none');
+    step('pdf','skip','É uma imagem');
+  }
+  if(rd.qr) rd.origem='qr'; else if(rd.lines.length) rd.origem='pdf';
+  if(rd.origem==='manual'){
+    if(ctl.stop) return null;
+    step('ocr','run',0);
+    rd.lines=await ivOcr(canv,p=>step('ocr','run',p),ctl);
+    if(ctl.stop) return null;
+    if(rd.lines.length) rd.origem='ocr';
+    step('ocr',rd.lines.length?'ok':'none');
+  } else step('ocr','skip');
+  return rd;
+}
+
+/* ---------- leitura de faturas: campos para o formulário ---------- */
+function ivFields(rd,sups){
+  const myNif=((profOf(me())||{}).nif)||'';
+  const qr=rd&&rd.qr, lines=(rd&&rd.lines)||[];
+  let f=interpretar(lines,{myNif});
+  const nif=qr&&nifValid(qr.nif)?qr.nif:f.nif;
+  const m=matchSupplier(Object.assign({},f,{nif}),sups,S.invoiceRules,lines);
+  const rules=m?S.invoiceRules.filter(r=>r.fornecedorId===m.s.id):[];
+  if(rules.length) f=interpretar(lines,{myNif,rules});
+  const o={origem:rd?rd.origem:'manual',nif,header:f.header,descLine:f.descLine,values:f.values,dates:f.dates,sup:m,rules,
+    total:f.total,cands:f.cands,data:f.data,doc:f.doc,tipo:f.tipo,desc:f.desc,descRule:null};
+  if(qr){
+    if(qr.total!=null) o.total={v:qr.total,conf:'certo',rule:null,qr:true};
+    o.cands=qr.iva!=null&&qr.total!=null?[{v:qr.total-qr.iva,tag:'sem IVA'},{v:qr.iva,tag:'IVA'}]:[];
+    if(qr.data) o.data={v:qr.data,conf:'certo',rule:null};
+    if(qr.doc) o.doc=qr.doc;
+    if(qr.tipo) o.tipo=qr.tipo;
+  }
+  o.docConf=o.doc?'certo':'';
+  // descrição aprendida: passa a ser proposta quando foi usada 2 vezes com este fornecedor
+  const rd2=rules.filter(r=>r.campo==='descricao'&&r.acertos>=1).sort((a,b)=>b.acertos-a.acertos)[0];
+  if(rd2){ o.desc=rd2.valor; o.descRule=rd2; }
+  return o;
+}
+
+/* ---------- leitura de faturas: aprender com as correções (por utilizador) ---------- */
+// Compara o que foi lido com o que ficou gravado. As regras guardam rótulos, nomes e descrições; nunca montantes.
+async function ivLearn(F,fin,supId){
+  if(!iv.on||!supId||F.origem==='manual') return;
+  const mine=S.invoiceRules.filter(r=>r.fornecedorId===supId);
+  const find=(c,v)=>mine.find(r=>r.campo===c&&r.valor===v);
+  const ops=[], now=Date.now();
+  const bump=(r,ok)=>Object.assign({},r,ok?{acertos:r.acertos+1,falhas:0}:{falhas:r.falhas+1,acertos:0},{atualizadoEm:now});
+  const judge=(r,ok)=>{ const b=bump(r,ok); ops.push(!ok&&b.falhas>=2?['del',r]:['put',b]); };
+  const neu=(campo,valor)=>{ if(valor&&!find(campo,valor)&&!ops.some(o=>o[1].campo===campo&&o[1].valor===valor)) ops.push(['put',{id:uid(),fornecedorId:supId,campo,valor,acertos:0,falhas:0,atualizadoEm:now}]); };
+  // total e data: o rótulo da linha onde estava o valor certo (não quando veio do QR code)
+  [['total',F.total,fin.total,F.values],['data',F.data,fin.data,F.dates]].forEach(([campo,lido,final,todos])=>{
+    if(!lido||lido.qr||final==null||F.origem==='qr') return;
+    if(lido.v===final){ if(lido.rule) judge(lido.rule,true); return; }
+    if(lido.rule) judge(lido.rule,false);
+    // se o valor aparece em várias linhas, fica o rótulo da linha de totais (ou a mais abaixo)
+    const c=(todos||[]).filter(x=>x.v===final&&x.label).sort((a,b)=>(b.rank||0)-(a.rank||0))[0];
+    if(c) neu(campo,c.label);
+  });
+  // nome do fornecedor tal como aparece na fatura, quando não foi encontrado pelo NIF
+  if(F.header&&(!F.sup||F.sup.how!=='nif'||F.sup.s.id!==supId)) neu('nome_fatura',F.header);
+  // descrição: proposta a partir da 2.ª vez que é usada com este fornecedor
+  if(fin.desc){
+    const ex=find('descricao',fin.desc);
+    if(ex) judge(ex,true);
+    else {
+      if(F.descRule) judge(F.descRule,false);
+      mine.filter(r=>r.campo==='descricao'&&r.acertos===0&&r!==F.descRule).forEach(r=>ops.push(['del',r]));
+      neu('descricao',fin.desc);
+    }
+  }
+  for(const [op,r] of ops){ try{ if(op==='put') await put('invoiceRules',r); else await del('invoiceRules',r.id); }catch(e){} }
+}
+async function ivForget(s){
+  const list=S.invoiceRules.filter(r=>r.fornecedorId===s.id);
+  for(const r of list) await del('invoiceRules',r.id);
+  toast('Regras de leitura de "'+s.nome+'" esquecidas');
+}
+
+/* ---------- leitura de faturas: ecrãs ---------- */
+const IV_OK='<svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2l2.3 2.3 4.7-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const IV_WARN='<svg viewBox="0 0 12 12" fill="none"><path d="M6 2.8v3.8M6 8.8v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+const IV_DOC='<svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M11 5h13l8 8v22H11z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M24 5v8h8" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M21.5 30V19m-4.5 4.5l4.5-4.5 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const IV_ORIG={qr:'Lido do QR code',pdf:'Lido do texto do PDF',ocr:'Lido da imagem',manual:'Preenchimento à mão'};
+function ivTag(kind,text){
+  const s=h('span',{class:'ivtag '+kind});
+  if(kind==='good'||kind==='warn'){ const i=h('span',{class:'ivi','aria-hidden':'true'}); i.innerHTML=kind==='good'?IV_OK:IV_WARN; s.append(i); }
+  s.append(text); return s;
+}
+const ivState=c=>c==='certo'?'good':(c==='verificar'?'warn':'');
+function ivF(o){
+  const id=o.id||'iv-'+o.k;
+  return h('div',{class:'f'+(o.full?' full':'')+(o.state?' iv-'+o.state:''),'data-when':o.when||null,hidden:o.hidden||null},
+    h('div',{class:'ivlab'},h('label',{for:id},o.label,o.req?h('span',{class:'req',text:' *','aria-hidden':'true'}):null),o.tag||null),
+    o.ctl,o.hint?h('span',{class:'hint',text:o.hint}):null,o.extra||null);
+}
+const ivIn=(k,val,extra)=>h('input',Object.assign({id:'iv-'+k,name:k,type:'text',autocomplete:'off',value:val==null?'':String(val)},extra||{}));
+const ivSel=(k,opts,val)=>{ const s=h('select',{id:'iv-'+k,name:k},opts.map(x=>h('option',{value:x.v,text:x.l}))); s.value=val; return s; };
+// último tipo de custo / categoria usado com o fornecedor
+function ivLastType(supId,inCat){
+  const c=S.costs.filter(x=>x.fornecedorId===supId&&typeOf(x.tipoId)&&typeOf(x.tipoId).ativo&&inCat(typeOf(x.tipoId))).sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0))[0];
+  return c?c.tipoId:'';
+}
+function ivLastCat(supId){
+  const q=S.equipment.filter(x=>x.fornecedorId===supId&&x.categoriaId&&S.categories.some(c=>c.id===x.categoriaId&&c.ativo)).sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0))[0];
+  return q?q.categoriaId:'';
+}
+
+// Passo 1: escolher a fatura (arrastar, escolher ou fotografar).
+function ivStart(t){
+  const isCost=t.kind==='cost';
+  const title=isCost?'Novo custo a partir de fatura':'Novo equipamento a partir de fatura';
+  const manual=()=>{ closeModal(); if(isCost) costForm(t.e); else equipmentForm(); };
+  const pick=h('input',{type:'file',accept:'application/pdf,.pdf,image/*',class:'phfile',tabindex:'-1','aria-hidden':'true',onchange:()=>{ const f=pick.files[0]; if(f) go(f); }});
+  const cam=h('input',{type:'file',accept:'image/*',capture:'environment',class:'phfile',tabindex:'-1','aria-hidden':'true',onchange:()=>{ const f=cam.files[0]; if(f) go(f); }});
+  const ico=h('span',{class:'ivdrop-i'}); ico.innerHTML=IV_DOC;
+  const drop=h('div',{class:'ivdrop',
+    ondragover:ev=>{ ev.preventDefault(); drop.classList.add('on'); },ondragleave:()=>drop.classList.remove('on'),
+    ondrop:ev=>{ ev.preventDefault(); drop.classList.remove('on'); const f=ev.dataTransfer&&ev.dataTransfer.files[0]; if(f) go(f); }},
+    ico,h('p',{class:'ivdrop-t',text:'Arraste a fatura para aqui'}),
+    h('p',{class:'sub',text:'PDF ou foto (JPG, PNG, HEIC), até 15 MB. Uma fatura de cada vez.'}),
+    h('div',{class:'ivdrop-b'},
+      h('button',{type:'button',class:'btn primary',text:'Escolher ficheiro',onclick:()=>pick.click()}),
+      h('button',{type:'button',class:'btn',text:'Fotografar fatura',onclick:()=>cam.click()})),pick,cam);
+  const how=[['QR code','Faturas portuguesas: dados exatos.'],['Texto do PDF','PDFs digitais, lidos num instante.'],['Ler a imagem','Fotos e digitalizações, alguns segundos.'],['À mão','Formulário com a fatura ao lado.']];
+  const body=h('div',{class:'ivstart'},
+    isCost?h('p',{class:'muted',style:'margin:0',text:'Evento: '+t.e.nome}):null,
+    drop,
+    h('div',null,h('h3',{class:'ivh3',text:'Como a fatura é lida'}),
+      h('ol',{class:'ivhow'},how.map((x,i)=>h('li',null,h('span',{class:'ivn',text:String(i+1)}),h('span',null,h('b',{text:x[0]}),h('span',{class:'sub',text:x[1]}))))),
+      h('p',{class:'sub',style:'margin:8px 0 0',text:'A fatura é lida no navegador e só é enviada quando o registo é criado.'})),
+    h('div',{class:'dfoot'},
+      h('button',{type:'button',class:'btn ghost',text:'Preencher à mão',onclick:manual}),
+      h('button',{type:'button',class:'btn',text:'Cancelar',onclick:closeModal})));
+  openModal(title,body);
+  async function go(file){
+    if(file.size>IV_MAX){ toast('A fatura tem '+fsize(file.size)+'; o máximo é 15 MB.',true); return; }
+    if(!/pdf|^image\//i.test(file.type||'')&&!/\.(pdf|jpe?g|png|heic|heif|webp)$/i.test(file.name)){ toast('Escolha um PDF ou uma imagem.',true); return; }
+    const ctl={stop:false,worker:null};
+    const names={qr:'QR code',pdf:'Texto do PDF',ocr:'Ler a imagem'}, rows={};
+    const bar=h('div',{class:'ivbar',role:'progressbar','aria-valuemin':'0','aria-valuemax':'100','aria-label':'A ler a imagem',hidden:true},h('i'));
+    const list=h('ol',{class:'ivprog'},Object.keys(names).map(k=>rows[k]=h('li',{class:'wait'},h('span',{class:'ivdot','aria-hidden':'true'}),h('span',{class:'ivpl',text:names[k]}),h('span',{class:'ivps',text:'À espera'}))));
+    const step=(k,st,extra)=>{
+      const r=rows[k]; if(!r) return;
+      r.className=st;
+      const txt={run:'A ler…',ok:'Encontrado',none:'Não encontrado',skip:'Não é preciso'}[st];
+      r.querySelector('.ivps').textContent=typeof extra==='string'?extra:(k==='ocr'&&st==='run'&&typeof extra==='number'?extra+'%':txt);
+      if(k==='ocr'){ bar.hidden=st!=='run'; if(typeof extra==='number'){ bar.firstChild.style.width=extra+'%'; bar.setAttribute('aria-valuenow',String(extra)); } }
+    };
+    const stop=()=>{ ctl.stop=true; if(ctl.worker){ try{ ctl.worker.terminate(); }catch(e){} } ivConfirm(t,file,null); };
+    body.replaceChildren(
+      h('div',{class:'ivfile'},h('b',{text:'A ler a fatura…'}),h('span',{class:'sub',text:file.name+' · '+fsize(file.size)})),
+      list,bar,
+      /^image\//.test(file.type||'')?h('p',{class:'sub',style:'margin:0',text:'Dica: fotografe a fatura plana, com boa luz e o total visível.'}):null,
+      h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Parar e preencher à mão',onclick:stop})));
+    let rd=null;
+    try{ rd=await ivRead(file,step,ctl); }
+    catch(e){
+      if(ctl.stop) return;
+      toast(e&&e.message==='LIB'?'Não foi possível carregar a leitura de faturas (sem ligação?). Preencha à mão com a fatura ao lado.':'Não foi possível ler esta fatura. Preencha à mão com a fatura ao lado.',true);
+      rd=null;
+    }
+    if(ctl.stop||!document.body.contains(body)) return;   // parou ou fechou a janela entretanto
+    ivConfirm(t,file,rd);
+  }
+}
+
+// Passo 2: confirmar. Formulário preenchido, com a fatura ao lado e a indicação de como foi lido cada campo.
+function ivConfirm(t,file,rd){
+  const isCost=t.kind==='cost';
+  const cat=isCost?ownerOf(t.e):me(), inCat=x=>ownerOf(x)===cat;
+  const sups=S.suppliers.filter(s=>inCat(s)&&s.ativo).sort((a,b)=>coll.compare(a.nome,b.nome));
+  const F=ivFields(rd,sups);
+  const supInit=F.sup?F.sup.s.id:(F.header?NEW:'');
+  const supTag=F.sup?(F.sup.how==='nif'?ivTag('good','Encontrado pelo NIF'):ivTag('warn','Ligado pelo nome')):(F.header?ivTag('warn','Fornecedor novo'):null);
+  const docType=F.tipo, paid=docType==='FR'||docType==='FS';
+  const obj=URL.createObjectURL(file);
+  const isImg=/^image\//.test(file.type||'');
+  // fatura ao lado (no telemóvel fica atrás do botão "Ver fatura")
+  const pvInner=F.origem!=='manual'&&rd&&rd.preview?h('img',{src:rd.preview,alt:'Fatura '+file.name}):
+    (isImg?h('img',{src:obj,alt:'Fatura '+file.name}):h('iframe',{src:obj,title:'Fatura '+file.name}));
+  const pv=h('div',{class:'ivpv'},pvInner,h('a',{class:'sub',href:obj,target:'_blank',rel:'noopener',text:'Abrir noutro separador'}));
+  const pvBtn=h('button',{type:'button',class:'btn ivpvbtn','aria-expanded':'false',text:'Ver fatura',onclick:()=>{ const o=pv.classList.toggle('open'); pvBtn.setAttribute('aria-expanded',String(o)); pvBtn.textContent=o?'Esconder fatura':'Ver fatura'; }});
+  // total com os outros valores encontrados em botões
+  const tot=F.total;
+  const totTag=tot?(tot.qr?ivTag('good','Do QR code'):(tot.conf==='certo'?ivTag('good',tot.rule&&tot.rule.acertos>=2?'Regra aprendida':'Base + IVA = total'):ivTag('warn','Verifique o valor'))):null;
+  const valIn=ivIn('valor',tot?toInput(tot.v):'',{inputmode:'decimal',class:'ivmoney'});
+  const chips=F.cands.length?h('div',{class:'ivchips'},h('span',{class:'sub',text:'Outros valores na fatura:'}),
+    F.cands.map(c=>h('button',{type:'button',class:'ivchip','aria-pressed':'false',onclick:ev=>{
+      valIn.value=toInput(c.v); valIn.dispatchEvent(new Event('input',{bubbles:true}));
+      chips.querySelectorAll('.ivchip').forEach(b=>b.setAttribute('aria-pressed',String(b===ev.currentTarget)));
+    }},money(c.v)+(c.tag?' · '+c.tag:'')))):null;
+  // fornecedor: NIF para a ficha
+  const nifBox=h('input',{type:'checkbox',id:'iv-savenif',checked:true});
+  const nifNote=h('label',{class:'ivnote',for:'iv-savenif'},nifBox,h('span',{class:'ivnote-t'}));
+  const nifUsed=n=>S.suppliers.some(x=>inCat(x)&&(x.nif||'')===n);
+  const updNif=form=>{
+    const sid=form.elements.fornecedorId.value, s=sid&&sid!==NEW?S.suppliers.find(x=>x.id===sid):null;
+    const show=!!(F.nif&&s&&!s.nif&&!nifUsed(F.nif));
+    nifNote.hidden=!show;
+    if(show) nifNote.querySelector('.ivnote-t').replaceChildren('Este fornecedor ainda não tem NIF. Guardar o NIF ',h('b',{class:'mono',text:F.nif}),' na ficha, para a próxima fatura ser reconhecida pelo NIF.');
+  };
+  const newSupHint=F.nif&&!nifUsed(F.nif)?'Fica em Configurações > Fornecedores, já com o NIF '+F.nif+'.':'Fica em Configurações > Fornecedores.';
+  // duplicado (mesmo nº de documento e NIF)
+  let dup=null;
+  if(iv.on&&F.doc){
+    const same=x=>x.docRef&&x.docRef===F.doc&&(!F.nif||!x.docNif||x.docNif===F.nif);
+    const c=S.costs.find(same), q=S.equipment.find(same);
+    if(c){ const e=evOf(c.eventoId); dup=h('div',{class:'notice'},'Esta fatura ('+F.doc+') já foi usada no custo "'+c.descricao+'"'+(e?' de '+e.nome:'')+'. ',e?h('a',{href:'#evento-'+e.id,onclick:closeModal,text:'Ver'}):null); }
+    else if(q) dup=h('div',{class:'notice'},'Esta fatura ('+F.doc+') já foi usada no equipamento "'+q.nome+'". ',h('a',{href:'#equipamento-'+q.id,onclick:closeModal,text:'Ver'}));
+  }
+  const supCombo=(label,create,field)=>comboEl({k:'fornecedorId',label,searchPlaceholder:'Pesquisar fornecedor ou NIF',
+    options:[{v:'',l:isCost?'Sem fornecedor':'Sem loja'}].concat(sups.map(s=>({v:s.id,l:s.nome,sub:[s.nif,supUsage(s.id)].filter(Boolean).join(' · ')}))),create:{label:create,field}},'iv-fornecedorId',supInit);
+  const err=h('p',{class:'form-err',role:'alert',hidden:true});
+  const form=h('form',{class:'form ivform',novalidate:true});
+  let fields;
+  if(isCost){
+    const tipoInit=F.sup?ivLastType(F.sup.s.id,inCat):'';
+    const types=S.types.filter(x=>inCat(x)&&x.ativo).sort((a,b)=>coll.compare(a.nome,b.nome));
+    fields=[
+      ivF({k:'valor',label:'Valor total (€)',req:true,full:true,state:tot?ivState(tot.conf):'',tag:totTag,ctl:valIn,extra:chips}),
+      ivF({k:'descricao',label:'Descrição',req:true,full:true,state:F.desc?(F.descRule?'':'warn'):'',tag:F.desc?(F.descRule?ivTag('info','Sugerida'):ivTag('warn','Da 1.ª linha, a verificar')):null,ctl:ivIn('descricao',F.desc)}),
+      ivF({k:'fornecedorId',label:'Fornecedor',full:true,state:F.sup?(F.sup.how==='nif'?'good':'warn'):'',tag:supTag,ctl:supCombo('Fornecedor','+ Novo fornecedor…','novoFornecedor'),extra:nifNote}),
+      ivF({k:'novoFornecedor',label:'Nome do novo fornecedor',req:true,full:true,when:'fornecedorId='+NEW,hidden:supInit!==NEW,ctl:ivIn('novoFornecedor',F.sup?'':F.header),hint:newSupHint}),
+      ivF({k:'data',label:'Data',req:true,state:F.data?ivState(F.data.conf):'',tag:F.data?(F.data.conf==='certo'?ivTag('good','Data de emissão'):ivTag('warn','A verificar')):null,ctl:ivIn('data',F.data?F.data.v:todayISO(),{type:'date'})}),
+      ivF({k:'docRef',label:'Nº do documento',state:F.doc?'good':'',tag:F.doc?ivTag('good',docType==='FR'?'Fatura-recibo':docType==='FS'?'Fatura simplificada':'Fatura'):null,ctl:ivIn('docRef',F.doc)}),
+      ivF({k:'tipoId',label:'Tipo de custo',req:true,tag:tipoInit?ivTag('info','Sugerido'):null,hint:tipoInit?'Último tipo usado com este fornecedor.':null,
+        ctl:comboEl({k:'tipoId',label:'Tipo de custo',searchPlaceholder:'Pesquisar tipo de custo',options:types.map(x=>({v:x.id,l:x.nome})),create:{label:'+ Novo tipo de custo…',field:'novoTipo'}},'iv-tipoId',tipoInit)}),
+      ivF({k:'pagamento',label:'Pagamento',ctl:ivSel('pagamento',PAG_OPTS,paid?'pago':'nao_pago'),hint:paid?(docType==='FR'?'Fatura-recibo: entra como paga.':'Fatura simplificada: entra como paga.'):(docType==='FT'?'Fatura: fica por pagar.':null)}),
+      ivF({k:'novoTipo',label:'Nome do novo tipo de custo',req:true,full:true,when:'tipoId='+NEW,hidden:true,ctl:ivIn('novoTipo','')}),
+      ivF({k:'valorPago',label:'Valor já pago (€)',full:true,when:'pagamento=parcial',hidden:true,ctl:ivIn('valorPago','',{inputmode:'decimal'})})];
+  } else {
+    const bm=ivBrandModel(F.descLine,S.equipment.map(q=>q.marca).filter(Boolean));
+    // o nome fica sem a marca e o modelo, que vão para os seus campos
+    const nomeIni=bm.marca&&F.desc?(F.desc.split(/\s+/).filter(w=>ivFold(w)!==ivFold(bm.marca)&&w!==bm.modelo).join(' ').trim()||F.desc):F.desc;
+    const catInit=F.sup?ivLastCat(F.sup.s.id):'';
+    const cats=S.categories.filter(c=>inCat(c)&&c.ativo).sort((a,b)=>coll.compare(a.nome,b.nome));
+    const dIni=F.data?F.data.v:todayISO();
+    const gOpts=[{v:'36',l:'3 anos'},{v:'24',l:'2 anos'},{v:'18',l:'18 meses'},{v:'12',l:'1 ano'},{v:'60',l:'5 anos'},{v:'0',l:'Sem garantia'}];
+    fields=[
+      ivF({k:'nome',label:'Nome',req:true,full:true,state:F.desc?'warn':'',tag:F.desc?ivTag('warn','Da 1.ª linha, a verificar'):null,ctl:ivIn('nome',nomeIni)}),
+      ivF({k:'marca',label:'Marca',state:bm.marca?'warn':'',tag:bm.marca?ivTag('warn','A verificar'):null,ctl:ivIn('marca',bm.marca)}),
+      ivF({k:'modelo',label:'Modelo',state:bm.modelo?'warn':'',tag:bm.modelo?ivTag('warn','A verificar'):null,ctl:ivIn('modelo',bm.modelo)}),
+      ivF({k:'fornecedorId',label:'Onde comprou',full:true,state:F.sup?(F.sup.how==='nif'?'good':'warn'):'',tag:supTag,ctl:supCombo('Onde comprou','+ Nova loja…','novoFornecedor'),extra:nifNote}),
+      ivF({k:'novoFornecedor',label:'Nome da nova loja',req:true,full:true,when:'fornecedorId='+NEW,hidden:supInit!==NEW,ctl:ivIn('novoFornecedor',F.sup?'':F.header),hint:newSupHint}),
+      ivF({k:'valor',label:'Preço (€)',req:true,full:true,state:tot?ivState(tot.conf):'',tag:totTag,ctl:valIn,extra:chips}),
+      ivF({k:'data',label:'Data de compra',req:true,state:F.data?ivState(F.data.conf):'',tag:F.data?(F.data.conf==='certo'?ivTag('good','Data de emissão'):ivTag('warn','A verificar')):null,ctl:ivIn('data',dIni,{type:'date'})}),
+      ivF({k:'garantiaMeses',label:'Garantia',tag:ivTag('info','Calculada'),hint:'Pela data de compra; pode somar garantia comercial na ficha.',ctl:ivSel('garantiaMeses',gOpts,String(legalMonths(dIni)))}),
+      ivF({k:'categoriaId',label:'Categoria',full:true,tag:catInit?ivTag('info','Sugerida'):null,hint:catInit?'Última categoria usada com esta loja.':null,
+        ctl:comboEl({k:'categoriaId',label:'Categoria',searchPlaceholder:'Pesquisar categoria',options:[{v:'',l:'Sem categoria'}].concat(cats.map(c=>({v:c.id,l:c.nome}))),create:{label:'+ Nova categoria…',field:'novaCategoria'}},'iv-categoriaId',catInit)}),
+      ivF({k:'novaCategoria',label:'Nome da nova categoria',req:true,full:true,when:'categoriaId='+NEW,hidden:true,ctl:ivIn('novaCategoria','')}),
+      ivF({k:'docRef',label:'Nº do documento',full:true,state:F.doc?'good':'',tag:F.doc?ivTag('good',docType==='FR'?'Fatura-recibo':docType==='FS'?'Fatura simplificada':'Fatura'):null,ctl:ivIn('docRef',F.doc)})];
+  }
+  form.append(...fields,err,h('div',{class:'dfoot'},
+    h('span',{class:'sub ivfoot',text:'Ao criar, a fatura fica anexada'+(isCost?' ao custo, em Faturas':' ao equipamento, em Fatura')+', e só então é compactada.'}),
+    h('button',{type:'button',class:'btn',text:'Cancelar',onclick:closeModal}),
+    h('button',{type:'submit',class:'btn primary',text:isCost?'Criar custo':'Criar equipamento'})));
+  // ao mexer num campo, deixa de estar marcado como "lido"
+  const touched=new Set();
+  const onEdit=ev=>{
+    const el=ev.target, f=el&&el.closest&&el.closest('.f'); if(!f||!el.name) return;
+    touched.add(el.name);
+    if(el.id!=='iv-savenif'){ f.classList.remove('iv-good','iv-warn'); const tg=f.querySelector('.ivlab .ivtag'); if(tg&&!tg.classList.contains('info')) tg.remove(); }
+    form.querySelectorAll('[data-when]').forEach(w=>{ const p=w.getAttribute('data-when').split('='); w.hidden=(form.elements[p[0]].value!==p[1]); });
+    if(el.name==='fornecedorId') updNif(form);
+    if(!isCost&&el.name==='data'&&!touched.has('garantiaMeses')&&form.elements.data.value) form.elements.garantiaMeses.value=String(legalMonths(form.elements.data.value));
+  };
+  form.addEventListener('input',onEdit); form.addEventListener('change',onEdit);
+  form.addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    const v={}; Array.from(form.elements).forEach(el=>{ if(el.name) v[el.name]=el.type==='checkbox'?el.checked:String(el.value).trim(); });
+    const btn=form.querySelector('button[type=submit]'); btn.disabled=true;
+    let msg; try{ msg=await save(v); }catch(ex){ msg=errMsg(ex); }
+    btn.disabled=false;
+    if(msg){ err.textContent=msg; err.hidden=false; }
+  });
+  async function save(v){
+    const val=parseMoney(v.valor);
+    // fornecedor: existente (com o NIF lido, se aceite) ou novo, já com o NIF
+    let fornecedorId=v.fornecedorId||null, novoForn=null, comNif=null;
+    if(fornecedorId===NEW){
+      if(!v.novoFornecedor) return isCost?'Indique o nome do novo fornecedor.':'Indique o nome da nova loja.';
+      const ex=S.suppliers.find(x=>inCat(x)&&coll.compare(x.nome,v.novoFornecedor)===0);
+      if(ex){ if(!ex.ativo) return 'Já existe um fornecedor inativo com este nome. Ative-o em Configurações ou use outro nome.'; fornecedorId=ex.id; }
+      else { novoForn={id:uid('f'),nome:v.novoFornecedor,nif:F.nif&&!nifUsed(F.nif)?F.nif:'',telefone:'',email:'',ativo:true,criadoEm:Date.now(),dono:acc.on?cat:null}; fornecedorId=novoForn.id; }
+    } else if(fornecedorId){
+      const s=supOf(fornecedorId); if(!s||!s.ativo) return 'Escolha um fornecedor ativo.';
+      if(F.nif&&!s.nif&&!nifUsed(F.nif)&&!nifNote.hidden&&nifBox.checked) comNif=Object.assign({},s,{nif:F.nif});
+    }
+    const docRef=v.docRef||'', doc=iv.on&&docRef?{docRef,docNif:F.nif||''}:{};
+    if(isCost){
+      if(val==null||isNaN(val)||val<=0) return 'O valor tem de ser superior a zero, com no máximo duas casas decimais.';
+      if(!v.descricao) return 'Indique a descrição da despesa.';
+      if(!v.data) return 'Indique a data da despesa.';
+      if(!v.tipoId) return 'Escolha o tipo de custo.';
+      let tipoId=v.tipoId, novoTipo=null;
+      if(tipoId===NEW){
+        if(!v.novoTipo) return 'Indique o nome do novo tipo de custo.';
+        const ex=S.types.find(x=>inCat(x)&&coll.compare(x.nome,v.novoTipo)===0);
+        if(ex){ if(!ex.ativo) return 'Já existe um tipo de custo inativo com este nome. Ative-o em Configurações ou use outro nome.'; tipoId=ex.id; }
+        else { novoTipo={id:uid('t'),nome:v.novoTipo,ativo:true,dono:acc.on?cat:null}; tipoId=novoTipo.id; }
+      } else { const tt=typeOf(tipoId); if(!tt||!tt.ativo) return 'Escolha um tipo de custo ativo.'; }
+      const pg=payFromForm(v,val); if(pg.err) return pg.err;
+      if(novoTipo) await put('types',novoTipo);
+      if(novoForn) await put('suppliers',novoForn);
+      if(comNif){ try{ await put('suppliers',comNif); }catch(e){ toast('O NIF não foi guardado no fornecedor: '+errMsg(e),true); } }
+      const c=Object.assign({id:uid('c'),eventoId:t.e.id,descricao:v.descricao,valorCent:val,data:v.data,tipoId,fornecedorId,notas:'',pagamento:pg.estado,valorPagoCent:pg.pago,criadoEm:Date.now()},doc);
+      await put('costs',c);
+      closeModal(); URL.revokeObjectURL(obj);
+      toast('Custo criado a partir da fatura');
+      ivLearn(F,{total:val,data:v.data,desc:v.descricao},fornecedorId).catch(()=>{});
+      if(!att.missing){ ui.attOpen=c.id; render(); addFiles(costTarget(c),'fatura',[file]); }
+    } else {
+      if(!v.nome) return 'Indique o nome do equipamento.';
+      if(val==null||isNaN(val)||val<0) return 'Indique o preço, com no máximo duas casas decimais.';
+      if(!v.data) return 'Indique a data de compra.';
+      if(v.data>todayISO()) return 'A data de compra não pode ser no futuro.';
+      let categoriaId=v.categoriaId||null, novaCat=null;
+      if(categoriaId===NEW){
+        if(!v.novaCategoria) return 'Indique o nome da nova categoria.';
+        const ex=S.categories.find(x=>inCat(x)&&coll.compare(x.nome,v.novaCategoria)===0);
+        if(ex) categoriaId=ex.id; else { novaCat={id:uid(),nome:v.novaCategoria,ativo:true,dono:acc.on?cat:null}; categoriaId=novaCat.id; }
+      }
+      if(novaCat) await put('categories',novaCat);
+      if(novoForn) await put('suppliers',novoForn);
+      if(comNif){ try{ await put('suppliers',comNif); }catch(e){ toast('O NIF não foi guardado na loja: '+errMsg(e),true); } }
+      const q=Object.assign({id:uid(),nome:v.nome,categoriaId,fornecedorId,marca:v.marca,modelo:v.modelo,numeroSerie:'',dataCompra:v.data,precoCent:val,condicao:'novo',
+        garantiaMeses:+v.garantiaMeses,garantiaComercialAte:null,estado:'em_uso',notas:'',criadoEm:Date.now()},doc);
+      await put('equipment',q);
+      closeModal(); URL.revokeObjectURL(obj);
+      toast('Equipamento criado a partir da fatura');
+      location.hash='equipamento-'+q.id;
+      ivLearn(F,{total:val,data:v.data,desc:v.nome},fornecedorId).catch(()=>{});
+      if(!eq.attMissing) addFiles(eqTarget(q),'fatura',[file]);
+    }
+  }
+  const head=h('div',{class:'ivhead'},
+    h('span',{class:'ivorig'},IV_ORIG[F.origem]||IV_ORIG.manual),
+    h('span',{class:'sub',text:(isCost?'Evento: '+t.e.nome+' · ':'')+file.name}));
+  const body=h('div',{class:'ivc'},head,
+    F.origem==='manual'?h('div',{class:'notice info'},'Não foi possível ler os dados desta fatura. Preencha à mão, com a fatura ao lado.'):null,
+    dup,pvBtn,h('div',{class:'ivgrid'},pv,form));
+  openModal(isCost?'Confirmar custo':'Confirmar equipamento',body,true);
+  const dlg=document.querySelector('#modal-root .dialog'); if(dlg) dlg.classList.add('ivwide');
+  updNif(form);
+}
+
 /* ---------- perfil ---------- */
 function viewProfile(){
   const p=profOf(me())||{nome:'',email:sync.email};
@@ -2843,12 +3567,20 @@ function viewProfile(){
   const nameForm=h('form',{class:'form',novalidate:true},
     h('div',{class:'f'},h('label',{for:'pf-nome',text:'Nome'}),h('input',{id:'pf-nome',type:'text',autocomplete:'name',value:p.nome})),
     h('div',{class:'f'},h('label',{for:'pf-email',text:'Email'}),h('input',{id:'pf-email',type:'email',value:sync.email,readonly:true,style:'background:var(--sunk);color:var(--muted)'})),
+    h('div',{class:'f'},h('label',{for:'pf-nif',text:'NIF (opcional)'}),h('input',{id:'pf-nif',type:'text',inputmode:'numeric',autocomplete:'off',value:p.nif||''}),
+      h('span',{class:'hint',text:'Usado na leitura de faturas para não confundir o seu NIF (cliente) com o do fornecedor. Visível a quem partilha consigo.'})),
     nameErr,h('div',{class:'dfoot'},h('button',{type:'submit',class:'btn primary',text:'Guardar'})));
   nameForm.addEventListener('submit',async ev=>{
     ev.preventDefault();
-    const nome=$('#pf-nome').value.trim();
+    const nome=$('#pf-nome').value.trim(), nif=$('#pf-nif').value.replace(/\s/g,'');
     if(!nome){ nameErr.textContent='Indique o seu nome.'; nameErr.hidden=false; return; }
-    const r=await sb.from('perfis').update({nome}).eq('id',me());
+    if(nif&&!nifValid(nif)){ nameErr.textContent='NIF inválido: são 9 dígitos e o último é um dígito de controlo.'; nameErr.hidden=false; return; }
+    // a coluna nif só existe depois de correr o supabase/faturas.sql: sem ela, guarda só o nome
+    let r=await sb.from('perfis').update({nome,nif:nif||null}).eq('id',me());
+    if(r.error&&(r.error.code==='PGRST204'||/nif/.test(r.error.message||''))){
+      r=await sb.from('perfis').update({nome}).eq('id',me());
+      if(!r.error&&nif){ nameErr.textContent='Nome guardado. Para guardar o NIF, corra o ficheiro supabase/faturas.sql no Supabase.'; nameErr.hidden=false; await reload(['profiles']); render(); return; }
+    }
     if(r.error){ nameErr.textContent=errMsg(r.error); nameErr.hidden=false; return; }
     sb.auth.updateUser({data:{nome}}).catch(()=>{});
     await reload(['profiles']); render(); toast('Perfil atualizado');
@@ -2940,7 +3672,9 @@ function viewSuppliers(){
         h('tbody',null,list.map(s=>{
           const cs=S.costs.filter(c=>c.fornecedorId===s.id);
           return h('tr',null,
-            h('td',{style:'font-weight:500;overflow-wrap:anywhere',text:s.nome}),
+            h('td',{style:'overflow-wrap:anywhere'},h('div',{style:'font-weight:500',text:s.nome}),
+              (()=>{ const n=S.invoiceRules.filter(r=>r.fornecedorId===s.id).length; return n?h('div',{class:'sub'},'Leitura de faturas: '+n+(n===1?' regra aprendida · ':' regras aprendidas · '),
+                h('button',{type:'button',class:'linkbtn',text:'Esquecer',onclick:()=>confirmModal({title:'Esquecer regras de leitura',text:'Apagar as '+n+' regras que a app aprendeu com as suas correções nas faturas de "'+s.nome+'"? A leitura das próximas faturas volta ao comportamento geral. As regras de outras pessoas não mudam.',label:'Esquecer',onConfirm:()=>ivForget(s)})})):null; })()),
             h('td',{style:'font-family:var(--mono);white-space:nowrap',text:s.nif||'—'}),
             h('td',null,[s.email,s.telefone].filter(Boolean).map(x=>h('div',{class:'sub',text:x}))),
             h('td',{class:'num',text:String(cs.length)}),h('td',{class:'num',text:money(sum(cs))}),
