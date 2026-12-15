@@ -376,7 +376,7 @@ main{min-width:0;display:flex;flex-direction:column;gap:20px}
 .attw{display:flex;flex-direction:column;gap:16px}
 .tbl tr.open td{background:var(--sunk)}
 .tbl tr.attrow>td{background:var(--sunk);padding:14px 16px;border-bottom:1px solid var(--line)}
-.tbl .btn.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-soft)}
+.btn.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-soft)}
 .attchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .attchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:28px;padding:2px 10px 2px 4px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--fg);font:inherit;font-size:.78rem;cursor:pointer;text-align:left}
 .attchip:hover{border-color:var(--accent);color:var(--accent)}
@@ -694,7 +694,7 @@ function metrics(e,list){
 }
 
 /* ---------- estado da interface ---------- */
-const ui={evQ:'',evState:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,fOpen:false,attOpen:null,dper:'tudo',dashSeen:false,animT:0};
+const ui={evQ:'',evState:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,fOpen:false,attOpen:null,attShow:(function(){ try{ return localStorage.getItem('attShow')==='1'; }catch(e){ return false; } })(),dper:'tudo',dashSeen:false,animT:0};
 function route(){
   const x=location.hash.replace(/^#/,'');
   if(x.indexOf('evento-')===0) return {name:'evento',id:x.slice(7)};
@@ -1190,7 +1190,9 @@ function tabCustos(e,list,locked,all,isF,fm,g){
   return h('section',{class:'card'},
     h('div',{class:'card-h'},h('h2',{text:'Custos'}),locked?null:h('button',{class:'btn primary',text:'Adicionar custo',onclick:add})),
     h('div',{class:'toolbar',style:'margin-bottom:12px'},
-      h('div',{class:'grow'},h('input',{id:'c-q',type:'search',placeholder:'Pesquisar por descrição',value:ui.cq,'aria-label':'Pesquisar custos',oninput:ev=>{ui.cq=ev.target.value;render();}})),flt),
+      h('div',{class:'grow'},h('input',{id:'c-q',type:'search',placeholder:'Pesquisar por descrição',value:ui.cq,'aria-label':'Pesquisar custos',oninput:ev=>{ui.cq=ev.target.value;render();}})),
+      all.some(c=>attOf(c.id).length)?h('button',{type:'button',id:'att-show',class:'btn'+(ui.attShow?' on':''),'aria-pressed':String(ui.attShow),title:'Mostrar ou esconder os ficheiros anexados debaixo de cada custo',text:'Anexos na lista',onclick:()=>{ ui.attShow=!ui.attShow; try{ localStorage.setItem('attShow',ui.attShow?'1':'0'); }catch(e){} render(); }}):null,
+      flt),
     isF?h('p',{class:'sub',style:'margin-bottom:12px',text:'Filtros ativos: '+list.length+' de '+all.length+' despesas ('+money(fm.total)+' de '+money(g.total)+').'}):null,
     !rows.length?empty(all.length?'Nenhuma despesa corresponde aos filtros':'Este evento ainda não tem despesas',all.length?null:(locked?null:'Adicione a primeira despesa para ver os indicadores.'),!all.length&&!locked?h('button',{class:'btn primary',text:'Adicionar custo',onclick:add}):null):
     h('div',{class:'tscroll'},h('table',{class:'tbl'},
@@ -1433,6 +1435,7 @@ window.addEventListener('beforeunload',ev=>{ if(att.jobs.length){ ev.preventDefa
 /* interface */
 // Anexos visíveis logo na lista de custos, sem abrir nada: um botão por ficheiro (PDF e imagens abrem num separador).
 function attChips(c){
+  if(!ui.attShow) return null; // opcional: por defeito a lista fica recolhida
   const l=attOf(c.id); if(!l.length) return null;
   const T=Object.fromEntries(ATT_TYPES.map(t=>[t.k,t.one]));
   return h('div',{class:'attchips'},l.map(a=>{
