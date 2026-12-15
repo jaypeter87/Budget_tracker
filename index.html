@@ -88,6 +88,10 @@ main{min-width:0;display:flex;flex-direction:column;gap:20px}
 .form-ok{color:var(--good);background:var(--good-soft);padding:8px 12px;border-radius:var(--r)}
 .linkbtn{border:0;background:none;padding:0;color:var(--accent);cursor:pointer;text-decoration:underline;font-size:.85rem}
 .danger-card{border-color:var(--bad-soft)}
+.shsug{background:var(--sunk);border-radius:10px;padding:8px 12px}
+.shsug .member{border-color:var(--line)}
+.shsug .member:last-child{border-bottom:0}
+.shsug-h{text-transform:uppercase;letter-spacing:.06em;padding:2px 0 4px}
 .notice.good{background:var(--good-soft);color:var(--good)}
 .notice.bad{background:var(--bad-soft);color:var(--bad)}
 .dtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
@@ -2653,6 +2657,14 @@ function budgetForm(b){
 
 /* ---------- partilha do evento ---------- */
 // Todos os participantes podem partilhar; só o dono remove pessoas. A procura da conta pelo email é feita no Supabase.
+// Pessoas com quem já partilho eventos, equipamentos ou orçamentos (os perfis visíveis são só esses).
+function shareSuggestions(e,k){
+  const cur=new Set(membersOf(e,k)), count={};
+  const add=(x,kk)=>{ const ids=membersOf(x,kk); if(!ids.includes(me())) return; ids.forEach(id=>{ if(id!==me()) count[id]=(count[id]||0)+1; }); };
+  S.events.forEach(x=>add(x,'event')); S.equipment.forEach(x=>add(x,'eq')); S.budgets.forEach(x=>add(x,'budget'));
+  return S.profiles.filter(p=>p.id!==me()&&!cur.has(p.id)&&p.email)
+    .map(p=>({p,n:count[p.id]||0})).sort((a,c)=>(c.n-a.n)||coll.compare(a.p.nome||a.p.email,c.p.nome||c.p.email));
+}
 function shareModal(e,k){
   k=k||'event'; const C=SH[k];
   const owner=isOwner(e);
@@ -2668,25 +2680,47 @@ function shareModal(e,k){
   };
   fill();
   const err=h('p',{class:'form-err',role:'alert',hidden:true});
-  const inp=h('input',{id:'sh-email',type:'email',autocomplete:'off',inputmode:'email',placeholder:'nome@exemplo.pt',style:'flex:1;min-width:0'});
+  const inp=h('input',{id:'sh-email',type:'text',autocomplete:'off',inputmode:'email',placeholder:'Nome ou email da pessoa',style:'flex:1;min-width:0'});
   const form=h('form',{class:'form single',novalidate:true},
-    h('div',{class:'f'},h('label',{for:'sh-email',text:'Email da pessoa'}),
+    h('div',{class:'f'},h('label',{for:'sh-email',text:'Pessoa'}),
       h('div',{style:'display:flex;gap:8px'},inp,h('button',{type:'submit',class:'btn primary',text:'Adicionar'}))),err);
-  form.addEventListener('submit',async ev=>{
-    ev.preventDefault();
-    const email=inp.value.trim();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent='Indique um email válido.'; err.hidden=false; return; }
+  // sugestões por baixo do campo: filtradas pelo que se escreve, um clique partilha
+  const sugW=h('div',{class:'shsug'});
+  const fillSug=()=>{
+    const q=fold(inp.value.trim()), all=shareSuggestions(e,k);
+    const list2=all.filter(x=>!q||fold((x.p.nome||'')+' '+x.p.email).indexOf(q)>=0).slice(0,6);
+    sugW.hidden=!list2.length;
+    sugW.replaceChildren(h('div',{class:'sub shsug-h',text:q?'Pessoas encontradas':'Com quem já partilha'}),
+      ...list2.map(x=>h('div',{class:'member'},avEl(x.p.id),
+        h('div',{class:'mi'},h('div',{style:'font-weight:500',text:x.p.nome||x.p.email}),
+          h('div',{class:'sub',text:x.p.email+(x.n?' · '+x.n+(x.n===1?' partilha':' partilhas')+' em comum':'')})),
+        h('button',{type:'button',class:'btn sm',text:'Adicionar',onclick:()=>share(x.p.email)}))));
+  };
+  async function share(email){
     const btn=form.querySelector('button[type=submit]'); btn.disabled=true; err.hidden=true;
     const r=await sb.rpc(C.add,{[C.p]:String(e.id),p_email:email});
     btn.disabled=false;
     if(r.error){ err.textContent=errMsg(r.error); err.hidden=false; return; }
     inp.value='';
-    await reload(C.kinds); fill();
+    await reload(C.kinds); fill(); fillSug();
     toast(({eq:'Equipamento',budget:'Orçamento'}[k]||'Evento')+' partilhado com '+((r.data&&(r.data.nome||r.data.email))||email));
+  }
+  inp.addEventListener('input',fillSug);
+  form.addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    const email=inp.value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+      // escreveu um nome: se só uma sugestão corresponde, usa-a
+      const m=shareSuggestions(e,k).filter(x=>email&&fold((x.p.nome||'')+' '+x.p.email).indexOf(fold(email))>=0);
+      if(m.length===1){ share(m[0].p.email); return; }
+      err.textContent=m.length>1?'Há várias pessoas com este nome: escolha nas sugestões.':'Indique um email válido.'; err.hidden=false; return;
+    }
+    share(email);
   });
+  fillSug();
   openModal('Partilhar “'+e.nome+'”',h('div',{style:'display:flex;flex-direction:column;gap:16px'},
     h('p',{class:'muted',text:({eq:'Quem participa vê e edita este equipamento, os documentos e as avarias.',budget:'Quem participa entra na divisão da conta conjunta, vê os ordenados de todos e regista o seu.'}[k]||'Quem participa vê e edita os custos deste evento.')+' A pessoa tem de ter conta no Budget Tracker.'}),
-    form,
+    form,sugW,
     h('div',null,h('div',{class:'sub',style:'text-transform:uppercase;letter-spacing:.06em;padding-bottom:6px',text:'Participantes'}),list),
     h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Fechar',onclick:closeModal}))));
 }
