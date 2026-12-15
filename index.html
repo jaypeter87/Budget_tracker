@@ -1170,8 +1170,9 @@ function tabCustos(e,list,locked,all,isF,fm,g){
       h('div',null,h('button',{class:'btn',type:'button',disabled:!isF,text:'Limpar filtros',onclick:clear}))));
   const add=()=>costForm(e);
   const act=(c)=>h('td',{class:'acts'},
+    h('button',{class:'btn sm ghost',text:'Anexos'+(attOf(c.id).length?' ('+attOf(c.id).length+')':''),onclick:()=>attModal(e,c)}),
     locked?null:h('button',{class:'btn sm ghost',text:'Editar',onclick:()=>costForm(e,c)}),
-    locked?null:h('button',{class:'btn sm ghost danger',text:'Eliminar',onclick:()=>confirmModal({title:'Eliminar custo',text:'Eliminar "'+c.descricao+'" ('+money(c.valorCent)+')? Os indicadores do evento são atualizados.',label:'Eliminar',danger:true,onConfirm:async()=>{await del('costs',c.id);toast('Custo eliminado');}})}));
+    locked?null:h('button',{class:'btn sm ghost danger',text:'Eliminar',onclick:()=>confirmModal({title:'Eliminar custo',text:'Eliminar "'+c.descricao+'" ('+money(c.valorCent)+')?'+(attOf(c.id).length?' Os '+attOf(c.id).length+' anexos deste custo também são eliminados.':'')+' Os indicadores do evento são atualizados.',label:'Eliminar',danger:true,onConfirm:async()=>{await removeFilesOfCosts([c.id]);await del('costs',c.id);toast('Custo eliminado');}})}));
   const meta=c=>[typeName(c.tipoId)+(typeOf(c.tipoId)&&!typeOf(c.tipoId).ativo?' (inativo)':''),c.fornecedorId?supName(c.fornecedorId)+(supOf(c.fornecedorId)&&!supOf(c.fornecedorId).ativo?' (inativo)':''):null].filter(Boolean).join(' · ');
   return h('section',{class:'card'},
     h('div',{class:'card-h'},h('h2',{text:'Custos'}),locked?null:h('button',{class:'btn primary',text:'Adicionar custo',onclick:add})),
@@ -1182,7 +1183,7 @@ function tabCustos(e,list,locked,all,isF,fm,g){
     h('div',{class:'tscroll'},h('table',{class:'tbl'},
       h('thead',null,h('tr',null,h('th',{text:'Descrição'}),sh('data','Data'),sh('valor','Valor',1),sh('pag','Pagamento'),h('th'))),
       h('tbody',null,rows.map(c=>h('tr',null,
-        h('td',null,h('div',{style:'font-weight:500;overflow-wrap:anywhere',text:c.descricao}),h('div',{class:'sub',text:meta(c)}),c.notas?h('div',{class:'sub',text:c.notas}):null),
+        h('td',null,h('div',{style:'font-weight:500;overflow-wrap:anywhere',text:c.descricao}),h('div',{class:'sub',text:meta(c)}),c.notas?h('div',{class:'sub',text:c.notas}):null,attSummary(c)),
         h('td',{text:fdate(c.data),style:'white-space:nowrap'}),
         h('td',{class:'num',text:money(c.valorCent)}),
         payTd(c,()=>payForm(e,c)),
