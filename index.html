@@ -701,7 +701,7 @@ function metrics(e,list){
 }
 
 /* ---------- estado da interface ---------- */
-const ui={evQ:'',evState:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,fOpen:false,attOpen:null,attShow:(function(){ try{ return localStorage.getItem('attShow')==='1'; }catch(e){ return false; } })(),dper:'tudo',dashSeen:false,animT:0};
+const ui={evQ:'',evState:'todos',f:{tipo:'',forn:'',pag:'',de:'',ate:''},tab:'custos',cq:'',sort:{key:'data',dir:'desc'},sq:'',sState:'todos',tState:'todos',cfg:'fornecedores',cur:null,supSel:null,fOpen:false,attOpen:null,attShow:(function(){ try{ return localStorage.getItem('attShow')==='1'; }catch(e){ return false; } })(),dper:'tudo',dashSeen:false,animT:0};
 function route(){
   const x=location.hash.replace(/^#/,'');
   if(x.indexOf('evento-')===0) return {name:'evento',id:x.slice(7)};
@@ -1099,7 +1099,7 @@ function filtered(eid){
 function viewEvent(id){
   const e=evOf(id);
   if(!e) return [h('div',{class:'card'},empty('Evento não encontrado','Pode ter sido eliminado.',h('a',{class:'btn',href:'#eventos',text:'Voltar aos eventos'})))];
-  if(ui.cur!==id){ ui.cur=id; ui.f={tipo:'',forn:'',pag:'',de:'',ate:''}; ui.tab='custos'; ui.cq=''; ui.fOpen=false; ui.attOpen=null; }
+  if(ui.cur!==id){ ui.cur=id; ui.f={tipo:'',forn:'',pag:'',de:'',ate:''}; ui.tab='custos'; ui.cq=''; ui.fOpen=false; ui.attOpen=null; ui.supSel=null; }
   const all=costsOf(id), g=metrics(e,all), list=filtered(id), fm=metrics(e,list);
   const isF=!!(ui.f.tipo||ui.f.forn||ui.f.pag||ui.f.de||ui.f.ate);
   const locked=e.estado==='concluido';
@@ -1124,9 +1124,10 @@ function viewEvent(id){
   out.push(evSummary(g,all));
   out.push(evKpis(g));
   if(locked) out.push(h('div',{class:'notice'},'Evento concluído: custos só para consulta. Pode continuar a registar pagamentos e a anexar documentos.'));
-  out.push(h('div',{class:'tabs',role:'tablist'},[['custos','Custos'],['analise','Análise']].map(t=>
+  out.push(h('div',{class:'tabs',role:'tablist'},[['custos','Custos'],['fornecedores','Fornecedores'],['analise','Análise']].map(t=>
     h('button',{type:'button','aria-current':String(ui.tab===t[0]),text:t[1],onclick:()=>{ui.tab=t[0];render();}}))));
   if(ui.tab==='analise') out.push(tabAnalise(e,g,all));
+  else if(ui.tab==='fornecedores') out.push(tabFornecedores(e,all,g));
   else out.push(tabCustos(e,list,locked,all,isF,fm,g));
   return out;
 }
@@ -1156,6 +1157,73 @@ function evSummary(g,all){
       h('span',null,h('i',{class:'sw pd'}),'Pago '+money(g.paid)),
       h('span',null,h('i',{class:'sw pu'}),'Por pagar '+money(g.unpaid)),
       h('span',{class:'muted',text:g.n+(g.n===1?' despesa':' despesas')})));
+}
+// Separador Fornecedores: resumo geral dos fornecedores do evento e, ao escolher um, a análise detalhada.
+function tabFornecedores(e,all,g){
+  const NONE='__none';
+  const key=c=>c.fornecedorId||NONE;
+  const name=k=>k===NONE?'Sem fornecedor':supName(k);
+  const rows=Array.from(new Set(all.map(key))).map(k=>{
+    const cs=all.filter(c=>key(c)===k), total=sum(cs), paid=sumPaid(cs);
+    return {k,label:name(k),cs,total,paid,unpaid:total-paid,n:cs.length};
+  }).sort((a,b)=>b.total-a.total);
+  if(!rows.length) return h('section',{class:'card'},empty('Sem fornecedores','Quando houver despesas, aparece aqui o resumo por fornecedor.'));
+  const sel=ui.supSel&&rows.find(r=>r.k===ui.supSel);
+  if(sel) return supDetail(e,g,sel,rows,name);
+  const real=rows.filter(r=>r.k!==NONE), none=rows.find(r=>r.k===NONE);
+  const withSup=sum(real.flatMap(r=>r.cs));
+  const top=real[0];
+  const pctOf=v=>g.total?pct(v/g.total):'0 %';
+  const sumCards=h('div',{class:'kpis'},
+    kpi('Fornecedores',String(real.length),real.length===1?'com despesas neste evento':'com despesas neste evento'),
+    kpi('Maior fornecedor',top?top.label:'n/a',top?money(top.total)+' · '+pctOf(top.total):'Sem fornecedores'),
+    kpi('Total com fornecedores',money(withSup),pctOf(withSup)+' do total de custos'),
+    kpi('Por pagar a fornecedores',money(sum(real.flatMap(r=>r.cs))-sumPaid(real.flatMap(r=>r.cs))),null,(sum(real.flatMap(r=>r.cs))-sumPaid(real.flatMap(r=>r.cs)))>0?'bad':null),
+    kpi('Sem fornecedor',money(none?none.total:0),none?none.n+(none.n===1?' despesa':' despesas'):'Todas as despesas têm fornecedor'));
+  const tbl=h('div',{class:'tscroll'},h('table',{class:'tbl'},
+    h('thead',null,h('tr',null,h('th',{text:'Fornecedor'}),h('th',{class:'num',style:'text-align:right',text:'Despesas'}),h('th',{class:'num',style:'text-align:right',text:'Total'}),h('th',{class:'num',style:'text-align:right',text:'% do total'}),h('th',{class:'num',style:'text-align:right',text:'Pago'}),h('th',{class:'num',style:'text-align:right',text:'Por pagar'}))),
+    h('tbody',null,rows.map(r=>h('tr',null,
+      h('td',null,h('button',{type:'button',class:'rowlink',style:'border:0;background:none;padding:0;font:inherit;text-align:left;cursor:pointer;font-weight:500;overflow-wrap:anywhere',text:r.label,onclick:()=>{ ui.supSel=r.k; render(); window.scrollTo(0,0); }}),
+        h('div',{class:'paybar',style:'margin-top:6px;height:6px',role:'img','aria-label':'Pago '+money(r.paid)+' de '+money(r.total)},h('i',{class:'pd',style:'width:'+(r.total?r.paid/r.total*100:0)+'%'}),h('i',{class:'pu',style:'width:'+(r.total?100-r.paid/r.total*100:0)+'%'}))),
+      h('td',{class:'num',text:String(r.n)}),
+      h('td',{class:'num',text:money(r.total)}),
+      h('td',{class:'num',text:pctOf(r.total)}),
+      h('td',{class:'num',text:money(r.paid)}),
+      h('td',{class:'num',text:money(r.unpaid)}))))));
+  return h('div',{style:'display:flex;flex-direction:column;gap:20px'},
+    sumCards,
+    h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Peso de cada fornecedor'}),h('span',{class:'sub',text:money(g.total)})),barRows(rows.slice(0,8).map(r=>({label:r.label,value:r.total,n:r.n})),g.total)),
+    h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Todos os fornecedores'}),h('span',{class:'sub',text:'Escolha um para ver o detalhe'})),tbl));
+}
+function supDetail(e,g,r,rows,name){
+  const byType=groupBy(r.cs,c=>c.tipoId,typeName);
+  const dates=r.cs.map(c=>c.data).filter(Boolean).sort();
+  const sup=r.k==='__none'?null:supOf(r.k);
+  const list=r.cs.slice().sort((a,b)=>(a.data<b.data?1:a.data>b.data?-1:0));
+  return h('div',{style:'display:flex;flex-direction:column;gap:20px'},
+    h('div',{style:'display:flex;align-items:center;gap:12px;flex-wrap:wrap'},
+      h('button',{type:'button',class:'btn',text:'← Todos os fornecedores',onclick:()=>{ ui.supSel=null; render(); }}),
+      h('h2',{style:'margin:0',text:r.label}),
+      sup&&!sup.ativo?h('span',{class:'pill',text:'Inativo'}):null),
+    h('div',{class:'kpis'},
+      kpi('Total',money(r.total),(g.total?pct(r.total/g.total):'0 %')+' dos custos do evento'),
+      kpi('Pago',money(r.paid),r.total?pct(r.paid/r.total)+' do total':null),
+      kpi('Por pagar',money(r.unpaid),null,r.unpaid>0?'bad':null),
+      kpi('Despesas',String(r.n),'Média de '+money(Math.round(r.total/r.n))),
+      kpi('Período',dates.length?fdate(dates[0]):'n/a',dates.length&&dates[dates.length-1]!==dates[0]?'até '+fdate(dates[dates.length-1]):null)),
+    h('div',{class:'charts'},
+      h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Por tipo de custo'}),h('span',{class:'sub',text:money(r.total)})),barRows(byType,r.total)),
+      h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Pagamentos'}),h('span',{class:'sub',text:money(r.paid)+' de '+money(r.total)})),
+        h('div',{class:'paybar',role:'img','aria-label':'Pago '+money(r.paid)+', por pagar '+money(r.unpaid)},h('i',{class:'pd',style:'width:'+(r.total?r.paid/r.total*100:0)+'%'}),h('i',{class:'pu',style:'width:'+(r.total?100-r.paid/r.total*100:0)+'%'})),
+        h('div',{class:'legend'},h('span',null,h('i',{class:'sw pd'}),'Pago '+money(r.paid)),h('span',null,h('i',{class:'sw pu'}),'Por pagar '+money(r.unpaid))))),
+    h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{text:'Despesas'}),h('span',{class:'sub',text:r.n+(r.n===1?' despesa':' despesas')})),
+      h('div',{class:'tscroll'},h('table',{class:'tbl'},
+        h('thead',null,h('tr',null,h('th',{text:'Descrição'}),h('th',{text:'Data'}),h('th',{class:'num',style:'text-align:right',text:'Valor'}),h('th',{text:'Pagamento'}))),
+        h('tbody',null,list.map(c=>h('tr',null,
+          h('td',null,h('div',{style:'font-weight:500;overflow-wrap:anywhere',text:c.descricao}),h('div',{class:'sub',text:typeName(c.tipoId)})),
+          h('td',{text:fdate(c.data),style:'white-space:nowrap'}),
+          h('td',{class:'num',text:money(c.valorCent)}),
+          h('td',null,(function(){ const o=PAG_OPTS.find(x=>x.v===c.pagamento)||PAG_OPTS[0]; return h('span',{class:'pill '+(c.pagamento==='pago'?'good':c.pagamento==='parcial'?'warn':''),text:o.l}); })()))))))));
 }
 function tabAnalise(e,g,all){
   return h('div',{style:'display:flex;flex-direction:column;gap:20px'},
