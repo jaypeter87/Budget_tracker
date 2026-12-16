@@ -720,6 +720,18 @@ body:has(.eqbar) #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   .tmenu{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;border-radius:16px 16px 0 0;padding:10px 10px calc(14px + env(safe-area-inset-bottom,0px));z-index:60}
   .tscrim{z-index:59}
 }
+
+/* anexos extra dos equipamentos */
+.xalist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.xa{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+.xa:first-child{border-top:0;padding-top:2px}
+.xa-m{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.xa-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.xa-t strong{font-weight:600;overflow-wrap:anywhere}
+.xa-n{margin:4px 0 0;white-space:pre-wrap;color:var(--fg);font-size:.85rem;background:var(--sunk);border-radius:var(--r);padding:6px 10px}
+.xaseg{align-self:flex-start;max-width:100%;overflow-x:auto}.xaseg button{white-space:nowrap;flex:none}
+.xa-empty{border:1px dashed var(--line);border-radius:10px;padding:18px;text-align:center}
+@media (max-width:700px){ .xa{flex-direction:column} .xa .atta{flex-wrap:wrap} }
 </style>
 </head>
 <body>
@@ -844,8 +856,10 @@ const MAP={
     to:o=>({id:o.id,equipamento_id:o.equipamentoId,data:o.data,descricao:o.descricao,onde:o.onde||'',custo:toEur(o.custoCent||0),resultado:o.resultado||'pendente',notas:o.notas||'',criado_em:iso(o.criadoEm)}),
     from:r=>({id:r.id,equipamentoId:r.equipamento_id,data:r.data,descricao:r.descricao,onde:r.onde||'',custoCent:toCents(r.custo),resultado:r.resultado,notas:r.notas||'',criadoEm:Date.parse(r.criado_em)})},
   eqAttachments:{table:'equipamento_anexos',
-    to:o=>({id:o.id,equipamento_id:o.equipamentoId,tipo:o.tipo,nome:o.nome,caminho:o.caminho,mime:o.mime,tamanho_original:o.tamOrig,tamanho:o.tam,compactacao:o.comp,criado_em:iso(o.criadoEm)}),
-    from:r=>({id:r.id,equipamentoId:r.equipamento_id,tipo:r.tipo,nome:r.nome,caminho:r.caminho,mime:r.mime,tamOrig:Number(r.tamanho_original),tam:Number(r.tamanho),comp:r.compactacao,criadoEm:Date.parse(r.criado_em)})},
+    // descricao e notas só são enviadas quando têm valor (ou quando são apagadas), para não falhar sem o supabase/anexos_equipamentos.sql
+    to:o=>Object.assign({id:o.id,equipamento_id:o.equipamentoId,tipo:o.tipo,nome:o.nome,caminho:o.caminho,mime:o.mime,tamanho_original:o.tamOrig,tamanho:o.tam,compactacao:o.comp,criado_em:iso(o.criadoEm)},
+      o.descricao||o.notas||o.extra?{descricao:o.descricao||null,notas:o.notas||null}:{}),
+    from:r=>({id:r.id,equipamentoId:r.equipamento_id,tipo:r.tipo,nome:r.nome,caminho:r.caminho,mime:r.mime,tamOrig:Number(r.tamanho_original),tam:Number(r.tamanho),comp:r.compactacao,descricao:r.descricao||'',notas:r.notas||'',criadoEm:Date.parse(r.criado_em)})},
   // regras aprendidas na leitura de faturas: cada utilizador só vê as suas
   invoiceRules:{table:'fatura_regras',
     to:o=>({id:o.id,fornecedor_id:o.fornecedorId,campo:o.campo,valor:o.valor,acertos:o.acertos||0,falhas:o.falhas||0,atualizado_em:iso(o.atualizadoEm)}),
@@ -1385,6 +1399,8 @@ function formModal(o){
     if(f.type==='combo'){ form.append(h('div',{class:'f'+(f.full?' full':''),'data-when':f.showWhen?f.showWhen.k+'='+f.showWhen.v:null},
       h('label',{for:id},f.label,f.required?h('span',{class:'req',text:' *','aria-hidden':'true'}):null),comboEl(f,id,init[f.k]),f.hint?h('span',{class:'hint',text:f.hint}):null)); return; }
     if(f.type==='info'){ form.append(h('div',{class:'f full',id:'fm-'+f.k})); return; }
+    // um controlo próprio (ex.: escolher ficheiros), que o formulário não lê
+    if(f.type==='el'){ form.append(h('div',{class:'f'+(f.full?' full':'')},h('label',{for:f.el.id},f.label,f.required?h('span',{class:'req',text:' *','aria-hidden':'true'}):null),f.el,f.hint?h('span',{class:'hint',text:f.hint}):null)); return; }
     if(f.type==='textarea') inp=h('textarea',{id,name:f.k,rows:3});
     else if(f.type==='select') inp=h('select',{id,name:f.k},f.options.map(x=>h('option',{value:x.v,text:x.l})));
     else inp=h('input',{id,name:f.k,type:f.type||'text',autocomplete:'off',inputmode:f.inputmode});
@@ -1399,7 +1415,7 @@ function formModal(o){
     h('button',{type:'submit',class:'btn primary',text:o.submitLabel||'Guardar'})));
   form.addEventListener('submit',async ev=>{
     ev.preventDefault();
-    const v={}; o.fields.forEach(f=>{ if(f.type!=='info') v[f.k]=form.elements[f.k].value.trim(); });
+    const v={}; o.fields.forEach(f=>{ if(f.type!=='info'&&f.type!=='el') v[f.k]=form.elements[f.k].value.trim(); });
     const btn=form.querySelector('button[type=submit]'); btn.disabled=true;
     let msg; try{ msg=await o.onSubmit(v); }catch(ex){ msg=errMsg(ex); }
     btn.disabled=false;
@@ -2188,6 +2204,13 @@ const IMG_MAX_SIDE=1600, IMG_Q=0.6;  // imagens: lado maior e qualidade
 const ATT_ACCEPT='image/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,.txt,.csv,.xml';
 const RASTER=/^image\/(jpeg|png|webp|bmp|avif|heic|heif|tiff)$/i;
 const att={missing:false,jobs:[],confirmDel:null,t:null,pv:null,url:null};
+// Anexos extra (tab Anexos do equipamento): tipo de uma lista fixa, com descrição e notas livres
+const EQ_EXTRA_TYPES=[
+  {k:'seguro',l:'Seguro',many:'Seguros'},
+  {k:'contrato',l:'Contrato de assistência',many:'Contratos de assistência'},
+  {k:'comprovativo',l:'Comprovativo de pagamento',many:'Comprovativos de pagamento'},
+  {k:'fotografia',l:'Fotografia',many:'Fotografias'},
+  {k:'outro',l:'Outro',many:'Outros'}];
 const EQ_ATT_TYPES=[
   {k:'fatura',l:'Fatura',one:'fatura',many:'faturas'},
   {k:'garantia',l:'Certificado de garantia',one:'certificado',many:'certificados'},
@@ -2244,8 +2267,8 @@ async function compressFile(file){
 }
 
 /* envio, abertura e eliminação */
-async function addFiles(c,tipo,files){
-  const jobs=files.map(f=>({f,tid:c.id,tipo,estado:'Em espera…'}));
+async function addFiles(c,tipo,files,extra){
+  const jobs=files.map(f=>({f,tid:c.id,tipo,extra,estado:'Em espera…'}));
   att.jobs=att.jobs.concat(jobs); drawAtt();
   let ok=0;
   for(const j of jobs){ if(await uploadOne(c,j)) ok++; }
@@ -2261,7 +2284,7 @@ async function uploadOne(c,job){
     const id=uid(), path=(c.prefix||'')+c.id+'/'+id+'.'+(r.comp==='gzip'?'gz':(extOf(r.nome)||'bin'));
     const up=await sb.storage.from(BUCKET).upload(path,r.blob,{contentType:r.comp==='gzip'?'application/gzip':r.mime,upsert:false});
     if(up.error) throw up.error;
-    try{ await put(c.kind||'attachments',{id,[c.fk||'custoId']:c.id,tipo:job.tipo,nome:r.nome,caminho:path,mime:r.mime,tamOrig:file.size,tam:r.blob.size,comp:r.comp,criadoEm:Date.now()}); }
+    try{ await put(c.kind||'attachments',Object.assign({id,[c.fk||'custoId']:c.id,tipo:job.tipo,nome:r.nome,caminho:path,mime:r.mime,tamOrig:file.size,tam:r.blob.size,comp:r.comp,criadoEm:Date.now()},job.extra||{})); }
     catch(e){ sb.storage.from(BUCKET).remove([path]).catch(()=>{}); throw e; }
     return true;
   }catch(e){ toast(attErr(e),true); return false; }
@@ -2724,6 +2747,94 @@ function wTimeline(q,w){
       h('div',{style:'text-align:right'},h('span',{class:'sub',text:w.comercial?'Fim da garantia comercial':'Fim da garantia'}),h('div',{text:end?fdate(end):'—'}))));
 }
 
+// tab Anexos: documentos extra do equipamento (seguro, contratos, …)
+const isExtra=a=>EQ_EXTRA_TYPES.some(t=>t.k===a.tipo);
+function eqExtraErr(e){
+  const m=String((e&&(e.message||e.details))||'');
+  if((e&&e.code==='23514')||/tipo_check|descricao|notas|PGRST204/.test(m)) return 'Os anexos extra ainda não estão configurados: corra o ficheiro supabase/anexos_equipamentos.sql no Supabase.';
+  return attErr(e);
+}
+function eqExtraForm(q,a){
+  const isNew=!a;
+  const fileIn=isNew?h('input',{id:'xa-files',type:'file',multiple:true,accept:ATT_ACCEPT}):null;
+  formModal({title:isNew?'Adicionar anexo':'Editar anexo',intro:isNew?'Identifique o que é, para o encontrar mais tarde (ex.: apólice do seguro, contrato de assistência).':null,
+    fields:[
+      isNew?{k:'_files',label:'Ficheiros',type:'el',el:fileIn,required:true,full:true,hint:'Imagens, PDF, Word, Excel ou texto, até '+fsize(ATT_MAX)+' cada. As imagens são reduzidas e o resto é compactado.'}:null,
+      {k:'tipo',label:'Tipo',type:'select',required:true,options:EQ_EXTRA_TYPES.map(t=>({v:t.k,l:t.l}))},
+      {k:'descricao',label:'Descrição',hint:'Ex.: Apólice Fidelidade 2026'},
+      {k:'notas',label:'Notas',type:'textarea',full:true,hint:'Ex.: n.º da apólice, contacto, o que cobre.'}].filter(Boolean),
+    initial:a?{tipo:a.tipo,descricao:a.descricao,notas:a.notas}:{tipo:'seguro'},submitLabel:isNew?'Adicionar':'Guardar',
+    onSubmit:async v=>{
+      const extra={descricao:v.descricao,notas:v.notas,extra:true};
+      if(!isNew){
+        try{ await put('eqAttachments',Object.assign({},a,{tipo:v.tipo},extra)); }catch(e){ return eqExtraErr(e); }
+        toast('Anexo atualizado'); return;
+      }
+      const fs=Array.from(fileIn.files||[]);
+      if(!fs.length) return 'Escolha pelo menos um ficheiro.';
+      ui.eqTab='anexos';
+      // grava em fundo; a lista mostra o progresso de cada ficheiro
+      setTimeout(()=>addFilesExtra(q,v.tipo,fs,extra),0);
+    }});
+}
+async function addFilesExtra(q,tipo,files,extra){
+  const c=eqTarget(q), jobs=files.map(f=>({f,tid:c.id,tipo,extra,estado:'Em espera…'}));
+  att.jobs=att.jobs.concat(jobs); drawAtt();
+  let ok=0;
+  for(const j of jobs){
+    // o mesmo envio dos outros anexos, mas com a mensagem certa se faltar o SQL
+    const file=j.f, step=t=>{ j.estado=t; drawAtt(); };
+    try{
+      if(file.size>ATT_MAX) throw new Error('"'+file.name+'" tem '+fsize(file.size)+'; o máximo é '+fsize(ATT_MAX)+' por ficheiro.');
+      step('A compactar…');
+      const r=await compressFile(file);
+      step('A enviar…');
+      const id=uid(), path=c.prefix+c.id+'/'+id+'.'+(r.comp==='gzip'?'gz':(extOf(r.nome)||'bin'));
+      const up=await sb.storage.from(BUCKET).upload(path,r.blob,{contentType:r.comp==='gzip'?'application/gzip':r.mime,upsert:false});
+      if(up.error) throw up.error;
+      try{ await put('eqAttachments',Object.assign({id,equipamentoId:c.id,tipo,nome:r.nome,caminho:path,mime:r.mime,tamOrig:file.size,tam:r.blob.size,comp:r.comp,criadoEm:Date.now()},extra)); }
+      catch(e){ sb.storage.from(BUCKET).remove([path]).catch(()=>{}); throw e; }
+      ok++;
+    }catch(e){ toast(eqExtraErr(e),true); }
+    finally{ att.jobs=att.jobs.filter(x=>x!==j); drawAtt(); }
+  }
+  if(ok) toast(ok===1?'Anexo guardado':ok+' anexos guardados');
+}
+function eqExtraTab(q){
+  const items=S.eqAttachments.filter(a=>a.equipamentoId===q.id&&isExtra(a));
+  const jobs=att.jobs.filter(j=>j.tid===q.id&&EQ_EXTRA_TYPES.some(t=>t.k===j.tipo));
+  const ft=ui.eqXT||'';
+  const counts=Object.fromEntries(EQ_EXTRA_TYPES.map(t=>[t.k,items.filter(a=>a.tipo===t.k).length]));
+  const shown=items.filter(a=>!ft||a.tipo===ft).sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0));
+  const row=a=>{
+    const viewable=/^(image\/|application\/pdf|text\/)/.test(a.mime||''), conf=att.confirmDel===a.id;
+    return h('li',{class:'xa'},
+      h('div',{class:'xa-m'},
+        h('div',{class:'xa-t'},pill(lbl(EQ_EXTRA_TYPES.map(t=>({v:t.k,l:t.l})),a.tipo),a.tipo==='seguro'?'accent':null),h('strong',{text:a.descricao||a.nome})),
+        h('div',{class:'sub',text:(a.descricao?a.nome+' · ':'')+fsize(a.tamOrig)+' · '+fdate(dayOf(a.criadoEm))}),
+        a.notas?h('p',{class:'xa-n',text:a.notas}):null),
+      h('div',{class:'atta'},
+        viewable?h('button',{type:'button',class:'btn sm ghost',text:'Abrir',onclick:()=>previewAtt(a)}):null,
+        h('button',{type:'button',class:'btn sm ghost',text:'Transferir',onclick:()=>openAtt(a,true)}),
+        h('button',{type:'button',class:'btn sm ghost',text:'Editar',onclick:()=>eqExtraForm(q,a)}),
+        h('button',{type:'button',class:'btn sm danger'+(conf?' solid':' ghost'),text:conf?'Confirmar eliminação':'Eliminar',onclick:async()=>{
+          if(!conf){ att.confirmDel=a.id; drawAtt(); clearTimeout(att.t); att.t=setTimeout(()=>{ if(att.confirmDel===a.id){ att.confirmDel=null; drawAtt(); } },4000); return; }
+          att.confirmDel=null;
+          try{ await deleteAtt(a); toast('Anexo eliminado'); }catch(e){ toast(attErr(e),true); }
+        }})));
+  };
+  return h('section',{class:'card',style:'display:flex;flex-direction:column;gap:12px'},
+    h('div',{class:'card-h'},h('div',null,h('h2',{text:'Anexos'}),h('p',{class:'sub',style:'margin:2px 0 0',text:'Seguros, contratos, comprovativos e outros documentos deste equipamento.'})),
+      h('button',{class:'btn primary',text:'Adicionar anexo',disabled:eq.attMissing,onclick:()=>eqExtraForm(q)})),
+    eq.attMissing?h('div',{class:'notice',text:'Os anexos dos equipamentos ainda não estão configurados: corra o supabase/equipamentos.sql.'}):null,
+    items.length>1?h('div',{class:'seg xaseg',role:'group','aria-label':'Filtrar por tipo'},
+      [['','Todos ('+items.length+')']].concat(EQ_EXTRA_TYPES.filter(t=>counts[t.k]).map(t=>[t.k,t.l+' ('+counts[t.k]+')'])).map(x=>
+        h('button',{type:'button','aria-pressed':String(ft===x[0]),text:x[1],onclick:()=>{ ui.eqXT=x[0]; render(); }}))):null,
+    jobs.length?h('ul',{class:'attlist'},jobs.map(j=>h('li',{class:'job'},h('div',{class:'attn'},h('div',{class:'nm',text:j.f.name}),h('div',{class:'sub',text:j.estado+' · '+fsize(j.f.size)}))))):null,
+    shown.length?h('ul',{class:'xalist'},shown.map(row)):
+      (jobs.length?null:h('div',{class:'xa-empty'},h('p',{style:'margin:0;font-weight:500',text:'Ainda não há anexos'}),
+        h('p',{class:'sub',style:'margin:2px 0 0',text:'Guarde aqui o seguro, contratos de assistência e outros documentos. A fatura, o certificado de garantia e o manual ficam no Resumo.'}))));
+}
 function viewEquipment(id){
   const q=eqOf(id);
   if(!q) return [h('div',{class:'card'},empty('Equipamento não encontrado','Pode ter sido eliminado.',h('a',{class:'btn',href:'#equipamentos',text:'Voltar aos equipamentos'})))];
@@ -2748,6 +2859,11 @@ function viewEquipment(id){
               EQ_EST.filter(o=>o.v!==q.estado).map(o=>h('button',{type:'button',class:'umitem',text:'Marcar como '+o.l.toLowerCase(),onclick:setEst(o.v)})),
               isOwner(q)?h('button',{type:'button',class:'umitem danger',text:'Eliminar equipamento',onclick:()=>deleteEquipment(q)}):
                 h('button',{type:'button',class:'umitem danger',text:'Sair do equipamento',onclick:()=>leaveShared(q,'eq')})))))),
+    (()=>{ const n=S.eqAttachments.filter(a=>a.equipamentoId===id&&isExtra(a)).length;
+      if(ui.eqTabId!==id){ ui.eqTabId=id; ui.eqTab='resumo'; ui.eqXT=''; }
+      return h('div',{class:'tabs',role:'tablist'},[['resumo','Resumo'],['anexos','Anexos'+(n?' ('+n+')':'')]].map(t=>
+        h('button',{type:'button','aria-current':String(ui.eqTab===t[0]),text:t[1],onclick:()=>{ ui.eqTab=t[0]; render(); }}))); })(),
+    ui.eqTab==='anexos'?eqExtraTab(q):[
     h('section',{class:'card',style:'display:flex;flex-direction:column;gap:14px'},
       h('div',{class:'card-h'},h('h2',{text:'Garantia'}),h('span',{class:'sub',text:(q.garantiaMeses?(q.garantiaMeses%12?q.garantiaMeses+' meses':(q.garantiaMeses/12)+(q.garantiaMeses===12?' ano':' anos')):'Sem garantia legal')+(w.comercial?' + garantia comercial':'')+(w.st!=='fora'?' · '+monthsLeftText(w):'')})),
       q.dataCompra?wTimeline(q,w):null,
@@ -2774,7 +2890,7 @@ function viewEquipment(id){
           h('td',{class:'acts'},h('button',{class:'btn sm ghost',text:'Editar',onclick:()=>repairForm(q,r)}),
             h('button',{class:'btn sm ghost danger',text:'Eliminar',onclick:()=>confirmModal({title:'Eliminar registo',text:'Eliminar a avaria de '+fdate(r.data)+'?',label:'Eliminar',danger:true,onConfirm:async()=>{ await del('repairs',r.id); toast('Registo eliminado'); }})}))))),
         reps.length>1?h('tfoot',null,h('tr',null,h('td',{colspan:3,text:'Total gasto em reparações'}),h('td',{class:'num',text:money(reps.reduce((s,r)=>s+r.custoCent,0))}),h('td'),h('td'))):null)):
-        h('p',{class:'sub',text:'Sem avarias registadas.'}))
+        h('p',{class:'sub',text:'Sem avarias registadas.'}))]
   ];
 }
 function repairForm(q,r){
