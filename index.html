@@ -2188,7 +2188,7 @@ function payCard(g){
       h('p',{style:'margin-top:12px',class:dev>0?'neg':null,text:msg}),
       proj?h('p',{class:'sub',style:'margin-top:4px',text:proj}):null));
 }
-/* ---------- anexos (orçamentos, faturas, comprovativos de pagamento) ---------- */
+/* ---------- anexos (orçamentos, contratos/acordos, faturas, comprovativos de pagamento) ---------- */
 // Os ficheiros ficam no Storage do Supabase (bucket privado "anexos"), numa pasta por custo,
 // e cada um tem uma linha na tabela "anexos". Antes do envio, tudo é compactado no navegador:
 //  - fotografias e imagens: lado maior reduzido a 1600 px e gravadas no formato mais leve (WebP ou JPEG);
@@ -2197,6 +2197,7 @@ function payCard(g){
 const BUCKET='anexos';
 const ATT_TYPES=[
   {k:'orcamento',l:'Orçamentos',one:'orçamento',many:'orçamentos'},
+  {k:'contrato',l:'Contratos/acordos',one:'contrato/acordo',many:'contratos/acordos'}, // precisa do supabase/anexos_contratos.sql
   {k:'fatura',l:'Faturas',one:'fatura',many:'faturas'},
   {k:'comprovativo',l:'Comprovativos de pagamento',one:'comprovativo',many:'comprovativos'}];
 const ATT_MAX=25*1024*1024;          // tamanho máximo do ficheiro original
@@ -2227,6 +2228,7 @@ const dayOf=ms=>{ const d=new Date(ms||Date.now()); return d.getFullYear()+'-'+S
 
 function attErr(e){
   const m=String((e&&(e.message||e.error))||'');
+  if((e&&e.code==='23514')&&/anexos_tipo_check/.test(m)&&!/equipamento_anexos/.test(m)) return 'Os contratos/acordos ainda não estão configurados: corra o ficheiro supabase/anexos_contratos.sql no Supabase.';
   if(/bucket not found/i.test(m)) return 'Falta criar o espaço de ficheiros "anexos" no Supabase (ficheiro supabase/anexos.sql).';
   if(/maximum allowed size|too large|payload/i.test(m)) return 'O ficheiro é demasiado grande para o Supabase.';
   if(/row-level security|unauthorized|not allowed/i.test(m)) return 'Sem permissão para guardar ficheiros. Confirme que correu o supabase/anexos.sql.';
