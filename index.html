@@ -354,6 +354,21 @@ tr.dim td{opacity:.6}
 .form .req{color:var(--bad)}
 .form input,.form select,.form textarea{border:1px solid var(--line);background:var(--bg);border-radius:var(--r);padding:8px 10px;min-height:38px;width:100%;min-width:0;color:var(--fg)}
 .form .hint{font-size:.78rem;color:var(--muted)}
+/* contas no campo do valor (=3*12,50) */
+.calcw{position:relative;display:flex}
+.form .calcw input{padding-right:46px}
+.calc-eq{position:absolute;right:1px;top:1px;bottom:1px;width:40px;border:0;border-left:1px solid var(--line);border-radius:0 5px 5px 0;background:transparent;color:var(--muted);font-family:var(--mono);font-size:1.05rem;cursor:pointer}
+.calc-eq:hover{background:var(--sunk);color:var(--fg)}
+.calc-on .calc-eq{background:var(--accent-soft);color:var(--accent)}
+.form .calc-on>.hint{display:none}
+.calc-out{font-size:.78rem;font-weight:500;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calc-out.bad{color:var(--bad);white-space:normal}
+.calc-ops{display:none}
+@media (pointer:coarse){
+  .calc-eq{width:44px}
+  .calc-on .calc-ops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:2px}
+  .calc-ops button{min-height:44px;padding:0;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--fg);font-size:1.15rem;cursor:pointer}
+}
 .form-err{grid-column:1/-1;color:var(--bad);background:var(--bad-soft);padding:8px 12px;border-radius:var(--r)}
 .dfoot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;grid-column:1/-1;margin-top:4px}
 @media (max-width:560px){.form{grid-template-columns:minmax(0,1fr)}}
@@ -783,6 +798,72 @@ function parseMoney(s){
   return Math.round(parseFloat(t)*100);
 }
 const toInput=c=>(c/100).toFixed(2).replace('.',',');
+/* ---------- contas no campo do valor, como no Excel (=3*45,50+20) ---------- */
+// Devolve o resultado em cêntimos, ou NaN se a conta estiver incompleta ou errada. Não usa eval.
+// Aceita + - * / ( ) e %. Vírgula ou ponto nas casas decimais; "1.234" e "1.234,50" são milhares, como se escreve cá.
+function calcCents(src){
+  const t=String(src).replace(/^\s*=/,'').replace(/[€\s]/g,'').replace(/[x×]/gi,'*').replace(/[÷:]/g,'/').replace(/[−–]/g,'-');
+  let i=0;
+  const num=()=>{
+    const m=/^[\d.,]+/.exec(t.slice(i)); if(!m) return NaN;
+    i+=m[0].length; let n=m[0];
+    if(/^[1-9]\d{0,2}(\.\d{3})+(,\d*)?$/.test(n)) n=n.replace(/\./g,'');
+    n=n.replace(',','.');
+    return /^(\d+\.?\d*|\.\d+)$/.test(n)?parseFloat(n):NaN;
+  };
+  const atom=()=>{
+    let v;
+    if(t[i]==='-'){ i++; return -atom(); }
+    if(t[i]==='+'){ i++; return atom(); }
+    if(t[i]==='('){ i++; v=add(); if(t[i]!==')') return NaN; i++; } else v=num();
+    while(t[i]==='%'){ i++; v/=100; }
+    return v;
+  };
+  const mul=()=>{ let v=atom(); while(t[i]==='*'||t[i]==='/'){ const o=t[i++], b=atom(); v=o==='*'?v*b:v/b; } return v; };
+  const add=()=>{ let v=mul(); while(t[i]==='+'||t[i]==='-'){ const o=t[i++], b=mul(); v=o==='+'?v+b:v-b; } return v; };
+  const v=add();
+  if(i<t.length||!isFinite(v)) return NaN;
+  return Math.round(parseFloat((v*100).toPrecision(13)));   // evita 1,005 → 1,00 por causa da vírgula flutuante
+}
+const isCalc=el=>/^\s*=/.test(el.value);
+// Junta ao campo o botão "=", os sinais (só em ecrãs táteis: o teclado numérico não os tem) e a linha do resultado.
+function calcField(inp){
+  let formula='', result='';
+  const out=h('span',{class:'calc-out','aria-live':'polite',hidden:true});
+  const box=()=>inp.closest('.f');
+  const show=(txt,bad)=>{ out.textContent=txt; out.title=txt; out.hidden=!txt; out.classList.toggle('bad',!!bad); };
+  const mode=on=>{ const f=box(); if(f) f.classList.toggle('calc-on',on); };
+  const preview=()=>{ const c=calcCents(inp.value); show(isNaN(c)?'Escreva a conta, ex.: =3*12,50':'Resultado: '+money(c)); };
+  const commit=()=>{
+    if(!isCalc(inp)) return true;
+    const c=calcCents(inp.value);
+    if(isNaN(c)){ show('A conta não está completa ou tem um erro.',true); return false; }
+    formula=inp.value.trim(); result=toInput(c); inp.value=result; show('Conta: '+formula);
+    return true;
+  };
+  const end=()=>{ const n=inp.value.length; try{ inp.setSelectionRange(n,n); }catch(e){} };
+  inp.addEventListener('input',()=>{ formula=result=''; const on=isCalc(inp); mode(on); if(on) preview(); else show(''); });
+  inp.addEventListener('blur',commit);
+  // ao voltar ao campo mostra outra vez a conta, para a poder corrigir
+  inp.addEventListener('focus',()=>{ if(formula&&inp.value===result){ inp.value=formula; preview(); end(); } });
+  // Enter fecha a conta sem guardar logo o formulário
+  inp.addEventListener('keydown',ev=>{ if(ev.key==='Enter'&&isCalc(inp)){ ev.preventDefault(); commit(); } });
+  inp.calcCommit=commit;
+  const keep=ev=>ev.preventDefault();   // não tira o foco (nem o teclado) ao campo
+  const edited=()=>inp.dispatchEvent(new Event('input',{bubbles:true}));
+  const put=x=>{ inp.focus(); inp.setRangeText(x,inp.selectionStart,inp.selectionEnd,'end'); edited(); };
+  const eqBtn=h('button',{type:'button',class:'calc-eq',title:'Fazer uma conta','aria-label':'Fazer uma conta neste campo, ou calcular o resultado',text:'=',onmousedown:keep,
+    onclick:()=>{ inp.focus(); if(isCalc(inp)&&inp.value.trim()!=='=') commit(); else if(!isCalc(inp)){ inp.value='='+inp.value.trim(); end(); edited(); } }});
+  const ops=h('div',{class:'calc-ops',role:'group','aria-label':'Sinais da conta'},
+    [['+','+','Mais'],['−','-','Menos'],['×','*','Vezes'],['÷','/','A dividir por'],['(','(','Abrir parêntese'],[')',')','Fechar parêntese']].map(o=>
+      h('button',{type:'button',text:o[0],'aria-label':o[2],onmousedown:keep,onclick:()=>put(o[1])})));
+  return [h('div',{class:'calcw'},inp,eqBtn),ops,out];
+}
+// Antes de guardar: fecha as contas em aberto e avisa se alguma estiver errada.
+function calcCheck(form){
+  for(const el of form.elements) if(el.calcCommit&&!el.closest('[hidden]')&&!el.calcCommit()) return 'A conta "'+el.value.trim()+'" não está completa ou tem um erro.';
+  return '';
+}
 function nifDigit(b8){ let s=0; for(let i=0;i<8;i++) s+=Number(b8[i])*(9-i); const c=11-(s%11); return c>=10?0:c; }
 function nifValid(n){ return /^\d{9}$/.test(n) && nifDigit(n.slice(0,8))===Number(n[8]); }
 const withCheck=b8=>b8+nifDigit(b8);
@@ -1407,7 +1488,7 @@ function formModal(o){
     else inp=h('input',{id,name:f.k,type:f.type||'text',autocomplete:'off',inputmode:f.inputmode});
     inp.value=init[f.k]==null?'':init[f.k];
     form.append(h('div',{class:'f'+(f.full?' full':''),'data-when':f.showWhen?f.showWhen.k+'='+f.showWhen.v:null,hidden:f.showWhen&&String(init[f.showWhen.k]==null?'':init[f.showWhen.k])!==f.showWhen.v},
-      h('label',{for:id},f.label,f.required?h('span',{class:'req',text:' *','aria-hidden':'true'}):null),inp,f.hint?h('span',{class:'hint',text:f.hint}):null));
+      h('label',{for:id},f.label,f.required?h('span',{class:'req',text:' *','aria-hidden':'true'}):null),f.calc?calcField(inp):inp,f.hint?h('span',{class:'hint',text:f.hint}):null));
   });
   form.addEventListener('change',ev=>{ form.querySelectorAll('[data-when]').forEach(w=>{ const p=w.getAttribute('data-when').split('='); w.hidden=(form.elements[p[0]].value!==p[1]); }); if(o.onChange) o.onChange(form,ev); });
   if(o.onChange) form.addEventListener('input',ev=>o.onChange(form,ev));
@@ -1416,6 +1497,7 @@ function formModal(o){
     h('button',{type:'submit',class:'btn primary',text:o.submitLabel||'Guardar'})));
   form.addEventListener('submit',async ev=>{
     ev.preventDefault();
+    const ce=calcCheck(form); if(ce){ err.textContent=ce; err.hidden=false; return; }
     const v={}; o.fields.forEach(f=>{ if(f.type!=='info'&&f.type!=='el') v[f.k]=form.elements[f.k].value.trim(); });
     const btn=form.querySelector('button[type=submit]'); btn.disabled=true;
     let msg; try{ msg=await o.onSubmit(v); }catch(ex){ msg=errMsg(ex); }
@@ -2110,14 +2192,14 @@ function costForm(e,c){
   formModal({title:c?'Editar custo':'Adicionar custo',
     fields:[
       {k:'descricao',label:'Descrição',required:true,full:true},
-      {k:'valor',label:'Valor (€)',required:true,inputmode:'decimal',hint:'Superior a zero, até duas casas decimais.'},
+      {k:'valor',label:'Valor (€)',required:true,inputmode:'decimal',calc:true,hint:'Pode escrever uma conta, ex.: =3*12,50'},
       {k:'data',label:'Data',type:'date',required:true},
       {k:'tipoId',label:'Tipo de custo',type:'combo',required:true,searchPlaceholder:'Pesquisar tipo de custo',options:types.map(t=>({v:t.id,l:t.nome+(t.ativo?'':' (inativo)'),sub:usage(S.costs.filter(x=>x.tipoId===t.id).length,'custo','custos')})),create:{label:'+ Novo tipo de custo…',field:'novoTipo'}},
       {k:'fornecedorId',label:'Fornecedor',type:'combo',searchPlaceholder:'Pesquisar fornecedor ou NIF',options:[{v:'',l:'Sem fornecedor'}].concat(sups.map(s=>({v:s.id,l:s.nome+(s.ativo?'':' (inativo)'),sub:[s.nif,supUsage(s.id)].filter(Boolean).join(' · ')}))),create:{label:'+ Novo fornecedor…',field:'novoFornecedor'}},
       {k:'novoTipo',label:'Nome do novo tipo de custo',required:true,showWhen:{k:'tipoId',v:NEW},hint:cat===me()?'Fica guardado em Configurações.':'Fica no catálogo de '+profName(cat)+', dono do evento.'},
       {k:'novoFornecedor',label:'Nome do novo fornecedor',required:true,showWhen:{k:'fornecedorId',v:NEW},hint:cat===me()?'Fica guardado em Configurações; pode completar os dados lá.':'Fica no catálogo de '+profName(cat)+', dono do evento.'},
       {k:'pagamento',label:'Pagamento',type:'select',options:PAG_OPTS},
-      {k:'valorPago',label:'Valor já pago (€)',inputmode:'decimal',showWhen:{k:'pagamento',v:'parcial'},hint:'Superior a zero e inferior ao valor da despesa.'},
+      {k:'valorPago',label:'Valor já pago (€)',inputmode:'decimal',calc:true,showWhen:{k:'pagamento',v:'parcial'},hint:'Superior a zero e inferior ao valor da despesa.'},
       {k:'notas',label:'Notas',type:'textarea',full:true}],
     initial:c?Object.assign({},c,{valor:toInput(c.valorCent),fornecedorId:c.fornecedorId||'',pagamento:c.pagamento||'nao_pago',valorPago:c.pagamento==='parcial'?toInput(paidOf(c)):''}):{pagamento:'nao_pago',data:todayISO()},
     onSubmit:async v=>{
@@ -2181,7 +2263,7 @@ function payForm(e,c){
   formModal({title:'Pagamento',intro:c.descricao+' · '+money(c.valorCent),
     fields:[
       {k:'pagamento',label:'Estado de pagamento',type:'select',options:PAG_OPTS,full:true},
-      {k:'valorPago',label:'Valor já pago (€)',inputmode:'decimal',full:true,showWhen:{k:'pagamento',v:'parcial'},hint:'Superior a zero e inferior a '+money(c.valorCent)+'.'}],
+      {k:'valorPago',label:'Valor já pago (€)',inputmode:'decimal',calc:true,full:true,showWhen:{k:'pagamento',v:'parcial'},hint:'Superior a zero e inferior a '+money(c.valorCent)+'.'}],
     initial:{pagamento:c.pagamento||'nao_pago',valorPago:c.pagamento==='parcial'?toInput(paidOf(c)):''},
     onSubmit:async v=>{
       const pg=payFromForm(v,c.valorCent); if(pg.err) return pg.err;
@@ -3909,7 +3991,7 @@ function ivConfirm(t,file,rd){
     const tipoInit=F.sup?ivLastType(F.sup.s.id,inCat):'';
     const types=S.types.filter(x=>inCat(x)&&x.ativo).sort((a,b)=>coll.compare(a.nome,b.nome));
     fields=[
-      ivF({k:'valor',label:'Valor total (€)',req:true,full:true,state:tot?ivState(tot.conf):'',tag:totTag,ctl:valIn,extra:chips}),
+      ivF({k:'valor',label:'Valor total (€)',req:true,full:true,state:tot?ivState(tot.conf):'',tag:totTag,ctl:calcField(valIn),extra:chips}),
       ivF({k:'descricao',label:'Descrição',req:true,full:true,state:F.desc?(F.descRule?'':'warn'):'',tag:F.desc?(F.descRule?ivTag('info','Sugerida'):ivTag('warn','Da 1.ª linha, a verificar')):null,ctl:ivIn('descricao',F.desc)}),
       ivF({k:'fornecedorId',label:'Fornecedor',full:true,state:F.sup?(F.sup.how==='nif'?'good':'warn'):'',tag:supTag,ctl:supCombo('Fornecedor','+ Novo fornecedor…','novoFornecedor'),extra:nifNote}),
       ivF({k:'novoFornecedor',label:'Nome do novo fornecedor',req:true,full:true,when:'fornecedorId='+NEW,hidden:supInit!==NEW,ctl:ivIn('novoFornecedor',F.sup?'':F.header),hint:newSupHint}),
@@ -3919,7 +4001,7 @@ function ivConfirm(t,file,rd){
         ctl:comboEl({k:'tipoId',label:'Tipo de custo',searchPlaceholder:'Pesquisar tipo de custo',options:types.map(x=>({v:x.id,l:x.nome})),create:{label:'+ Novo tipo de custo…',field:'novoTipo'}},'iv-tipoId',tipoInit)}),
       ivF({k:'pagamento',label:'Pagamento',ctl:ivSel('pagamento',PAG_OPTS,paid?'pago':'nao_pago'),hint:paid?(docType==='FR'?'Fatura-recibo: entra como paga.':'Fatura simplificada: entra como paga.'):(docType==='FT'?'Fatura: fica por pagar.':null)}),
       ivF({k:'novoTipo',label:'Nome do novo tipo de custo',req:true,full:true,when:'tipoId='+NEW,hidden:true,ctl:ivIn('novoTipo','')}),
-      ivF({k:'valorPago',label:'Valor já pago (€)',full:true,when:'pagamento=parcial',hidden:true,ctl:ivIn('valorPago','',{inputmode:'decimal'})})];
+      ivF({k:'valorPago',label:'Valor já pago (€)',full:true,when:'pagamento=parcial',hidden:true,ctl:calcField(ivIn('valorPago','',{inputmode:'decimal'}))})];
   } else {
     const bm=ivBrandModel(F.descLine,S.equipment.map(q=>q.marca).filter(Boolean));
     // o nome fica sem a marca e o modelo, que vão para os seus campos
@@ -3934,7 +4016,7 @@ function ivConfirm(t,file,rd){
       ivF({k:'modelo',label:'Modelo',state:bm.modelo?'warn':'',tag:bm.modelo?ivTag('warn','A verificar'):null,ctl:ivIn('modelo',bm.modelo)}),
       ivF({k:'fornecedorId',label:'Onde comprou',full:true,state:F.sup?(F.sup.how==='nif'?'good':'warn'):'',tag:supTag,ctl:supCombo('Onde comprou','+ Nova loja…','novoFornecedor'),extra:nifNote}),
       ivF({k:'novoFornecedor',label:'Nome da nova loja',req:true,full:true,when:'fornecedorId='+NEW,hidden:supInit!==NEW,ctl:ivIn('novoFornecedor',F.sup?'':F.header),hint:newSupHint}),
-      ivF({k:'valor',label:'Preço (€)',req:true,full:true,state:tot?ivState(tot.conf):'',tag:totTag,ctl:valIn,extra:chips}),
+      ivF({k:'valor',label:'Preço (€)',req:true,full:true,state:tot?ivState(tot.conf):'',tag:totTag,ctl:calcField(valIn),extra:chips}),
       ivF({k:'data',label:'Data de compra',req:true,state:F.data?ivState(F.data.conf):'',tag:F.data?(F.data.conf==='certo'?ivTag('good','Data de emissão'):ivTag('warn','A verificar')):null,ctl:ivIn('data',dIni,{type:'date'})}),
       ivF({k:'garantiaMeses',label:'Garantia',tag:ivTag('info','Calculada'),hint:'Pela data de compra; pode somar garantia comercial na ficha.',ctl:ivSel('garantiaMeses',gOpts,String(legalMonths(dIni)))}),
       ivF({k:'categoriaId',label:'Categoria',full:true,tag:catInit?ivTag('info','Sugerida'):null,hint:catInit?'Última categoria usada com esta loja.':null,
@@ -3959,6 +4041,7 @@ function ivConfirm(t,file,rd){
   form.addEventListener('input',onEdit); form.addEventListener('change',onEdit);
   form.addEventListener('submit',async ev=>{
     ev.preventDefault();
+    const ce=calcCheck(form); if(ce){ err.textContent=ce; err.hidden=false; return; }
     const v={}; Array.from(form.elements).forEach(el=>{ if(el.name) v[el.name]=el.type==='checkbox'?el.checked:String(el.value).trim(); });
     const btn=form.querySelector('button[type=submit]'); btn.disabled=true;
     let msg; try{ msg=await save(v); }catch(ex){ msg=errMsg(ex); }
