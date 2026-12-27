@@ -381,7 +381,7 @@ tr.dim td{opacity:.6}
 /* tabelas viram cartões em ecrãs estreitos (os rótulos vêm do cabeçalho, ver labelTables) */
 @media (max-width:700px){
   .tscroll{overflow:visible}
-  .tabs button{padding-left:9px;padding-right:9px} /* os quatro separadores do evento cabem no telemóvel */
+  .tabs button{padding-left:9px;padding-right:9px} 
   .tbl,.tbl tbody,.tbl tfoot,.tbl tr{display:block;width:100%}
   .tbl thead{display:none}
   .tbl tbody tr{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--surface)}
@@ -516,6 +516,34 @@ tr.dim td{opacity:.6}
 .form.single{grid-template-columns:minmax(0,1fr)}
 .syncline .btn{padding-left:0}
 .deploybr{font-family:var(--mono);color:var(--fg);overflow-wrap:anywhere}
+
+/* orçamentos do evento */
+.rq-h{align-items:flex-start;gap:12px;flex-wrap:nowrap}
+.rq-t{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;min-width:0}
+.rq-t h3{overflow-wrap:anywhere}
+.rq-a{display:flex;gap:8px;flex:none}
+.rq-g{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rq-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;border-top:1px solid var(--line);padding-top:14px}
+.rq-v{font-family:var(--mono);font-weight:500;font-size:1.1rem;font-variant-numeric:tabular-nums}
+.rq-real{font-family:var(--sans);font-weight:400}
+.rq-a .btn,.tbl.req .acts .btn{gap:4px}
+.tbl.req td{vertical-align:middle}
+.tbl.req th:nth-child(2){width:120px} .tbl.req th:nth-child(3){width:220px} .tbl.req th:nth-child(4){width:1%}
+.tbl tr.flash td{animation:rqflash 2.4s ease-out}
+@keyframes rqflash{0%,40%{background:var(--accent-soft)}}
+@media (max-width:700px){
+  .dsk{display:none}
+  .rq-h>.btn{flex:none}
+  .rq-sum{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tabs{scrollbar-width:none} .tabs::-webkit-scrollbar{display:none} .tabs button{flex:none}
+  .tbl.req tbody tr:not(.attrow){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+  .tbl.req td[data-label]::before{content:none}
+  .tbl.req td.tt{grid-row:1/3;order:0;padding:0}
+  .tbl.req td.num{grid-column:2;grid-row:1;display:block;text-align:right}
+  .tbl.req td.st{grid-column:2;grid-row:2;justify-content:flex-end;align-items:flex-start}
+  .tbl.req td.acts{grid-column:1/-1}
+  .rq-real{white-space:normal;max-width:150px;margin-left:auto}
+}
 
 /* anexos */
 .attw{display:flex;flex-direction:column;gap:16px}
@@ -874,8 +902,11 @@ const withCheck=b8=>b8+nifDigit(b8);
 const SUPABASE_URL='https://kgpooruxgncxfmmsqpkp.supabase.co';
 const SUPABASE_KEY='sb_publishable_ZD0_hrj4VwiRRGamo2fq7g_ysv8gZx7';
 
-const KINDS=['events','costs','suppliers','types','attachments','members','profiles','equipment','eqMembers','repairs','eqAttachments','categories','budgets','bMembers','bExpenses','bSalaries','bMonths','notifs','nPrefs','invoiceRules'];
-const S={events:[],costs:[],suppliers:[],types:[],attachments:[],members:[],profiles:[],equipment:[],eqMembers:[],repairs:[],eqAttachments:[],categories:[],budgets:[],bMembers:[],bExpenses:[],bSalaries:[],bMonths:[],notifs:[],nPrefs:[],invoiceRules:[]};
+const KINDS=['events','costs','suppliers','types','attachments','members','profiles','equipment','eqMembers','repairs','eqAttachments','categories','budgets','bMembers','bExpenses','bSalaries','bMonths','notifs','nPrefs','invoiceRules','reqGroups','reqs','reqAttachments'];
+const S={events:[],costs:[],suppliers:[],types:[],attachments:[],members:[],profiles:[],equipment:[],eqMembers:[],repairs:[],eqAttachments:[],categories:[],budgets:[],bMembers:[],bExpenses:[],bSalaries:[],bMonths:[],notifs:[],nPrefs:[],invoiceRules:[],reqGroups:[],reqs:[],reqAttachments:[]};
+// Orçamentos dos eventos (rubricas e pedidos): desligado enquanto o supabase/evento_orcamentos.sql não for corrido.
+const orc={on:true};
+const R_KINDS=['reqGroups','reqs','reqAttachments'];
 // Notificações: desligado enquanto o supabase/notificacoes.sql não for corrido.
 const notif={on:true,seen:null};
 const N_KINDS=['notifs','nPrefs'];
@@ -946,6 +977,16 @@ const MAP={
   invoiceRules:{table:'fatura_regras',
     to:o=>({id:o.id,fornecedor_id:o.fornecedorId,campo:o.campo,valor:o.valor,acertos:o.acertos||0,falhas:o.falhas||0,atualizado_em:iso(o.atualizadoEm)}),
     from:r=>({id:r.id,fornecedorId:r.fornecedor_id,campo:r.campo,valor:r.valor,acertos:Number(r.acertos)||0,falhas:Number(r.falhas)||0,atualizadoEm:Date.parse(r.atualizado_em)})},
+  reqGroups:{table:'evento_rubricas',
+    to:o=>({id:o.id,evento_id:o.eventoId,nome:o.nome,criado_em:iso(o.criadoEm)}),
+    from:r=>({id:r.id,eventoId:r.evento_id,nome:r.nome,criadoEm:Date.parse(r.criado_em)})},
+  // custo_id não é enviado aqui: só muda em linkReq(), para uma edição não desfazer uma conversão feita por outra pessoa
+  reqs:{table:'evento_pedidos',
+    to:o=>({id:o.id,rubrica_id:o.rubricaId,descricao:o.descricao,fornecedor_id:o.fornecedorId||null,valor:o.valorCent==null?null:toEur(o.valorCent),notas:o.notas||'',criado_em:iso(o.criadoEm)}),
+    from:r=>({id:r.id,rubricaId:r.rubrica_id,descricao:r.descricao,fornecedorId:r.fornecedor_id||null,valorCent:r.valor==null?null:toCents(r.valor),notas:r.notas||'',custoId:r.custo_id||null,criadoEm:Date.parse(r.criado_em)})},
+  reqAttachments:{table:'evento_pedido_anexos',
+    to:o=>({id:o.id,pedido_id:o.pedidoId,nome:o.nome,caminho:o.caminho,mime:o.mime,tamanho_original:o.tamOrig,tamanho:o.tam,compactacao:o.comp,criado_em:iso(o.criadoEm)}),
+    from:r=>({id:r.id,pedidoId:r.pedido_id,tipo:'orcamento',nome:r.nome,caminho:r.caminho,mime:r.mime,tamOrig:Number(r.tamanho_original),tam:Number(r.tamanho),comp:r.compactacao,criadoEm:Date.parse(r.criado_em)})},
   categories:{table:'categorias_equipamento',
     to:o=>Object.assign({id:o.id,nome:o.nome,ativo:o.ativo!==false},o.dono?{dono_id:o.dono}:{}),
     from:r=>({id:r.id,nome:r.nome,ativo:r.ativo,dono:r.dono_id||null})},
@@ -999,10 +1040,11 @@ async function fetchAll(table,order){
 }
 const isMissingTable=e=>!!e&&(e.code==='PGRST205'||e.code==='42P01'||/could not find the table|does not exist/i.test(e.message||''));
 async function loadKind(k){
-  try{ S[k]=(await fetchAll(MAP[k].table,MAP[k].order)).map(MAP[k].from); if(k==='attachments') att.missing=false; if(k==='members') acc.on=true; if(k==='equipment') eq.on=true; if(k==='budgets') bud.on=true; if(k==='eqAttachments') eq.attMissing=false; if(k==='notifs'){ notif.on=true; notifSeen(); } if(k==='invoiceRules') iv.on=true; }
+  try{ S[k]=(await fetchAll(MAP[k].table,MAP[k].order)).map(MAP[k].from); if(k==='attachments') att.missing=false; if(k==='members') acc.on=true; if(k==='equipment') eq.on=true; if(k==='budgets') bud.on=true; if(k==='eqAttachments') eq.attMissing=false; if(k==='notifs'){ notif.on=true; notifSeen(); } if(k==='invoiceRules') iv.on=true; if(k==='reqGroups') orc.on=true; }
   catch(e){
     if((k==='members'||k==='profiles')&&isMissingTable(e)){ S[k]=[]; if(k==='members') acc.on=false; return; }
     if(k==='invoiceRules'&&isMissingTable(e)){ S[k]=[]; iv.on=false; return; }
+    if(R_KINDS.includes(k)&&isMissingTable(e)){ S[k]=[]; if(k==='reqGroups') orc.on=false; return; }
     if(N_KINDS.includes(k)&&isMissingTable(e)){ S[k]=[]; if(k==='notifs') notif.on=false; return; }
     if(B_KINDS.includes(k)&&isMissingTable(e)){ S[k]=[]; if(k==='budgets') bud.on=false; return; }
     if(EQ_KINDS.includes(k)&&isMissingTable(e)){ S[k]=[]; if(k==='equipment') eq.on=false; if(k==='eqAttachments') eq.attMissing=true; return; }
@@ -1039,7 +1081,7 @@ function startRealtime(){
   stopRealtime();
   try{
     rt=sb.channel('alteracoes');
-    KINDS.forEach(k=>rt.on('postgres_changes',{event:'*',schema:'public',table:MAP[k].table},()=>scheduleReload(k)));
+    KINDS.filter(k=>orc.on||!R_KINDS.includes(k)).forEach(k=>rt.on('postgres_changes',{event:'*',schema:'public',table:MAP[k].table},()=>scheduleReload(k)));
     rt.subscribe();
   }catch(e){ rt=null; }
 }
@@ -1187,7 +1229,8 @@ function statusView(){
 /* ---------- importar e exportar ---------- */
 function exportData(){
   const evs=S.events.filter(isOwner), ids=new Set(evs.map(e=>e.id));
-  const payload={app:'custos-eventos',versao:1,exportadoEm:new Date().toISOString(),events:evs,costs:S.costs.filter(c=>ids.has(c.eventoId)),suppliers:S.suppliers.filter(mine),types:S.types.filter(mine)};
+  const payload={app:'custos-eventos',versao:1,exportadoEm:new Date().toISOString(),events:evs,costs:S.costs.filter(c=>ids.has(c.eventoId)),suppliers:S.suppliers.filter(mine),types:S.types.filter(mine),
+    reqGroups:S.reqGroups.filter(g=>ids.has(g.eventoId)),reqs:reqsOfEvents(ids)};
   const blob=new Blob([JSON.stringify(payload,null,1)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
   const a=h('a',{href:url,download:'budget-tracker-'+todayISO()+'.json'});
@@ -1226,6 +1269,11 @@ async function runImport(j){
   };
   try{
     await bulk('types',types); await bulk('suppliers',sups); await bulk('events',j.events); await bulk('costs',costs);
+    if(orc.on&&Array.isArray(j.reqGroups)&&Array.isArray(j.reqs)){
+      await bulk('reqGroups',j.reqGroups);
+      await bulk('reqs',j.reqs.map(r=>Object.assign({},r,{fornecedorId:r.fornecedorId?(smap[r.fornecedorId]||r.fornecedorId):null})));
+      for(const r of j.reqs.filter(r=>r.custoId&&costs.some(c=>c.id===r.custoId))){ const x=await sb.from(MAP.reqs.table).update({custo_id:r.custoId}).eq('id',r.id).is('custo_id',null); if(x.error) throw x.error; }
+    }
   }finally{
     await loadAll(); render();
   }
@@ -1239,7 +1287,7 @@ function viewData(){
       h('p',{class:'muted',text:'Cópia de segurança dos dados e passagem de dados de uma versão anterior.'}))),
     h('section',{class:'card',style:'display:flex;flex-direction:column;gap:12px'},
       h('h2',{text:'Exportar'}),
-      h('p',{class:'muted',text:'Guarda um ficheiro com os eventos de que é dono, os seus custos, fornecedores e tipos de custo.'}),
+      h('p',{class:'muted',text:'Guarda um ficheiro com os eventos de que é dono, os seus custos e orçamentos, fornecedores e tipos de custo.'}),
       h('div',null,h('button',{class:'btn primary',text:'Exportar para ficheiro',onclick:exportData}))),
     h('section',{class:'card',style:'display:flex;flex-direction:column;gap:12px'},
       h('h2',{text:'Importar'}),
@@ -1250,6 +1298,12 @@ function viewData(){
 
 /* ---------- consultas ---------- */
 const costsOf=eid=>S.costs.filter(c=>c.eventoId===eid);
+/* orçamentos do evento: rubricas e pedidos */
+const groupsOf=eid=>S.reqGroups.filter(g=>g.eventoId===eid).sort((a,b)=>(a.criadoEm||0)-(b.criadoEm||0));
+const reqsOf=gid=>S.reqs.filter(r=>r.rubricaId===gid).sort((a,b)=>(a.criadoEm||0)-(b.criadoEm||0));
+const reqsOfEvents=ids=>{ const g=new Set(S.reqGroups.filter(x=>ids.has(x.eventoId)).map(x=>x.id)); return S.reqs.filter(r=>g.has(r.rubricaId)); };
+const reqCost=r=>r.custoId?S.costs.find(c=>c.id===r.custoId)||null:null; // sem custo (ou custo eliminado) o pedido está por converter
+const reqAttOf=id=>S.reqAttachments.filter(a=>a.pedidoId===id).sort((a,b)=>(a.criadoEm||0)-(b.criadoEm||0));
 const typeOf=id=>S.types.find(t=>t.id===id);
 const supOf=id=>S.suppliers.find(s=>s.id===id);
 const evOf=id=>S.events.find(e=>e.id===id);
@@ -1748,7 +1802,7 @@ function evBulkDelete(sel){
   if(!own.length){ toast('Só pode eliminar os seus eventos. Nos de outra pessoa, use Sair do evento.',true); return; }
   const ids=new Set(own.map(e=>e.id)), cs=S.costs.filter(c=>ids.has(c.eventoId)), files=S.attachments.filter(a=>cs.some(c=>c.id===a.custoId));
   openModal('Eliminar '+(own.length===1?'1 evento':own.length+' eventos'),h('div',{style:'display:flex;flex-direction:column;gap:12px'},
-    h('p',{style:'margin:0',text:(cs.length?'São eliminados também '+cs.length+(cs.length===1?' custo':' custos')+' ('+money(sum(cs))+')'+(files.length?' e '+files.length+(files.length===1?' anexo':' anexos'):'')+'. ':'')+'Esta ação não pode ser anulada.'+fora(skip)}),
+    h('p',{style:'margin:0',text:(cs.length?'São eliminados também '+cs.length+(cs.length===1?' custo':' custos')+' ('+money(sum(cs))+')'+(files.length?' e '+files.length+(files.length===1?' anexo':' anexos'):'')+'. ':'')+(reqsOfEvents(ids).length?'Os orçamentos por rubrica também são eliminados. ':'')+'Esta ação não pode ser anulada.'+fora(skip)}),
     h('ul',{class:'eqdel'},own.map(e=>{ const n=S.costs.filter(c=>c.eventoId===e.id).length; return h('li',null,h('span',{text:e.nome}),h('span',{class:'sub',text:n?n+(n===1?' custo':' custos'):'sem custos'})); })),
     h('p',{class:'sub',style:'margin:0',text:'Se só quer arquivá-los, use Estado › Concluído.'}),
     h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Cancelar',onclick:closeModal}),
@@ -1756,6 +1810,7 @@ function evBulkDelete(sel){
         closeModal();
         try{
           await removeFilesOfCosts(cs.map(c=>c.id));
+          await removeFilesOfReqs(reqsOfEvents(ids)); dropReqs(ids);
           S.costs=S.costs.filter(c=>!ids.has(c.eventoId));
           for(const e of own) await del('events',e.id);
           ui.evSel=null; render();
@@ -1998,10 +2053,12 @@ function viewEvent(id){
   out.push(evSummary(g,all));
   out.push(evKpis(g));
   if(locked) out.push(h('div',{class:'notice'},'Evento concluído: custos só para consulta. Pode continuar a registar pagamentos e a anexar documentos.'));
-  const due=unpaidOf(all).length;
-  out.push(h('div',{class:'tabs',role:'tablist'},[['custos','Custos'],['porpagar','Por pagar'+(due?' ('+due+')':'')],['fornecedores','Fornecedores'],['analise','Análise']].map(t=>
-    h('button',{type:'button','aria-current':String(ui.tab===t[0]),text:t[1],onclick:()=>{ui.tab=t[0];render();}}))));
+  const due=unpaidOf(all).length, open=reqsOfEvents(new Set([id])).filter(r=>!reqCost(r)).length;
+  if(ui.tab==='orcamentos'&&!orc.on) ui.tab='custos';
+  out.push(h('div',{class:'tabs',role:'tablist'},[['custos','Custos'],orc.on?['orcamentos','Orçamentos'+(open?' ('+open+')':'')]:null,['porpagar','Por pagar'+(due?' ('+due+')':'')],['fornecedores','Fornecedores'],['analise','Análise']].filter(Boolean).map(t=>
+    h('button',{type:'button',id:'evt-'+t[0],'aria-current':String(ui.tab===t[0]),text:t[1],onclick:()=>{ui.tab=t[0];render();}}))));
   if(ui.tab==='analise') out.push(tabAnalise(e,g,all));
+  else if(ui.tab==='orcamentos') out.push(...tabOrcamentos(e,locked));
   else if(ui.tab==='porpagar') out.push(tabPorPagar(e,all));
   else if(ui.tab==='fornecedores') out.push(tabFornecedores(e,all,g));
   else out.push(tabCustos(e,list,locked,all,isF,fm,g));
@@ -2034,6 +2091,16 @@ function evSummary(g,all){
       h('span',null,h('i',{class:'sw pu'}),'Por pagar '+money(g.unpaid)),
       h('span',{class:'muted',text:g.n+(g.n===1?' despesa':' despesas')})));
 }
+// Linha de um custo: ações (Anexos, Editar, Eliminar), dados secundários e painel de anexos. Usado nos separadores Custos e Por pagar.
+function costActs(e,c){
+  const locked=e.estado==='concluido';
+  return h('td',{class:'acts'},
+    h('button',{type:'button',id:'att-t-'+c.id,class:'btn sm ghost'+(ui.attOpen===c.id?' on':''),'aria-expanded':String(ui.attOpen===c.id),text:'Anexos'+(attOf(c.id).length?' ('+attOf(c.id).length+')':''),onclick:()=>{ ui.attOpen=ui.attOpen===c.id?null:c.id; att.confirmDel=null; render(); }}),
+    locked?null:h('button',{class:'btn sm ghost',text:'Editar',onclick:()=>costForm(e,c)}),
+    locked?null:h('button',{class:'btn sm ghost danger',text:'Eliminar',onclick:()=>confirmModal({title:'Eliminar custo',text:'Eliminar "'+c.descricao+'" ('+money(c.valorCent)+')?'+(ownAttOf(c.id).length?' Os anexos deste custo ('+ownAttOf(c.id).length+') também são eliminados.':'')+(S.reqs.some(r=>r.custoId===c.id)?' O pedido de orçamento que lhe deu origem volta a ficar por converter.':'')+' Os indicadores do evento são atualizados.',label:'Eliminar',danger:true,onConfirm:async()=>{await removeFilesOfCosts([c.id]);await del('costs',c.id);toast('Custo eliminado');}})}));
+}
+const costMeta=c=>[typeName(c.tipoId)+(typeOf(c.tipoId)&&!typeOf(c.tipoId).ativo?' (inativo)':''),c.fornecedorId?supName(c.fornecedorId)+(supOf(c.fornecedorId)&&!supOf(c.fornecedorId).ativo?' (inativo)':''):null].filter(Boolean).join(' · ');
+const attPanelRow=(e,c,cols)=>ui.attOpen===c.id?h('tr',{class:'attrow'},h('td',{colspan:cols},attPanel(e,c))):null;
 // Separador Por pagar: só a tabela do que falta pagar (não pago ou pago em parte), do mais antigo para o mais recente.
 // Clicar no estado regista o pagamento; quando fica tudo pago, a linha sai da tabela.
 const unpaidOf=l=>l.filter(c=>c.valorCent-paidOf(c)>0);
@@ -2042,18 +2109,20 @@ function tabPorPagar(e,all){
   if(!rows.length) return h('section',{class:'card'},all.length?empty('Está tudo pago','Não há valores por pagar neste evento.'):empty('Este evento ainda não tem despesas','Quando houver valores por pagar, aparecem aqui.'));
   const num=t=>h('th',{class:'num',style:'text-align:right',text:t});
   return h('section',{class:'card'},h('div',{class:'tscroll'},h('table',{class:'tbl'},
-    h('thead',null,h('tr',null,h('th',{text:'Descrição'}),h('th',{text:'Data'}),num('Valor'),num('Pago'),num('Por pagar'),h('th',{text:'Pagamento'}))),
-    h('tbody',null,rows.map(c=>{
+    h('thead',null,h('tr',null,h('th',{text:'Descrição'}),h('th',{text:'Data'}),num('Valor'),num('Pago'),num('Por pagar'),h('th',{text:'Pagamento'}),h('th'))),
+    h('tbody',null,rows.flatMap(c=>{
       const paid=paidOf(c), part=c.pagamento==='parcial';
-      return h('tr',null,
-        h('td',null,h('div',{style:'font-weight:500;overflow-wrap:anywhere',text:c.descricao}),h('div',{class:'sub',text:typeName(c.tipoId)+(c.fornecedorId?' · '+supName(c.fornecedorId):'')})),
+      return [h('tr',{class:ui.attOpen===c.id?'open':null},
+        h('td',null,h('div',{style:'font-weight:500;overflow-wrap:anywhere',text:c.descricao}),h('div',{class:'sub',text:costMeta(c)}),c.notas?h('div',{class:'sub',text:c.notas}):null,attChips(c)),
         h('td',{text:fdate(c.data),style:'white-space:nowrap'}),
         h('td',{class:'num',text:money(c.valorCent)}),
         h('td',{class:'num',text:money(paid)}),
         h('td',{class:'num',style:'font-weight:600',text:money(c.valorCent-paid)}),
-        h('td',null,h('button',{type:'button',id:'due-p-'+c.id,class:'pillbtn',title:'Alterar o estado do pagamento','aria-label':'Pagamento: '+(part?'parcial':'não pago')+'. Alterar',onclick:()=>payForm(e,c)},pill(part?'Parcial':'Não pago',part?'warn':null))));
+        h('td',null,h('button',{type:'button',id:'due-p-'+c.id,class:'pillbtn',title:'Alterar o estado do pagamento','aria-label':'Pagamento: '+(part?'parcial':'não pago')+'. Alterar',onclick:()=>payForm(e,c)},pill(part?'Parcial':'Não pago',part?'warn':null))),
+        costActs(e,c)),
+        attPanelRow(e,c,7)].filter(Boolean);
     })),
-    h('tfoot',null,h('tr',null,h('td',{colspan:4,text:'Total por pagar'}),h('td',{class:'num',text:money(sum(rows)-sumPaid(rows))}),h('td'))))));
+    h('tfoot',null,h('tr',null,h('td',{colspan:4,text:'Total por pagar'}),h('td',{class:'num',text:money(sum(rows)-sumPaid(rows))}),h('td'),h('td'))))));
 }
 // Separador Fornecedores: resumo geral dos fornecedores do evento e, ao escolher um, a análise detalhada.
 function tabFornecedores(e,all,g){
@@ -2155,11 +2224,6 @@ function tabCustos(e,list,locked,all,isF,fm,g){
       dt('de','De'),dt('ate','Até'),
       h('div',null,h('button',{class:'btn',type:'button',disabled:!isF,text:'Limpar filtros',onclick:clear}))));
   const add=()=>costForm(e);
-  const act=(c)=>h('td',{class:'acts'},
-    h('button',{type:'button',id:'att-t-'+c.id,class:'btn sm ghost'+(ui.attOpen===c.id?' on':''),'aria-expanded':String(ui.attOpen===c.id),text:'Anexos'+(attOf(c.id).length?' ('+attOf(c.id).length+')':''),onclick:()=>{ ui.attOpen=ui.attOpen===c.id?null:c.id; att.confirmDel=null; render(); }}),
-    locked?null:h('button',{class:'btn sm ghost',text:'Editar',onclick:()=>costForm(e,c)}),
-    locked?null:h('button',{class:'btn sm ghost danger',text:'Eliminar',onclick:()=>confirmModal({title:'Eliminar custo',text:'Eliminar "'+c.descricao+'" ('+money(c.valorCent)+')?'+(attOf(c.id).length?' Os '+attOf(c.id).length+' anexos deste custo também são eliminados.':'')+' Os indicadores do evento são atualizados.',label:'Eliminar',danger:true,onConfirm:async()=>{await removeFilesOfCosts([c.id]);await del('costs',c.id);toast('Custo eliminado');}})}));
-  const meta=c=>[typeName(c.tipoId)+(typeOf(c.tipoId)&&!typeOf(c.tipoId).ativo?' (inativo)':''),c.fornecedorId?supName(c.fornecedorId)+(supOf(c.fornecedorId)&&!supOf(c.fornecedorId).ativo?' (inativo)':''):null].filter(Boolean).join(' · ');
   return h('section',{class:'card'},
     h('div',{class:'card-h'},h('h2',{text:'Custos'}),locked?null:h('div',{class:'ivacts'},
       h('button',{class:'btn',text:'A partir de fatura',title:'Criar um custo a partir de uma fatura (PDF ou foto)',onclick:()=>ivStart({kind:'cost',e})}),
@@ -2172,27 +2236,30 @@ function tabCustos(e,list,locked,all,isF,fm,g){
     !rows.length?empty(all.length?'Nenhuma despesa corresponde aos filtros':'Este evento ainda não tem despesas',all.length?null:(locked?null:'Adicione a primeira despesa para ver os indicadores.'),!all.length&&!locked?h('button',{class:'btn primary',text:'Adicionar custo',onclick:add}):null):
     h('div',{class:'tscroll'},h('table',{class:'tbl'},
       h('thead',null,h('tr',null,h('th',{text:'Descrição'}),sh('data','Data'),sh('valor','Valor',1),sh('pag','Pagamento'),h('th'))),
-      h('tbody',null,rows.flatMap(c=>[h('tr',{class:ui.attOpen===c.id?'open':null},
-        h('td',null,h('div',{style:'font-weight:500;overflow-wrap:anywhere',text:c.descricao}),h('div',{class:'sub',text:meta(c)}),c.notas?h('div',{class:'sub',text:c.notas}):null,attChips(c)),
+      h('tbody',null,rows.flatMap(c=>[h('tr',{id:'cost-'+c.id,class:ui.attOpen===c.id?'open':null},
+        h('td',null,h('div',{style:'font-weight:500;overflow-wrap:anywhere',text:c.descricao}),h('div',{class:'sub',text:costMeta(c)}),c.notas?h('div',{class:'sub',text:c.notas}):null,attChips(c)),
         h('td',{text:fdate(c.data),style:'white-space:nowrap'}),
         h('td',{class:'num',text:money(c.valorCent)}),
         payTd(c,()=>payForm(e,c)),
-        act(c)),
-        ui.attOpen===c.id?h('tr',{class:'attrow'},h('td',{colspan:5},attPanel(e,c))):null].filter(Boolean))),
+        costActs(e,c)),
+        attPanelRow(e,c,5)].filter(Boolean))),
       h('tfoot',null,
         h('tr',null,h('td',{colspan:2,text:'Total'+(rows.length!==all.length?' (listagem atual)':'')}),h('td',{class:'num',text:money(sum(rows))}),h('td'),h('td')),
         h('tr',null,h('td',{colspan:2,text:'Pago'}),h('td',{class:'num',text:money(sumPaid(rows))}),h('td'),h('td')),
         h('tr',null,h('td',{colspan:2,text:'Por pagar'}),h('td',{class:'num',text:money(sum(rows)-sumPaid(rows))}),h('td'),h('td'))))));
 }
-function costForm(e,c){
+function costForm(e,c,req){
+  // req: pedido de orçamento a converter; o formulário abre preenchido e, ao gravar, o pedido fica ligado ao custo
+  const cur=c||req, reqAtt=req?reqAttOf(req.id).length:0;
   // Num evento partilhado usa-se o catálogo do dono do evento, para todos verem os mesmos tipos e fornecedores.
   const cat=ownerOf(e), inCat=x=>ownerOf(x)===cat;
   const types=S.types.filter(t=>(inCat(t)&&t.ativo)||(c&&c.tipoId===t.id)).sort((a,b)=>coll.compare(a.nome,b.nome));
-  const sups=S.suppliers.filter(s=>(inCat(s)&&s.ativo)||(c&&c.fornecedorId===s.id)).sort((a,b)=>coll.compare(a.nome,b.nome));
-  formModal({title:c?'Editar custo':'Adicionar custo',
+  const sups=S.suppliers.filter(s=>(inCat(s)&&s.ativo)||(cur&&cur.fornecedorId===s.id)).sort((a,b)=>coll.compare(a.nome,b.nome));
+  formModal({title:c?'Editar custo':req?'Converter em custo':'Adicionar custo',submitLabel:req?'Criar custo':null,
+    intro:req?groupName(req)+' · '+req.descricao+(reqAtt?'. '+(reqAtt===1?'O anexo do pedido aparece':'Os '+reqAtt+' anexos do pedido aparecem')+' também no custo, em Orçamentos.':''):null,
     fields:[
       {k:'descricao',label:'Descrição',required:true,full:true},
-      {k:'valor',label:'Valor (€)',required:true,inputmode:'decimal',calc:true,hint:'Pode escrever uma conta, ex.: =3*12,50'},
+      {k:'valor',label:req?'Valor final (€)':'Valor (€)',required:true,inputmode:'decimal',calc:true,hint:req?'Orçado: '+money(req.valorCent)+'. Altere se for diferente.':'Pode escrever uma conta, ex.: =3*12,50'},
       {k:'data',label:'Data',type:'date',required:true},
       {k:'tipoId',label:'Tipo de custo',type:'combo',required:true,searchPlaceholder:'Pesquisar tipo de custo',options:types.map(t=>({v:t.id,l:t.nome+(t.ativo?'':' (inativo)'),sub:usage(S.costs.filter(x=>x.tipoId===t.id).length,'custo','custos')})),create:{label:'+ Novo tipo de custo…',field:'novoTipo'}},
       {k:'fornecedorId',label:'Fornecedor',type:'combo',searchPlaceholder:'Pesquisar fornecedor ou NIF',options:[{v:'',l:'Sem fornecedor'}].concat(sups.map(s=>({v:s.id,l:s.nome+(s.ativo?'':' (inativo)'),sub:[s.nif,supUsage(s.id)].filter(Boolean).join(' · ')}))),create:{label:'+ Novo fornecedor…',field:'novoFornecedor'}},
@@ -2201,7 +2268,7 @@ function costForm(e,c){
       {k:'pagamento',label:'Pagamento',type:'select',options:PAG_OPTS},
       {k:'valorPago',label:'Valor já pago (€)',inputmode:'decimal',calc:true,showWhen:{k:'pagamento',v:'parcial'},hint:'Superior a zero e inferior ao valor da despesa.'},
       {k:'notas',label:'Notas',type:'textarea',full:true}],
-    initial:c?Object.assign({},c,{valor:toInput(c.valorCent),fornecedorId:c.fornecedorId||'',pagamento:c.pagamento||'nao_pago',valorPago:c.pagamento==='parcial'?toInput(paidOf(c)):''}):{pagamento:'nao_pago',data:todayISO()},
+    initial:c?Object.assign({},c,{valor:toInput(c.valorCent),fornecedorId:c.fornecedorId||'',pagamento:c.pagamento||'nao_pago',valorPago:c.pagamento==='parcial'?toInput(paidOf(c)):''}):req?{pagamento:'nao_pago',data:todayISO(),descricao:req.descricao,valor:toInput(req.valorCent),fornecedorId:req.fornecedorId||'',notas:req.notas,tipoId:reqType(req,inCat)}:{pagamento:'nao_pago',data:todayISO()},
     onSubmit:async v=>{
       if(!v.descricao) return 'Indique a descrição da despesa.';
       const val=parseMoney(v.valor);
@@ -2218,28 +2285,159 @@ function costForm(e,c){
       } else {
         const t=typeOf(tipoId); if(!t||(!t.ativo&&!(c&&c.tipoId===t.id))) return 'Escolha um tipo de custo ativo.';
       }
-      // fornecedor: opcional, existente, ou novo criado na hora
-      let fornecedorId=v.fornecedorId||null, novoForn=null;
-      if(fornecedorId===NEW){
-        if(!v.novoFornecedor) return 'Indique o nome do novo fornecedor.';
-        const ex=S.suppliers.find(x=>inCat(x)&&coll.compare(x.nome,v.novoFornecedor)===0);
-        if(ex){ if(!ex.ativo) return 'Já existe um fornecedor inativo com este nome. Ative-o em Configurações ou use outro nome.'; fornecedorId=ex.id; }
-        else { novoForn={id:uid('f'),nome:v.novoFornecedor,nif:'',telefone:'',email:'',ativo:true,criadoEm:Date.now(),dono:acc.on?cat:null}; fornecedorId=novoForn.id; }
-      } else if(fornecedorId){
-        const s=supOf(fornecedorId); if(!s||(!s.ativo&&!(c&&c.fornecedorId===s.id))) return 'Escolha um fornecedor ativo.';
-      }
+      const sp=pickSupplier(v,cat,cur); if(sp.err) return sp.err;
+      const fornecedorId=sp.id, novoForn=sp.novo;
       const pg=payFromForm(v,val); if(pg.err) return pg.err;
       // só grava depois de validar tudo: primeiro o que for novo, depois o custo
       if(novoTipo) await put('types',novoTipo);
       if(novoForn) await put('suppliers',novoForn);
-      await put('costs',Object.assign({criadoEm:Date.now()},c||{},{id:c?c.id:uid('c'),eventoId:e.id,descricao:v.descricao,valorCent:val,data:v.data,tipoId:tipoId,fornecedorId:fornecedorId,notas:v.notas,pagamento:pg.estado,valorPagoCent:pg.pago}));
+      const id=c?c.id:uid('c');
+      await put('costs',Object.assign({criadoEm:Date.now()},c||{},{id,eventoId:e.id,descricao:v.descricao,valorCent:val,data:v.data,tipoId:tipoId,fornecedorId:fornecedorId,notas:v.notas,pagamento:pg.estado,valorPagoCent:pg.pago}));
+      if(req){ await linkReq(req,id); toast('Custo criado a partir do orçamento'); return; }
       toast(c?'Custo atualizado':(novoTipo||novoForn?'Custo adicionado, com '+[novoTipo?'novo tipo de custo':null,novoForn?'novo fornecedor':null].filter(Boolean).join(' e '):'Custo adicionado'));
     }});
+}
+/* ---------- orçamentos do evento: rubricas com pedidos, convertidos um a um em custos ---------- */
+// Serve só para gerir pedidos: não entra nos indicadores nem no orçamento previsto do evento.
+// O estado é automático: sem valor = a aguardar; com valor = recebido; ligado a um custo = convertido.
+const groupName=r=>{ const g=S.reqGroups.find(x=>x.id===r.rubricaId); return g?g.nome:'—'; };
+// Fornecedor escolhido num formulário: existente, nenhum, ou novo (por gravar).
+function pickSupplier(v,cat,cur){
+  const id=v.fornecedorId||null;
+  if(id===NEW){
+    if(!v.novoFornecedor) return {err:'Indique o nome do novo fornecedor.'};
+    const ex=S.suppliers.find(x=>ownerOf(x)===cat&&coll.compare(x.nome,v.novoFornecedor)===0);
+    if(ex) return ex.ativo?{id:ex.id,novo:null}:{err:'Já existe um fornecedor inativo com este nome. Ative-o em Configurações ou use outro nome.'};
+    const novo={id:uid('f'),nome:v.novoFornecedor,nif:'',telefone:'',email:'',ativo:true,criadoEm:Date.now(),dono:acc.on?cat:null};
+    return {id:novo.id,novo};
+  }
+  if(id){ const s=supOf(id); if(!s||(!s.ativo&&!(cur&&cur.fornecedorId===s.id))) return {err:'Escolha um fornecedor ativo.'}; }
+  return {id,novo:null};
+}
+// Tipo de custo proposto na conversão: o do último custo criado na mesma rubrica; senão, o último usado com o fornecedor.
+function reqType(r,inCat){
+  const c=reqsOf(r.rubricaId).map(reqCost).filter(Boolean).sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0)).find(x=>{ const t=typeOf(x.tipoId); return t&&t.ativo; });
+  return c?c.tipoId:(r.fornecedorId?ivLastType(r.fornecedorId,inCat):'');
+}
+// Liga o pedido ao custo acabado de criar. Se entretanto outra pessoa o converteu, desfaz o custo para não ficar repetido.
+async function linkReq(r,costId){
+  let x; try{ x=await sb.from(MAP.reqs.table).update({custo_id:costId}).eq('id',r.id).is('custo_id',null).select('id'); }catch(ex){ x={error:ex}; }
+  if(x.error||!x.data.length){
+    await del('costs',costId);
+    await reload(['reqs','costs']).catch(()=>{});
+    throw x.error||new Error('Este orçamento já foi convertido ou eliminado por outra pessoa. O custo não foi criado.');
+  }
+  S.reqs=S.reqs.map(q=>q.id===r.id?Object.assign({},q,{custoId:costId}):q); render();
+}
+function groupForm(e,g){
+  formModal({title:g?'Mudar nome da rubrica':'Nova rubrica',
+    fields:[{k:'nome',label:'Nome',required:true,full:true,hint:g?null:'Ex.: Catering, Animação, Espaço.'}],
+    initial:g||{},
+    onSubmit:async v=>{
+      if(!v.nome) return 'Indique o nome da rubrica.';
+      if(groupsOf(e.id).some(x=>x.id!==(g&&g.id)&&coll.compare(x.nome,v.nome)===0)) return 'Já existe uma rubrica com este nome neste evento.';
+      await put('reqGroups',Object.assign({criadoEm:Date.now()},g||{},{id:g?g.id:uid('g'),eventoId:e.id,nome:v.nome}));
+      toast(g?'Rubrica atualizada':'Rubrica criada');
+    }});
+}
+const REQ_VAL='O valor tem de ser superior a zero, com no máximo duas casas decimais.';
+function reqForm(e,g,r){
+  const cat=ownerOf(e);
+  const sups=S.suppliers.filter(s=>(ownerOf(s)===cat&&s.ativo)||(r&&r.fornecedorId===s.id)).sort((a,b)=>coll.compare(a.nome,b.nome));
+  formModal({title:r?'Editar orçamento':'Adicionar orçamento a '+g.nome,
+    fields:[
+      {k:'descricao',label:'Descrição',required:true,full:true},
+      {k:'fornecedorId',label:'Fornecedor',type:'combo',searchPlaceholder:'Pesquisar fornecedor ou NIF',options:[{v:'',l:'Sem fornecedor'}].concat(sups.map(s=>({v:s.id,l:s.nome+(s.ativo?'':' (inativo)'),sub:[s.nif,supUsage(s.id)].filter(Boolean).join(' · ')}))),create:{label:'+ Novo fornecedor…',field:'novoFornecedor'}},
+      {k:'valor',label:'Valor orçado (€)',inputmode:'decimal',calc:true,hint:'Se ainda não tem resposta, deixe vazio: fica A aguardar.'},
+      {k:'novoFornecedor',label:'Nome do novo fornecedor',required:true,showWhen:{k:'fornecedorId',v:NEW},hint:cat===me()?'Fica guardado em Configurações; pode completar os dados lá.':'Fica no catálogo de '+profName(cat)+', dono do evento.'},
+      {k:'notas',label:'Notas',type:'textarea',full:true}],
+    initial:r?Object.assign({},r,{valor:r.valorCent==null?'':toInput(r.valorCent),fornecedorId:r.fornecedorId||''}):{},
+    onSubmit:async v=>{
+      if(!v.descricao) return 'Indique a descrição do orçamento.';
+      const val=v.valor?parseMoney(v.valor):null;
+      if(v.valor&&(val==null||isNaN(val)||val<=0)) return REQ_VAL;
+      const sp=pickSupplier(v,cat,r); if(sp.err) return sp.err;
+      if(sp.novo) await put('suppliers',sp.novo);
+      await put('reqs',Object.assign({criadoEm:Date.now(),custoId:null},r||{},{id:r?r.id:uid('r'),rubricaId:g.id,descricao:v.descricao,fornecedorId:sp.id,valorCent:val,notas:v.notas}));
+      toast(r?'Orçamento atualizado':'Orçamento adicionado');
+    }});
+}
+function reqValueForm(r){
+  formModal({title:'Registar valor',intro:r.descricao+(r.fornecedorId?' · '+supName(r.fornecedorId):''),
+    fields:[{k:'valor',label:'Valor orçado (€)',required:true,inputmode:'decimal',calc:true,full:true}],
+    onSubmit:async v=>{
+      const val=parseMoney(v.valor); if(val==null||isNaN(val)||val<=0) return REQ_VAL;
+      await put('reqs',Object.assign({},r,{valorCent:val})); toast('Valor registado');
+    }});
+}
+function reqDelete(r){
+  const n=reqAttOf(r.id).length;
+  confirmModal({title:'Eliminar orçamento',text:'Eliminar "'+r.descricao+'"?'+(n?' Os anexos ('+n+') também são eliminados.':''),label:'Eliminar',danger:true,
+    onConfirm:async()=>{ await removeFilesOfReqs([r]); await del('reqs',r.id); S.reqAttachments=S.reqAttachments.filter(a=>a.pedidoId!==r.id); toast('Orçamento eliminado'); }});
+}
+function groupDelete(g){
+  const rs=reqsOf(g.id), conv=rs.filter(reqCost), n=rs.reduce((t,r)=>t+reqAttOf(r.id).length,0);
+  confirmModal({title:'Eliminar rubrica',
+    text:'Eliminar "'+g.nome+'"'+(rs.length?' e '+(rs.length===1?'o seu orçamento':'os seus '+rs.length+' orçamentos')+(n?', com os anexos ('+n+')':''):'')+'?'+(conv.length?' Os custos já criados mantêm-se no evento, mas deixam de mostrar os anexos do orçamento.':'')+' Esta ação não pode ser anulada.',
+    label:'Eliminar',danger:true,
+    onConfirm:async()=>{ await removeFilesOfReqs(rs); const ids=new Set(rs.map(r=>r.id)); await del('reqGroups',g.id); S.reqs=S.reqs.filter(r=>!ids.has(r.id)); S.reqAttachments=S.reqAttachments.filter(a=>!ids.has(a.pedidoId)); render(); toast('Rubrica eliminada'); }});
+}
+// Abre a tab Custos, sem filtros, e destaca o custo.
+function showCost(c){
+  ui.tab='custos'; ui.cq=''; ui.f={tipo:'',forn:'',pag:'',de:'',ate:''}; ui.attOpen=null; render();
+  const tr=document.getElementById('cost-'+c.id); if(tr){ tr.scrollIntoView({block:'center'}); tr.classList.add('flash'); }
+}
+function reqAttPanel(r){
+  const T={k:'orcamento',l:'Anexos',many:'anexos'};
+  return h('div',{class:'attw',id:'att-panel-'+r.id},attSection(reqTarget(r),T,reqAttOf(r.id)),
+    h('div',{class:'attsec-h'},h('p',{class:'sub',text:'Depois de converter, estes ficheiros aparecem também no custo. Máximo de '+fsize(ATT_MAX)+' por ficheiro.'}),
+      h('button',{type:'button',class:'btn sm',text:'Fechar',onclick:()=>{ ui.attOpen=null; att.confirmDel=null; render(); const b=document.getElementById('att-t-'+r.id); if(b) b.focus(); }})));
+}
+function tabOrcamentos(e,locked){
+  const gs=groupsOf(e.id), all=gs.flatMap(g=>reqsOf(g.id)), open=all.filter(r=>!reqCost(r)), wait=open.filter(r=>r.valorCent==null).length;
+  const tot=l=>l.reduce((t,r)=>t+(r.valorCent||0),0);
+  const st=(l,v)=>h('div',null,h('div',{class:'sub',text:l}),h('div',{class:'rq-v',text:v}));
+  const add=()=>groupForm(e);
+  const row=(g,r)=>{
+    const c=reqCost(r), n=reqAttOf(r.id).length, on=ui.attOpen===r.id, dif=c?c.valorCent-(r.valorCent||0):0;
+    return [h('tr',{class:on?'open':null},
+      h('td',null,h('div',{style:'font-weight:500;overflow-wrap:anywhere',text:r.descricao}),h('div',{class:'sub',text:supName(r.fornecedorId)}),r.notas?h('div',{class:'sub',style:'overflow-wrap:anywhere',text:r.notas}):null),
+      h('td',{class:'st'},c?pill('Convertido','good'):r.valorCent==null?pill('A aguardar','warn'):pill('Recebido','accent')),
+      h('td',{class:'num'},r.valorCent==null?'—':money(r.valorCent),c?h('div',{class:'sub rq-real',text:'Custo real '+money(c.valorCent)+(dif?' ('+signed(dif)+')':'')}):null),
+      h('td',{class:'acts'},
+        h('button',{type:'button',id:'att-t-'+r.id,class:'btn sm ghost'+(on?' on':''),'aria-expanded':String(on),text:'Anexos'+(n?' ('+n+')':''),onclick:()=>{ ui.attOpen=on?null:r.id; att.confirmDel=null; render(); }}),
+        c||locked?null:h('button',{type:'button',class:'btn sm ghost',text:'Editar',onclick:()=>reqForm(e,g,r)}),
+        c||locked?null:h('button',{type:'button',class:'btn sm ghost danger',text:'Eliminar',onclick:()=>reqDelete(r)}),
+        c?h('button',{type:'button',class:'btn sm on',text:'Ver custo',onclick:()=>showCost(c)}):
+        locked?null:r.valorCent==null?h('button',{type:'button',class:'btn sm',text:'Registar valor',onclick:()=>reqValueForm(r)}):
+          h('button',{type:'button',class:'btn sm primary','aria-label':'Converter em custo: '+r.descricao,onclick:()=>costForm(e,null,r)},'Converter',h('span',{class:'dsk',text:'em custo'})))),
+      on?h('tr',{class:'attrow'},h('td',{colspan:4},reqAttPanel(r))):null].filter(Boolean);
+  };
+  return [h('section',{class:'card'},
+    h('div',{class:'card-h rq-h'},h('div',null,h('h2',{text:'Orçamentos'}),h('p',{class:'sub',text:'Pedidos de orçamento por rubrica. Só contam para o evento depois de convertidos em custo.'})),
+      locked||!gs.length?null:h('button',{type:'button',class:'btn primary',text:'Nova rubrica',onclick:add})),
+    !gs.length?empty('Ainda não há orçamentos neste evento',locked?null:'Crie uma rubrica, por exemplo Catering, e junte os orçamentos que pediu.',locked?null:h('button',{type:'button',class:'btn primary',text:'Nova rubrica',onclick:add})):
+    h('div',{class:'rq-sum'},st('Total orçado',money(tot(all))),st('Por converter',money(tot(open))),st('A aguardar resposta',wait+(wait===1?' pedido':' pedidos')),st('Convertidos',(all.length-open.length)+' de '+all.length)))
+  ].concat(gs.map(g=>{
+    const rs=reqsOf(g.id), conv=rs.filter(reqCost).length;
+    return h('section',{class:'card'},
+      h('div',{class:'card-h rq-h'},
+        h('div',{class:'rq-t'},h('h3',{text:g.nome}),h('span',{class:'rq-g',text:money(tot(rs))}),
+          rs.length?h('span',{class:'sub',text:conv===rs.length?'Tudo convertido':conv+' de '+rs.length+(conv===1?' convertido':' convertidos')}):null),
+        locked?null:h('div',{class:'rq-a'},h('button',{type:'button',class:'btn sm','aria-label':'Adicionar orçamento a '+g.nome,onclick:()=>reqForm(e,g)},'Adicionar',h('span',{class:'dsk',text:'orçamento'})),
+          h('details',{class:'more'},h('summary',{class:'btn sm','aria-label':'Mais ações de '+g.nome},'Mais'),
+            h('div',{class:'umenu'},h('button',{type:'button',class:'umitem',text:'Mudar nome',onclick:()=>groupForm(e,g)}),
+              h('button',{type:'button',class:'umitem danger',text:'Eliminar rubrica',onclick:()=>groupDelete(g)}))))),
+      !rs.length?h('p',{class:'sub',text:'Ainda sem orçamentos nesta rubrica.'}):
+      h('div',{class:'tscroll'},h('table',{class:'tbl req'},
+        h('thead',null,h('tr',null,h('th',{text:'Pedido'}),h('th',{text:'Estado'}),h('th',{class:'num',style:'text-align:right',text:'Orçado'}),h('th'))),
+        h('tbody',null,rs.flatMap(r=>row(g,r))))));
+  }));
 }
 /* ---------- pagamentos ---------- */
 const NEW='__novo__';
 const usage=(n,one,many)=>n?n+' '+(n===1?one:many):'';
-const supUsage=id=>[usage(S.costs.filter(c=>c.fornecedorId===id).length,'custo','custos'),usage((S.equipment||[]).filter(q=>q.fornecedorId===id).length,'equipamento','equipamentos')].filter(Boolean).join(' · '); // valor da opção "+ Novo …" nas listas do formulário de custo
+const supUsage=id=>[usage(S.costs.filter(c=>c.fornecedorId===id).length,'custo','custos'),usage((S.equipment||[]).filter(q=>q.fornecedorId===id).length,'equipamento','equipamentos'),usage(S.reqs.filter(r=>r.fornecedorId===id).length,'orçamento','orçamentos')].filter(Boolean).join(' · '); // valor da opção "+ Novo …" nas listas do formulário de custo
 const PAG_OPTS=[{v:'nao_pago',l:'Não pago'},{v:'parcial',l:'Pago parcialmente'},{v:'pago',l:'Pago'}];
 function payFromForm(v,total){
   const st=v.pagamento||'nao_pago';
@@ -2325,7 +2523,10 @@ const EQ_ATT_TYPES=[
 // Alvo dos anexos: um custo (tabela anexos, pasta <custo>/) ou um equipamento (equipamento_anexos, pasta eq/<equipamento>/)
 const costTarget=c=>({id:c.id,kind:'attachments',fk:'custoId',prefix:'',missing:att.missing});
 const eqTarget=q=>({id:q.id,kind:'eqAttachments',fk:'equipamentoId',prefix:'eq/',missing:eq.attMissing});
-const attOf=cid=>S.attachments.filter(a=>a.custoId===cid).sort((a,b)=>(a.criadoEm||0)-(b.criadoEm||0));
+const reqTarget=r=>({id:r.id,kind:'reqAttachments',fk:'pedidoId',prefix:'orc/',missing:!orc.on});
+const ownAttOf=cid=>S.attachments.filter(a=>a.custoId===cid);
+// Os anexos de um custo incluem os do pedido de orçamento que lhe deu origem (os ficheiros não são copiados).
+const attOf=cid=>ownAttOf(cid).concat(S.reqs.filter(r=>r.custoId===cid).flatMap(r=>reqAttOf(r.id))).sort((a,b)=>(a.criadoEm||0)-(b.criadoEm||0));
 const NUM1=new Intl.NumberFormat('pt-PT',{maximumFractionDigits:1});
 const fsize=b=>b<1024?b+' B':(b<1048576?NUM1.format(b/1024)+' KB':NUM1.format(b/1048576)+' MB');
 const extOf=n=>{ const m=/\.([a-z0-9]{1,8})$/i.exec(n||''); return m?m[1].toLowerCase():''; };
@@ -2436,7 +2637,7 @@ async function previewAtt(a){
   }catch(e){ if(att.pv===token) closeModal(); toast(attErr(e),true); }
 }
 async function deleteAtt(a){
-  await del(a.equipamentoId?'eqAttachments':'attachments',a.id);
+  await del(a.equipamentoId?'eqAttachments':a.pedidoId?'reqAttachments':'attachments',a.id);
   await sb.storage.from(BUCKET).remove([a.caminho]); // se falhar fica só um ficheiro solto, sem efeito na aplicação
 }
 // Antes de eliminar custos (ou um evento), apaga os ficheiros; as linhas da tabela saem em cascata.
@@ -2446,6 +2647,16 @@ async function removeFilesOfCosts(ids){
   const paths=list.map(a=>a.caminho);
   for(let i=0;i<paths.length;i+=100){ const r=await sb.storage.from(BUCKET).remove(paths.slice(i,i+100)); if(r.error) throw r.error; }
   S.attachments=S.attachments.filter(a=>!set.has(a.custoId));
+}
+// O mesmo para os pedidos de orçamento.
+async function removeFilesOfReqs(list){
+  const set=new Set(list.map(r=>r.id)), paths=S.reqAttachments.filter(a=>set.has(a.pedidoId)).map(a=>a.caminho);
+  for(let i=0;i<paths.length;i+=100){ const r=await sb.storage.from(BUCKET).remove(paths.slice(i,i+100)); if(r.error) throw r.error; }
+}
+// Ao eliminar eventos, as rubricas e os pedidos saem em cascata na base de dados.
+function dropReqs(ids){
+  const rs=new Set(reqsOfEvents(ids).map(r=>r.id));
+  S.reqAttachments=S.reqAttachments.filter(a=>!rs.has(a.pedidoId)); S.reqs=S.reqs.filter(r=>!rs.has(r.id)); S.reqGroups=S.reqGroups.filter(g=>!ids.has(g.eventoId));
 }
 window.addEventListener('beforeunload',ev=>{ if(att.jobs.length){ ev.preventDefault(); ev.returnValue=''; } });
 
@@ -2490,7 +2701,7 @@ function attRow(a){
   const viewable=/^(image\/|application\/pdf|text\/)/.test(a.mime||'');
   const conf=att.confirmDel===a.id;
   return h('li',null,
-    h('div',{class:'attn'},h('div',{class:'nm',text:a.nome}),h('div',{class:'sub',text:fsize(a.tamOrig)+less+' · '+fdate(dayOf(a.criadoEm))})),
+    h('div',{class:'attn'},h('div',{class:'nm',text:a.nome}),h('div',{class:'sub',text:fsize(a.tamOrig)+less+' · '+fdate(dayOf(a.criadoEm))+(a.pedidoId&&ui.tab!=='orcamentos'?' · do pedido de orçamento':'')})),
     h('div',{class:'atta'},
       viewable?h('button',{type:'button',id:'att-o-'+a.id,class:'btn sm ghost',text:'Abrir',onclick:()=>previewAtt(a)}):null,
       h('button',{type:'button',id:'att-d-'+a.id,class:'btn sm ghost',text:'Transferir',onclick:()=>openAtt(a,true)}),
@@ -4188,6 +4399,7 @@ function deleteAccount(own,shared){
     onSubmit:async v=>{
       if(v.conf!=='ELIMINAR') return 'Escreva ELIMINAR, em maiúsculas, para confirmar.';
       await removeFilesOfCosts(costs.map(c=>c.id));
+      await removeFilesOfReqs(reqsOfEvents(ids));
       const eqIds=new Set(S.equipment.filter(isOwner).map(q=>q.id)), eqPaths=S.eqAttachments.filter(a=>eqIds.has(a.equipamentoId)).map(a=>a.caminho);
       for(let i=0;i<eqPaths.length;i+=100){ const x=await sb.storage.from(BUCKET).remove(eqPaths.slice(i,i+100)); if(x.error) throw x.error; }
       const r=await sb.rpc('eliminar_conta'); if(r.error) throw r.error;
@@ -4198,9 +4410,9 @@ function deleteAccount(own,shared){
 
 function deleteEvent(e,all){
   confirmModal({title:'Eliminar evento',
-    text:all.length?'Este evento tem '+all.length+(all.length===1?' custo registado':' custos registados')+' ('+money(sum(all))+'). Ao eliminar o evento, estes registos e os respetivos anexos também são eliminados. Esta ação não pode ser anulada. Se só quer arquivar o evento, use Concluir.':'Eliminar o evento "'+e.nome+'"? Esta ação não pode ser anulada.',
+    text:all.length?'Este evento tem '+all.length+(all.length===1?' custo registado':' custos registados')+' ('+money(sum(all))+'). Ao eliminar o evento, estes registos e os respetivos anexos também são eliminados. Esta ação não pode ser anulada. Se só quer arquivar o evento, use Concluir.':'Eliminar o evento "'+e.nome+'"?'+(groupsOf(e.id).length?' Os orçamentos por rubrica também são eliminados.':'')+' Esta ação não pode ser anulada.',
     label:all.length?'Eliminar evento e custos':'Eliminar evento',danger:true,
-    onConfirm:async()=>{ await removeFilesOfCosts(all.map(c=>c.id)); location.hash='eventos'; S.costs=S.costs.filter(c=>c.eventoId!==e.id); await del('events',e.id); toast('Evento eliminado'); }});
+    onConfirm:async()=>{ const ids=new Set([e.id]); await removeFilesOfCosts(all.map(c=>c.id)); await removeFilesOfReqs(reqsOfEvents(ids)); dropReqs(ids); location.hash='eventos'; S.costs=S.costs.filter(c=>c.eventoId!==e.id); await del('events',e.id); toast('Evento eliminado'); }});
 }
 
 /* ---------- configurações (fornecedores e tipos de custo) ---------- */
@@ -4243,7 +4455,7 @@ function viewSuppliers(){
               h('button',{class:'btn sm ghost',text:'Ver custos',onclick:()=>supplierCosts(s)}),
               h('button',{class:'btn sm ghost',text:'Editar',onclick:()=>supplierForm(s)}),
               h('button',{class:'btn sm ghost',text:s.ativo?'Desativar':'Ativar',onclick:async()=>{await put('suppliers',Object.assign({},s,{ativo:!s.ativo}));toast(s.ativo?'Fornecedor desativado':'Fornecedor ativado');}}),
-              cs.length||S.equipment.some(q=>q.fornecedorId===s.id)?null:h('button',{class:'btn sm ghost danger',text:'Eliminar',onclick:()=>confirmModal({title:'Eliminar fornecedor',text:'Eliminar "'+s.nome+'"? Só é possível porque não tem custos nem equipamentos associados.',label:'Eliminar',danger:true,onConfirm:async()=>{await del('suppliers',s.id);toast('Fornecedor eliminado');}})})));
+              cs.length||S.equipment.some(q=>q.fornecedorId===s.id)||S.reqs.some(r=>r.fornecedorId===s.id)?null:h('button',{class:'btn sm ghost danger',text:'Eliminar',onclick:()=>confirmModal({title:'Eliminar fornecedor',text:'Eliminar "'+s.nome+'"? Só é possível porque não tem custos, orçamentos nem equipamentos associados.',label:'Eliminar',danger:true,onConfirm:async()=>{await del('suppliers',s.id);toast('Fornecedor eliminado');}})})));
         })))))
   ];
 }
@@ -4369,10 +4581,11 @@ async function loadSample(){
 async function removeSample(){
   const evIds=new Set(S.events.filter(e=>e.exemplo).map(e=>e.id));
   await removeFilesOfCosts(S.costs.filter(c=>c.exemplo||evIds.has(c.eventoId)).map(c=>c.id));
+  await removeFilesOfReqs(reqsOfEvents(evIds)); dropReqs(evIds);
   for(const c of S.costs.filter(c=>c.exemplo||evIds.has(c.eventoId))) await del('costs',c.id);
   for(const e of S.events.filter(e=>e.exemplo)) await del('events',e.id);
   for(const s of S.suppliers.filter(s=>s.exemplo)){
-    if(S.costs.some(c=>c.fornecedorId===s.id)){ const n=Object.assign({},s); delete n.exemplo; await put('suppliers',n); }
+    if(S.costs.some(c=>c.fornecedorId===s.id)||S.reqs.some(r=>r.fornecedorId===s.id)){ const n=Object.assign({},s); delete n.exemplo; await put('suppliers',n); }
     else await del('suppliers',s.id);
   }
   toast('Dados de exemplo removidos');
@@ -4558,6 +4771,8 @@ function render(){
   const body=(r.name==='dashboard'?viewDashboard():r.name==='eventos'?viewEvents():r.name==='evento'?viewEvent(r.id):r.name==='dados'?viewData():r.name==='perfil'?viewProfile():r.name==='notificacoes'?viewNotifications():r.name==='orcamento'?viewBudget():r.name==='equipamentos'?viewEquipments():r.name==='equipamento'?viewEquipment(r.id):viewSettings());
   $('#app').replaceChildren(topbar(),h('div',{class:'shell'},sidebar(r),h('main',{id:'main'},body)),deployEl('deploy-corner')||'');
   labelTables();
+  // no telemóvel os separadores deslizam: mantém o ativo à vista
+  document.querySelectorAll('.tabs').forEach(t=>{ const b=t.querySelector('[aria-current="true"]'); if(b&&t.scrollWidth>t.clientWidth) t.scrollLeft=b.offsetLeft-t.offsetLeft-(t.clientWidth-b.offsetWidth)/2; });
   if(fid){ const el=document.getElementById(fid); if(el){ el.focus(); try{ if(ss!=null) el.setSelectionRange(ss,se); }catch(e){} } }
 }
 window.addEventListener('hashchange',()=>{ ui.dashSeen=false; render(); window.scrollTo(0,0); });
