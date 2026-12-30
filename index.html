@@ -522,6 +522,21 @@ tr.dim td{opacity:.6}
 .rq-t{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;min-width:0}
 .rq-t h3{overflow-wrap:anywhere}
 .rq-a{display:flex;gap:8px;flex:none}
+.rq-tg{display:inline-flex;align-items:center;gap:8px;min-height:30px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.rq-tg::before{content:"";flex:none;width:7px;height:7px;margin:0 3px;border-right:1.8px solid var(--muted);border-bottom:1.8px solid var(--muted);transform:translateY(-2px) rotate(45deg)}
+.rq-tg[aria-expanded="false"]::before{transform:translateX(-2px) rotate(-45deg)}
+.rq-tg:hover{color:var(--accent)}
+.rq-c .card-h{margin-bottom:0}
+.rq-cs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .rq-cs label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:500;min-width:0} .rq-cs select{width:100%;min-height:44px;padding:7px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--fg);font:inherit;font-weight:400}
+.rq-cd{padding:12px 14px;border-radius:10px;background:var(--accent-soft)} .rq-cd strong{font-weight:600}
+.rq-cm{width:100%;border-collapse:collapse;table-layout:fixed}
+.rq-cm th,.rq-cm td{padding:9px 0;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;font-weight:400}
+.rq-cm th+td,.rq-cm td+td,.rq-cm th+th{padding-left:12px}
+.rq-cm tr>:first-child{width:34%;text-align:left;color:var(--muted)} .rq-cm thead th{font-weight:600;overflow-wrap:anywhere}
+.rq-cm td{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
+.rq-cl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.rq-cl h3{overflow-wrap:anywhere;margin-bottom:4px}
+.rq-ci{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .rq-g{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rq-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;border-top:1px solid var(--line);padding-top:14px}
 .rq-v{font-family:var(--mono);font-weight:500;font-size:1.1rem;font-variant-numeric:tabular-nums}
@@ -544,6 +559,9 @@ tr.dim td{opacity:.6}
   .lk-row{grid-template-columns:minmax(0,1fr) auto} .lk-row input:first-child{grid-column:1/-1}
   .dsk{display:none}
   .rq-h>.btn{flex:none}
+  .rq-top{flex-wrap:wrap} .rq-top .rq-a{width:100%;flex-wrap:wrap} .rq-top .rq-a .btn{flex:1 1 40%;min-height:44px} .rq-top .rq-a .primary{flex-basis:100%;order:-1}
+  .rq-tg{min-height:44px}
+  .rq-cm tr>:first-child{width:30%} .rq-cm th,.rq-cm td{font-size:.85rem}
   .rq-sum{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tabs{scrollbar-width:none} .tabs::-webkit-scrollbar{display:none} .tabs button{flex:none}
   .tbl.req tbody tr:not(.attrow){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
@@ -2421,6 +2439,7 @@ function reqForm(e,g,r){
       const sp=pickSupplier(v,cat,r); if(sp.err) return sp.err;
       if(sp.novo) await put('suppliers',sp.novo);
       await put('reqs',Object.assign({criadoEm:Date.now(),custoId:null},r||{},{id:r?r.id:uid('r'),rubricaId:g.id,descricao:v.descricao,fornecedorId:sp.id,valorCent:val,notas:v.notas,links:ln.links,linksCol:!!(r&&r.linksCol)||ln.links.length>0}));
+      if(rqHidden.has(g.id)){ rqHide([g.id],false); render(); } // o orçamento acabado de gravar fica à vista
       toast(r?'Orçamento atualizado':'Orçamento adicionado');
     }});
 }
@@ -2455,6 +2474,51 @@ function reqAttPanel(r){
     h('div',{class:'attsec-h'},h('p',{class:'sub',text:'Depois de converter, estes ficheiros aparecem também no custo. Máximo de '+fsize(ATT_MAX)+' por ficheiro.'}),
       h('button',{type:'button',class:'btn sm',text:'Fechar',onclick:()=>{ ui.attOpen=null; att.confirmDel=null; render(); const b=document.getElementById('att-t-'+r.id); if(b) b.focus(); }})));
 }
+// Rubricas com os detalhes escondidos: preferência deste dispositivo, não altera os dados partilhados.
+const rqHidden=(function(){ try{ const l=JSON.parse(localStorage.getItem('rqHidden')||'[]'); return new Set(Array.isArray(l)?l:[]); }catch(e){ return new Set(); } })();
+function rqHide(ids,on){
+  ids.forEach(id=>on?rqHidden.add(id):rqHidden.delete(id));
+  try{ localStorage.setItem('rqHidden',JSON.stringify([...rqHidden])); }catch(e){}
+}
+// Compara duas rubricas do mesmo evento, lado a lado. Só consulta.
+function groupCompare(e){
+  const gs=groupsOf(e.id); if(gs.length<2) return;
+  const sel=[gs[0].id,gs[1].id], out=h('div',{style:'display:flex;flex-direction:column;gap:14px'}), sum=(l,f)=>l.reduce((t,r)=>t+f(r),0);
+  const pick=i=>{
+    const el=h('select',null,gs.map(g=>h('option',{value:g.id,text:g.nome,selected:g.id===sel[i]})));
+    // escolher a rubrica que já está do outro lado troca as duas
+    el.addEventListener('change',()=>{ if(el.value===sel[1-i]){ sel[1-i]=sel[i]; picks[1-i].value=sel[i]; } sel[i]=el.value; draw(); });
+    return el;
+  };
+  const picks=[pick(0),pick(1)];
+  const draw=()=>{
+    const d=sel.map(id=>{ const g=gs.find(x=>x.id===id), rs=reqsOf(id);
+      return {g,rs,tot:sum(rs,r=>r.valorCent||0),real:sum(rs,r=>{ const c=reqCost(r); return c?c.valorCent:(r.valorCent||0); }),conv:rs.filter(reqCost).length,wait:rs.filter(r=>!reqCost(r)&&r.valorCent==null).length,val:rs.some(r=>r.valorCent!=null)}; });
+    const [a,b]=d, lo=a.tot<=b.tot?a:b, hi=lo===a?b:a, dif=hi.tot-lo.tot;
+    const none=d.filter(x=>!x.val), wait=d.filter(x=>x.val&&x.wait);
+    const row=(l,f)=>h('tr',null,h('th',{scope:'row',text:l}),d.map(x=>h('td',{text:f(x)})));
+    out.replaceChildren(
+      h('div',{class:'rq-cd',role:'status'},
+        none.length?h('div',{text:'Ainda não há valores para comparar em '+none.map(x=>x.g.nome).join(' e ')+'.'}):
+        !dif?h('div',{text:'As duas rubricas têm o mesmo total orçado.'}):
+        h('div',null,h('strong',{text:lo.g.nome}),' fica ',h('strong',{text:money(dif)}),' abaixo de ',h('strong',{text:hi.g.nome}),' (menos '+(dif/hi.tot*100).toLocaleString('pt-PT',{maximumFractionDigits:1})+'%).'),
+        !none.length&&wait.length?h('div',{class:'sub',text:'A diferença ainda pode mudar: falta o valor de '+wait.map(x=>x.wait+(x.wait===1?' pedido':' pedidos')+' em '+x.g.nome).join(' e ')+'.'}):null),
+      h('table',{class:'rq-cm'},
+        h('thead',null,h('tr',null,h('th',{scope:'col'},h('span',{class:'sub',text:'Rubrica'})),d.map(x=>h('th',{scope:'col',text:x.g.nome})))),
+        h('tbody',null,row('Total orçado',x=>money(x.tot)),
+          d.some(x=>x.conv)?row('Com custos reais',x=>money(x.real)):null,
+          row('Pedidos',x=>String(x.rs.length)),row('A aguardar',x=>String(x.wait)),row('Convertidos',x=>String(x.conv)))),
+      h('div',{class:'rq-cl'},d.map(x=>h('div',{style:'min-width:0'},h('h3',{text:x.g.nome}),
+        !x.rs.length?h('p',{class:'sub',text:'Ainda sem orçamentos nesta rubrica.'}):x.rs.map(r=>{ const c=reqCost(r);
+          return h('div',{class:'rq-ci'},h('div',{style:'font-weight:500',text:r.descricao}),h('div',{class:'sub',text:supName(r.fornecedorId)}),
+            h('div',{class:'rq-g',text:r.valorCent==null?'—':money(r.valorCent)}),c?h('div',{class:'sub',text:'Custo real '+money(c.valorCent)}):null,
+            c?pill('Convertido','good'):r.valorCent==null?pill('A aguardar','warn'):pill('Recebido','accent'),r.notas?h('div',{class:'sub',text:r.notas}):null); })))));
+  };
+  draw();
+  openModal('Comparar rubricas',h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+    h('div',{class:'rq-cs'},h('label',null,'Primeira rubrica',picks[0]),h('label',null,'Segunda rubrica',picks[1])),out,
+    h('div',{class:'dfoot',style:'display:flex;justify-content:flex-end'},h('button',{type:'button',class:'btn',text:'Fechar',onclick:closeModal}))),true);
+}
 function tabOrcamentos(e,locked){
   const gs=groupsOf(e.id), all=gs.flatMap(g=>reqsOf(g.id)), open=all.filter(r=>!reqCost(r)), wait=open.filter(r=>r.valorCent==null).length;
   const tot=l=>l.reduce((t,r)=>t+(r.valorCent||0),0);
@@ -2475,22 +2539,26 @@ function tabOrcamentos(e,locked){
           h('button',{type:'button',class:'btn sm primary','aria-label':'Converter em custo: '+r.descricao,onclick:()=>costForm(e,null,r)},'Converter',h('span',{class:'dsk',text:'em custo'})))),
       on?h('tr',{class:'attrow'},h('td',{colspan:4},reqAttPanel(r))):null].filter(Boolean);
   };
+  const allHid=gs.length>0&&gs.every(g=>rqHidden.has(g.id));
   return [h('section',{class:'card'},
-    h('div',{class:'card-h rq-h'},h('div',null,h('h2',{text:'Orçamentos'}),h('p',{class:'sub',text:'Pedidos de orçamento por rubrica. Só contam para o evento depois de convertidos em custo.'})),
-      locked||!gs.length?null:h('button',{type:'button',class:'btn primary',text:'Nova rubrica',onclick:add})),
+    h('div',{class:'card-h rq-h rq-top'},h('div',null,h('h2',{text:'Orçamentos'}),h('p',{class:'sub',text:'Pedidos de orçamento por rubrica. Só contam para o evento depois de convertidos em custo.'})),
+      !gs.length?null:h('div',{class:'rq-a'},
+        gs.length<2?null:h('button',{type:'button',id:'rq-all',class:'btn',text:allHid?'Mostrar todos':'Esconder todos','aria-label':allHid?'Mostrar os detalhes de todas as rubricas':'Esconder os detalhes de todas as rubricas',onclick:()=>{ rqHide(gs.map(g=>g.id),!allHid); render(); }}),
+        gs.length<2?null:h('button',{type:'button',id:'rq-cmp',class:'btn',text:'Comparar','aria-label':'Comparar duas rubricas','aria-haspopup':'dialog',onclick:()=>groupCompare(e)}),
+        locked?null:h('button',{type:'button',class:'btn primary',text:'Nova rubrica',onclick:add}))),
     !gs.length?empty('Ainda não há orçamentos neste evento',locked?null:'Crie uma rubrica, por exemplo Catering, e junte os orçamentos que pediu.',locked?null:h('button',{type:'button',class:'btn primary',text:'Nova rubrica',onclick:add})):
     h('div',{class:'rq-sum'},st('Total orçado',money(tot(all))),st('Por converter',money(tot(open))),st('A aguardar resposta',wait+(wait===1?' pedido':' pedidos')),st('Convertidos',(all.length-open.length)+' de '+all.length)))
   ].concat(gs.map(g=>{
-    const rs=reqsOf(g.id), conv=rs.filter(reqCost).length;
-    return h('section',{class:'card'},
+    const rs=reqsOf(g.id), conv=rs.filter(reqCost).length, hid=rqHidden.has(g.id);
+    return h('section',{class:'card'+(hid?' rq-c':'')},
       h('div',{class:'card-h rq-h'},
-        h('div',{class:'rq-t'},h('h3',{text:g.nome}),h('span',{class:'rq-g',text:money(tot(rs))}),
+        h('div',{class:'rq-t'},h('h3',null,h('button',{type:'button',id:'rq-tg-'+g.id,class:'rq-tg','aria-expanded':String(!hid),title:hid?'Mostrar detalhes':'Esconder detalhes',text:g.nome,onclick:()=>{ rqHide([g.id],!hid); render(); }})),h('span',{class:'rq-g',text:money(tot(rs))}),
           rs.length?h('span',{class:'sub',text:conv===rs.length?'Tudo convertido':conv+' de '+rs.length+(conv===1?' convertido':' convertidos')}):null),
         locked?null:h('div',{class:'rq-a'},h('button',{type:'button',class:'btn sm','aria-label':'Adicionar orçamento a '+g.nome,onclick:()=>reqForm(e,g)},'Adicionar',h('span',{class:'dsk',text:'orçamento'})),
           h('details',{class:'more'},h('summary',{class:'btn sm','aria-label':'Mais ações de '+g.nome},'Mais'),
             h('div',{class:'umenu'},h('button',{type:'button',class:'umitem',text:'Mudar nome',onclick:()=>groupForm(e,g)}),
               h('button',{type:'button',class:'umitem danger',text:'Eliminar rubrica',onclick:()=>groupDelete(g)}))))),
-      !rs.length?h('p',{class:'sub',text:'Ainda sem orçamentos nesta rubrica.'}):
+      hid?null:!rs.length?h('p',{class:'sub',text:'Ainda sem orçamentos nesta rubrica.'}):
       h('div',{class:'tscroll'},h('table',{class:'tbl req'},
         h('thead',null,h('tr',null,h('th',{text:'Pedido'}),h('th',{text:'Estado'}),h('th',{class:'num',style:'text-align:right',text:'Orçado'}),h('th'))),
         h('tbody',null,rs.flatMap(r=>row(g,r))))));
