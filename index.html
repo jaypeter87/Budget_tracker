@@ -1480,7 +1480,8 @@ function photoEl(e,big,kind){
     onclick:ev=>{ stop(ev); file.click(); },
     onkeydown:ev=>{ if(ev.key==='Enter'||ev.key===' '){ stop(ev); file.click(); } }},
     e.foto?h('img',{src:e.foto,alt:'',loading:'lazy'}):null,ov,file,
-    e.foto?h('button',{type:'button',class:'ph-x',title:'Remover foto','aria-label':'Remover foto',onclick:async ev=>{ stop(ev); try{ await put(kind,Object.assign({},e,{foto:''})); toast('Foto removida'); }catch(ex){ toast(errMsg(ex),true); } }},'×'):null);
+    // nos cartões dos eventos não se remove a foto, para não a apagar sem querer; só na página do evento
+    e.foto&&(big||kind!=='events')?h('button',{type:'button',class:'ph-x',title:'Remover foto','aria-label':'Remover foto',onclick:async ev=>{ stop(ev); try{ await put(kind,Object.assign({},e,{foto:''})); toast('Foto removida'); }catch(ex){ toast(errMsg(ex),true); } }},'×'):null);
   if(!e.foto){ const ph=h('span',{class:'ph-e'}); ph.innerHTML=CAM; box.prepend(ph); }
   return box;
 }
