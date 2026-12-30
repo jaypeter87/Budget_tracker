@@ -536,6 +536,7 @@ tr.dim td{opacity:.6}
 .rq-cm td{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
 .rq-cl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .rq-cl h3{overflow-wrap:anywhere;margin-bottom:4px}
+.rq-ci .rq-l{max-width:100%;text-align:left} .rq-ci .rq-l>span:first-child{min-width:0;overflow-wrap:anywhere}
 .rq-ci{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .rq-g{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rq-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;border-top:1px solid var(--line);padding-top:14px}
@@ -2512,7 +2513,9 @@ function groupCompare(e){
         !x.rs.length?h('p',{class:'sub',text:'Ainda sem orçamentos nesta rubrica.'}):x.rs.map(r=>{ const c=reqCost(r);
           return h('div',{class:'rq-ci'},h('div',{style:'font-weight:500',text:r.descricao}),h('div',{class:'sub',text:supName(r.fornecedorId)}),
             h('div',{class:'rq-g',text:r.valorCent==null?'—':money(r.valorCent)}),c?h('div',{class:'sub',text:'Custo real '+money(c.valorCent)}):null,
-            c?pill('Convertido','good'):r.valorCent==null?pill('A aguardar','warn'):pill('Recebido','accent'),r.notas?h('div',{class:'sub',text:r.notas}):null); })))));
+            c?pill('Convertido','good'):r.valorCent==null?pill('A aguardar','warn'):pill('Recebido','accent'),r.notas?h('div',{class:'sub',text:r.notas}):null,
+            // todos os links à vista: abrem noutro separador e a comparação fica aberta
+            (r.links||[]).map(l=>linkA(l,{class:'rq-l','aria-label':'Abrir link de '+r.descricao+' ('+(l.nome||linkHost(l.url))+')'},h('span',{text:l.nome||linkHost(l.url)}),h('span',{'aria-hidden':'true',text:'↗'})))); })))));
   };
   draw();
   openModal('Comparar rubricas',h('div',{style:'display:flex;flex-direction:column;gap:14px'},
