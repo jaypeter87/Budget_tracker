@@ -531,7 +531,17 @@ tr.dim td{opacity:.6}
 .tbl.req th:nth-child(2){width:120px} .tbl.req th:nth-child(3){width:220px} .tbl.req th:nth-child(4){width:1%}
 .tbl tr.flash td{animation:rqflash 2.4s ease-out}
 @keyframes rqflash{0%,40%{background:var(--accent-soft)}}
+.rq-l{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0;border:0;background:none;color:var(--accent);font-size:.85rem;font-weight:500;text-decoration:none;cursor:pointer}
+.rq-l:hover{text-decoration:underline}
+.lk-f,.lk-rows,.lk-list{display:flex;flex-direction:column;gap:8px} .lk-f>.btn{align-self:flex-start}
+.lk-f [hidden],.lk-rows:empty{display:none}
+.lk-row{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) auto;gap:8px;align-items:center}
+.lk-o{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;color:var(--fg);text-decoration:none}
+.lk-o:hover{background:var(--sunk)} .lk-o>span:last-child{color:var(--accent)}
+.lk-t{display:flex;flex-direction:column;min-width:0} .lk-t strong{font-weight:500;overflow-wrap:anywhere} .lk-t .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:700px){
+  .rq-l{min-height:44px;padding-right:12px}
+  .lk-row{grid-template-columns:minmax(0,1fr) auto} .lk-row input:first-child{grid-column:1/-1}
   .dsk{display:none}
   .rq-h>.btn{flex:none}
   .rq-sum{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -982,8 +992,10 @@ const MAP={
     from:r=>({id:r.id,eventoId:r.evento_id,nome:r.nome,criadoEm:Date.parse(r.criado_em)})},
   // custo_id não é enviado aqui: só muda em linkReq(), para uma edição não desfazer uma conversão feita por outra pessoa
   reqs:{table:'evento_pedidos',
-    to:o=>({id:o.id,rubrica_id:o.rubricaId,descricao:o.descricao,fornecedor_id:o.fornecedorId||null,valor:o.valorCent==null?null:toEur(o.valorCent),notas:o.notas||'',criado_em:iso(o.criadoEm)}),
-    from:r=>({id:r.id,rubricaId:r.rubrica_id,descricao:r.descricao,fornecedorId:r.fornecedor_id||null,valorCent:r.valor==null?null:toCents(r.valor),notas:r.notas||'',custoId:r.custo_id||null,criadoEm:Date.parse(r.criado_em)})},
+    to:o=>Object.assign({id:o.id,rubrica_id:o.rubricaId,descricao:o.descricao,fornecedor_id:o.fornecedorId||null,valor:o.valorCent==null?null:toEur(o.valorCent),notas:o.notas||'',criado_em:iso(o.criadoEm)},
+      // links só são enviados quando a coluna existe ou há links, para não falhar sem o supabase/evento_orcamentos_links.sql
+      o.linksCol||(o.links&&o.links.length)?{links:o.links||[]}:{}),
+    from:r=>({id:r.id,rubricaId:r.rubrica_id,descricao:r.descricao,fornecedorId:r.fornecedor_id||null,valorCent:r.valor==null?null:toCents(r.valor),notas:r.notas||'',links:cleanLinks(r.links),linksCol:'links' in r,custoId:r.custo_id||null,criadoEm:Date.parse(r.criado_em)})},
   reqAttachments:{table:'evento_pedido_anexos',
     to:o=>({id:o.id,pedido_id:o.pedidoId,nome:o.nome,caminho:o.caminho,mime:o.mime,tamanho_original:o.tamOrig,tamanho:o.tam,compactacao:o.comp,criado_em:iso(o.criadoEm)}),
     from:r=>({id:r.id,pedidoId:r.pedido_id,tipo:'orcamento',nome:r.nome,caminho:r.caminho,mime:r.mime,tamOrig:Number(r.tamanho_original),tam:Number(r.tamanho),comp:r.compactacao,criadoEm:Date.parse(r.criado_em)})},
@@ -1020,6 +1032,7 @@ function errMsg(e){
   if(/rate limit|too many requests|security purposes/i.test(m)) return 'Demasiados pedidos seguidos. Aguarde um minuto e tente de novo.';
   if(/signups not allowed|signup is disabled/i.test(m)) return 'O registo de contas novas ainda não está ativo.';
   if(c==='PGRST204'&&/'foto'/.test(m)) return 'Falta criar a coluna da foto no Supabase. Corra o ficheiro supabase/eventos_foto.sql no SQL Editor e tente de novo.';
+  if(c==='PGRST204'&&/'links'/.test(m)) return 'Falta criar a coluna dos links no Supabase. Corra o ficheiro supabase/evento_orcamentos_links.sql no SQL Editor e tente de novo.';
   if(c==='23505') return 'Já existe um registo com o mesmo nome ou NIF.';
   if(c==='23503') return 'Não é possível: há registos associados, ou o registo associado já não existe.';
   if(c==='23514') return 'Os dados não cumprem as regras da base de dados (valores, datas ou estado de pagamento).';
@@ -2340,25 +2353,74 @@ function groupForm(e,g){
       toast(g?'Rubrica atualizada':'Rubrica criada');
     }});
 }
+/* links de cada orçamento: [{url,nome}], só http e https */
+const LINKS_MAX=20;
+// Aceita o endereço com ou sem https://. Devolve '' se não for um endereço web válido.
+function safeLink(x){
+  let t=String(x||'').trim(); if(!t||/\s/.test(t)) return '';
+  if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(t)) t='https://'+t;
+  try{ const u=new URL(t); return /^https?:$/.test(u.protocol)&&u.hostname.indexOf('.')>0?u.href:''; }catch(e){ return ''; }
+}
+function cleanLinks(l){ return (Array.isArray(l)?l:[]).map(x=>({url:safeLink(x&&x.url),nome:String(x&&x.nome||'')})).filter(x=>x.url); }
+const linkHost=u=>new URL(u).hostname.replace(/^www\./,'');
+const linkA=(l,props,...kids)=>h('a',Object.assign({href:l.url,target:'_blank',rel:'noopener noreferrer',title:l.url},props),...kids);
+// No cartão: com um link abre logo; com vários mostra a lista para escolher.
+function reqLinks(r){
+  const ls=r.links||[]; if(!ls.length) return null;
+  if(ls.length===1) return linkA(ls[0],{class:'rq-l','aria-label':'Abrir link de '+r.descricao+' ('+(ls[0].nome||linkHost(ls[0].url))+')'},'Abrir link',h('span',{'aria-hidden':'true',text:'↗'}));
+  return h('button',{type:'button',class:'rq-l','aria-haspopup':'dialog','aria-label':'Escolher entre '+ls.length+' links de '+r.descricao,onclick:()=>linksModal(r)},ls.length+' links',h('span',{'aria-hidden':'true',text:'▾'}));
+}
+function linksModal(r){
+  openModal('Abrir link',h('div',{style:'display:flex;flex-direction:column;gap:12px'},h('p',{class:'muted',text:r.descricao}),
+    h('div',{class:'lk-list'},r.links.map(l=>linkA(l,{class:'lk-o',onclick:()=>setTimeout(closeModal,0)},
+      h('span',{class:'lk-t'},h('strong',{text:l.nome||linkHost(l.url)}),h('span',{class:'sub',text:l.url.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'')})),h('span',{'aria-hidden':'true',text:'↗'})))),
+    h('div',{class:'dfoot',style:'display:flex;justify-content:flex-end'},h('button',{type:'button',class:'btn',text:'Fechar',onclick:closeModal}))));
+}
+// Zona de links do formulário: uma linha por link, com nome opcional. read() devolve {links} ou {err}.
+function linksField(init){
+  const list=h('div',{class:'lk-rows'}), more=h('button',{type:'button',class:'btn sm',onclick:()=>add({},true)});
+  const sync2=()=>{ const n=list.children.length; more.textContent=n?'Adicionar outro link':'Adicionar link'; more.hidden=n>=LINKS_MAX; };
+  const add=(l,focus)=>{
+    const url=h('input',{type:'text',inputmode:'url',autocapitalize:'off',autocorrect:'off',spellcheck:'false',autocomplete:'off',placeholder:'https://…','aria-label':'Endereço do link',value:l.url||''});
+    const nome=h('input',{type:'text',autocomplete:'off',placeholder:'Nome (opcional)','aria-label':'Nome do link',value:l.nome||''});
+    const row=h('div',{class:'lk-row'},url,nome,h('button',{type:'button',class:'btn sm ghost danger','aria-label':'Remover link',text:'Remover',onclick:()=>{ row.remove(); sync2(); more.focus(); }}));
+    list.append(row); sync2(); if(focus) url.focus();
+  };
+  (init||[]).forEach(l=>add(l)); sync2();
+  return {el:h('div',{id:'fm-links',class:'lk-f',role:'group','aria-label':'Links'},list,more),
+    read:()=>{
+      const out=[];
+      for(const row of list.children){
+        const [u,n]=Array.from(row.querySelectorAll('input')).map(i=>i.value.trim());
+        if(!u&&!n) continue;
+        const url=safeLink(u); if(!url) return {err:u?'O link "'+u+'" não é um endereço válido.':'Falta o endereço do link "'+n+'".'};
+        if(!out.some(x=>x.url===url)) out.push({url,nome:n});
+      }
+      return {links:out};
+    }};
+}
 const REQ_VAL='O valor tem de ser superior a zero, com no máximo duas casas decimais.';
 function reqForm(e,g,r){
   const cat=ownerOf(e);
   const sups=S.suppliers.filter(s=>(ownerOf(s)===cat&&s.ativo)||(r&&r.fornecedorId===s.id)).sort((a,b)=>coll.compare(a.nome,b.nome));
+  const lk=linksField(r&&r.links);
   formModal({title:r?'Editar orçamento':'Adicionar orçamento a '+g.nome,
     fields:[
       {k:'descricao',label:'Descrição',required:true,full:true},
       {k:'fornecedorId',label:'Fornecedor',type:'combo',searchPlaceholder:'Pesquisar fornecedor ou NIF',options:[{v:'',l:'Sem fornecedor'}].concat(sups.map(s=>({v:s.id,l:s.nome+(s.ativo?'':' (inativo)'),sub:[s.nif,supUsage(s.id)].filter(Boolean).join(' · ')}))),create:{label:'+ Novo fornecedor…',field:'novoFornecedor'}},
       {k:'valor',label:'Valor orçado (€)',inputmode:'decimal',calc:true,hint:'Se ainda não tem resposta, deixe vazio: fica A aguardar.'},
       {k:'novoFornecedor',label:'Nome do novo fornecedor',required:true,showWhen:{k:'fornecedorId',v:NEW},hint:cat===me()?'Fica guardado em Configurações; pode completar os dados lá.':'Fica no catálogo de '+profName(cat)+', dono do evento.'},
-      {k:'notas',label:'Notas',type:'textarea',full:true}],
+      {k:'notas',label:'Notas',type:'textarea',full:true},
+      {k:'links',label:'Links',type:'el',el:lk.el,full:true}],
     initial:r?Object.assign({},r,{valor:r.valorCent==null?'':toInput(r.valorCent),fornecedorId:r.fornecedorId||''}):{},
     onSubmit:async v=>{
       if(!v.descricao) return 'Indique a descrição do orçamento.';
       const val=v.valor?parseMoney(v.valor):null;
       if(v.valor&&(val==null||isNaN(val)||val<=0)) return REQ_VAL;
+      const ln=lk.read(); if(ln.err) return ln.err;
       const sp=pickSupplier(v,cat,r); if(sp.err) return sp.err;
       if(sp.novo) await put('suppliers',sp.novo);
-      await put('reqs',Object.assign({criadoEm:Date.now(),custoId:null},r||{},{id:r?r.id:uid('r'),rubricaId:g.id,descricao:v.descricao,fornecedorId:sp.id,valorCent:val,notas:v.notas}));
+      await put('reqs',Object.assign({criadoEm:Date.now(),custoId:null},r||{},{id:r?r.id:uid('r'),rubricaId:g.id,descricao:v.descricao,fornecedorId:sp.id,valorCent:val,notas:v.notas,links:ln.links,linksCol:!!(r&&r.linksCol)||ln.links.length>0}));
       toast(r?'Orçamento atualizado':'Orçamento adicionado');
     }});
 }
@@ -2401,7 +2463,7 @@ function tabOrcamentos(e,locked){
   const row=(g,r)=>{
     const c=reqCost(r), n=reqAttOf(r.id).length, on=ui.attOpen===r.id, dif=c?c.valorCent-(r.valorCent||0):0;
     return [h('tr',{class:on?'open':null},
-      h('td',null,h('div',{style:'font-weight:500;overflow-wrap:anywhere',text:r.descricao}),h('div',{class:'sub',text:supName(r.fornecedorId)}),r.notas?h('div',{class:'sub',style:'overflow-wrap:anywhere',text:r.notas}):null),
+      h('td',null,h('div',{style:'font-weight:500;overflow-wrap:anywhere',text:r.descricao}),h('div',{class:'sub',text:supName(r.fornecedorId)}),r.notas?h('div',{class:'sub',style:'overflow-wrap:anywhere',text:r.notas}):null,reqLinks(r)),
       h('td',{class:'st'},c?pill('Convertido','good'):r.valorCent==null?pill('A aguardar','warn'):pill('Recebido','accent')),
       h('td',{class:'num'},r.valorCent==null?'—':money(r.valorCent),c?h('div',{class:'sub rq-real',text:'Custo real '+money(c.valorCent)+(dif?' ('+signed(dif)+')':'')}):null),
       h('td',{class:'acts'},
