@@ -872,6 +872,35 @@ body:has(.eqbar) #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   .tbl.cmp .acts>.rowm{grid-column:3;grid-row:1/3;align-self:center}
 }
 @media (min-width:701px){ .umitem.mobi,.rowm.monly,.dan-b{display:none} }
+/* ---------- digitalizar documentos ---------- */
+.attsec-b{display:flex;gap:6px;flex:none}
+.scan,.scan-b{display:flex;flex-direction:column;gap:12px}
+.scan-w{display:flex;align-items:center;justify-content:center;gap:10px;min-height:220px;color:var(--muted)}
+.scan-sp{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:scansp .8s linear infinite}
+@keyframes scansp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){ .scan-sp{animation:none} }
+.scan-s{display:flex;justify-content:center;background:var(--sunk);border-radius:10px;padding:22px}
+.scan-f{position:relative;line-height:0;user-select:none;-webkit-user-select:none}
+.scan-f{width:min(100%,calc(52vh*var(--ar)));width:min(100%,calc(52dvh*var(--ar)))}
+.scan-img{display:block;width:100%;height:auto}
+.scan-f>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.scan-f polygon{fill:none;stroke:#1F5FD6;stroke-width:2.5;vector-effect:non-scaling-stroke}
+.scan-f polygon.bad{stroke:#B3261E}
+.scan-sh{fill:rgba(8,14,28,.5)}
+.scan-h{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;background:none;touch-action:none;cursor:grab}
+.scan-h::before{content:"";position:absolute;inset:11px;border-radius:50%;background:#fff;border:3px solid #1F5FD6;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.scan-h:focus-visible{outline:none}.scan-h:focus-visible::before{outline:3px solid #fff;box-shadow:0 0 0 6px #1F5FD6}
+.scan-lp{position:absolute;top:8px;width:120px;height:120px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 12px rgba(0,0,0,.45);pointer-events:none}
+.scan-lp[hidden]{display:none}
+.scan-p{display:flex;justify-content:center;background:var(--sunk);border-radius:10px;padding:12px}
+.scan-p img{display:block;max-width:100%;max-height:44vh;max-height:44dvh;box-shadow:0 1px 6px rgba(0,0,0,.25);background:#fff}
+.scan-m{align-self:center}.scan-t,.scan-l{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center}
+.scan-th{position:relative;width:48px;height:64px;padding:0;border:1px solid var(--line);border-radius:6px;background:#fff;overflow:hidden;cursor:pointer}
+.scan-th img{width:100%;height:100%;object-fit:cover}
+.scan-th span{position:absolute;right:2px;bottom:2px;min-width:16px;padding:0 3px;border-radius:4px;background:#0E1A2E;color:#fff;font-size:var(--t-xs);line-height:16px;text-align:center}
+.scan-th[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.xa-f,.xa-fb{display:flex;gap:8px}.xa-f{flex-direction:column}.xa-fb{align-items:center;flex-wrap:wrap}.xa-fb input{flex:1 1 200px;min-width:0}
+@media (max-width:700px){ .attsec-h{flex-wrap:wrap} .scan-m{width:100%}.scan-m button{flex:1;padding-left:4px;padding-right:4px} .scan-s{padding:22px 14px} }
 </style>
 </head>
 <body>
@@ -1530,12 +1559,15 @@ function labelTables(root){
 
 /* ---------- janelas ---------- */
 let lastFocus=null;
-function closeModal(){ att.pv=null; if(att.url){ URL.revokeObjectURL(att.url); att.url=null; } $('#modal-root').replaceChildren(); document.removeEventListener('keydown',escKey); if(lastFocus&&lastFocus.focus) try{lastFocus.focus();}catch(e){} }
-function escKey(ev){ if(ev.key==='Escape') closeModal(); }
+let modalGuard=null; // se existir, decide o que acontece ao carregar fora da janela ou em Escape
+const dismissModal=()=>modalGuard?modalGuard():closeModal();
+function closeModal(){ modalGuard=null; att.pv=null; if(att.url){ URL.revokeObjectURL(att.url); att.url=null; } $('#modal-root').replaceChildren(); document.removeEventListener('keydown',escKey); if(lastFocus&&lastFocus.focus) try{lastFocus.focus();}catch(e){} }
+function escKey(ev){ if(ev.key==='Escape') dismissModal(); }
 function openModal(title,body,wide){
   lastFocus=document.activeElement;
   const dlg=h('div',{class:'dialog'+(wide?' wide':''),role:'dialog','aria-modal':'true','aria-label':title},h('h2',{text:title}),body);
-  const ov=h('div',{class:'overlay',onmousedown:ev=>{ if(ev.target===ov) closeModal(); }},dlg);
+  const ov=h('div',{class:'overlay',onmousedown:ev=>{ if(ev.target===ov) dismissModal(); }},dlg);
+  modalGuard=null;
   $('#modal-root').replaceChildren(ov);
   document.addEventListener('keydown',escKey);
   labelTables(dlg);
@@ -2914,6 +2946,238 @@ function attPanel(e,c){
     ATT_TYPES.map(t=>attSection(costTarget(c),t,list.filter(x=>x.tipo===t.k))),
     h('p',{class:'sub',text:'As imagens são reduzidas e gravadas no formato mais leve; PDF e outros ficheiros são compactados sem perda. Máximo de '+fsize(ATT_MAX)+' por ficheiro.'+(saved?' Espaço poupado neste custo: '+fsize(saved)+'.':'')}));
 }
+/* ---------- digitalizar documentos ---------- */
+// Fotografar → acertar os cantos → limpar a página → PDF com uma ou mais páginas.
+// Tudo corre no dispositivo, sem bibliotecas: só o PDF final é enviado, pelo mesmo caminho dos outros anexos.
+const SCAN_SRC=2400, SCAN_OUT=2000, SCAN_Q=0.72, SCAN_MAX=30;
+const SCAN_MODES=[['doc','Documento'],['pb','Preto e branco'],['orig','Original']];
+const scanCanvas=(w,hh)=>{ const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w)); c.height=Math.max(1,Math.round(hh)); return c; };
+const quadArea=q=>{ let a=0; for(let i=0;i<q.length;i++){ const p=q[i], n=q[(i+1)%q.length]; a+=p.x*n.y-n.x*p.y; } return a/2; };
+// cantos por ordem (cima-esq., cima-dir., baixo-dir., baixo-esq.) e sem cruzamentos
+function quadOk(q){
+  for(let i=0;i<4;i++){ const a=q[i], b=q[(i+1)%4], c=q[(i+2)%4]; if((b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x)<=0) return false; }
+  return quadArea(q)>0.01;
+}
+// Procura a folha: separa-a do fundo (por claridade ou por diferença para a cor das margens) e ajusta-lhe um quadrilátero.
+// Devolve os cantos entre 0 e 1, ou null se não tiver a certeza.
+function scanDetect(src){
+  const s=Math.min(1,320/Math.max(src.width,src.height)), c=scanCanvas(src.width*s,src.height*s), W=c.width, H=c.height, N=W*H;
+  const x=c.getContext('2d',{willReadFrequently:true}); x.filter='blur(1px)'; x.drawImage(src,0,0,W,H);
+  const d=x.getImageData(0,0,W,H).data, med=[0,0,0];
+  for(let k=0;k<3;k++){ const l=[]; for(let i=0;i<W;i++) l.push(d[i*4+k],d[((H-1)*W+i)*4+k]); for(let j=0;j<H;j++) l.push(d[j*W*4+k],d[(j*W+W-1)*4+k]); l.sort((a,b)=>a-b); med[k]=l[l.length>>1]; }
+  const maps=[new Uint8Array(N),new Uint8Array(N)];
+  for(let i=0;i<N;i++){ const r=d[i*4], g=d[i*4+1], b=d[i*4+2];
+    maps[0][i]=Math.min(r,g,b); // o papel é claro em todos os canais; madeira e tecido não
+    maps[1][i]=Math.min(255,Math.hypot(r-med[0],g-med[1],b-med[2])); }
+  let best=null;
+  for(const m of maps){
+    const hist=new Float64Array(256); let sum=0; for(let i=0;i<N;i++){ hist[m[i]]++; sum+=m[i]; }
+    let wB=0, sB=0, mx=-1, th=128; for(let t=0;t<256;t++){ wB+=hist[t]; if(!wB) continue; const wF=N-wB; if(!wF) break; sB+=t*hist[t]; const v=wB*wF*(sB/wB-(sum-sB)/wF)**2; if(v>mx){ mx=v; th=t; } }
+    // maior mancha ligada
+    const lab=new Int32Array(N), st=new Int32Array(N); let id=0, top=0, big=0;
+    for(let i=0;i<N;i++){ if(lab[i]||m[i]<=th) continue; id++; let sp=0, n=0; st[sp++]=i; lab[i]=id;
+      while(sp){ const p=st[--sp], px=p%W; n++; if(px>0&&!lab[p-1]&&m[p-1]>th){ lab[p-1]=id; st[sp++]=p-1; } if(px<W-1&&!lab[p+1]&&m[p+1]>th){ lab[p+1]=id; st[sp++]=p+1; } if(p>=W&&!lab[p-W]&&m[p-W]>th){ lab[p-W]=id; st[sp++]=p-W; } if(p<N-W&&!lab[p+W]&&m[p+W]>th){ lab[p+W]=id; st[sp++]=p+W; } }
+      if(n>top){ top=n; big=id; } }
+    if(top<N*0.12) continue;
+    // contorno convexo (extremos de cada linha)
+    const pts=[]; for(let j=0;j<H;j++){ let a=-1, b=-1; for(let i=0;i<W;i++) if(lab[j*W+i]===big){ if(a<0) a=i; b=i; } if(a>=0){ pts.push({x:a,y:j},{x:a,y:j+1},{x:b+1,y:j},{x:b+1,y:j+1}); } }
+    pts.sort((p,q)=>p.x-q.x||p.y-q.y);
+    const half=l=>{ const o=[]; for(const p of l){ while(o.length>1){ const a=o[o.length-2], b=o[o.length-1]; if((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x)<=0) o.pop(); else break; } o.push(p); } o.pop(); return o; };
+    let hull=half(pts).concat(half(pts.slice().reverse())); const hA=Math.abs(quadArea(hull));
+    // retira o vértice que menos altera a forma, até ficarem quatro: prolonga os dois lados vizinhos
+    while(hull.length>4){
+      let bi=-1, bc=Infinity, bp=null; const n=hull.length;
+      for(let i=0;i<n;i++){ const a=hull[(i+n-1)%n], p=hull[i], q=hull[(i+1)%n], e=hull[(i+2)%n];
+        const d1x=p.x-a.x, d1y=p.y-a.y, d2x=q.x-e.x, d2y=q.y-e.y, den=d1x*d2y-d1y*d2x; if(Math.abs(den)<1e-9) continue;
+        const t=((e.x-a.x)*d2y-(e.y-a.y)*d2x)/den, r={x:a.x+d1x*t,y:a.y+d1y*t}; if(t<1) continue;
+        const cost=Math.abs((q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x))/2; if(cost<bc){ bc=cost; bi=i; bp=r; } }
+      if(bi<0) break; const j=(bi+1)%n; hull[bi]=bp; hull.splice(j,1);
+    }
+    if(hull.length!==4) continue;
+    const qA=Math.abs(quadArea(hull)), fit=hA/qA, cover=qA/N; if(cover<0.12||cover>0.985||fit<0.9) continue;
+    if(hull.some(p=>p.x<-W*0.06||p.x>W*1.06||p.y<-H*0.06||p.y>H*1.06)) continue;
+    const score=fit*Math.min(1,top/hA+0.1); if(!best||score>best.score+0.01) best={score,hull};
+  }
+  if(!best) return null;
+  let q=best.hull.map(p=>({x:Math.max(0,Math.min(1,p.x/W)),y:Math.max(0,Math.min(1,p.y/H))})); if(quadArea(q)<0) q.reverse();
+  let k=0; q.forEach((p,i)=>{ if(p.x*W+p.y*H<q[k].x*W+q[k].y*H) k=i; }); q=q.slice(k).concat(q.slice(0,k));
+  return quadOk(q)?q:null;
+}
+// Proporção real (largura/altura) da folha fotografada de lado, pela geometria da câmara (Zhang e He, 2004).
+function scanRatio(P,W,H){
+  const M=[P[0],P[1],P[3],P[2]].map(p=>[p.x-W/2,p.y-H/2,1]), X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], D=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const c=X(M[0],M[3]), k2=D(c,M[2])/D(X(M[1],M[3]),M[2]), k3=D(c,M[1])/D(X(M[2],M[3]),M[1]);
+  const n2=M[1].map((v,i)=>k2*v-M[0][i]), n3=M[2].map((v,i)=>k3*v-M[0][i]), S=Math.max(W,H);
+  // distância focal: a calculada, se for plausível; senão a habitual de um telemóvel
+  let f2=Math.abs(n2[2])>.04&&Math.abs(n3[2])>.04?-(n2[0]*n3[0]+n2[1]*n3[1])/(n2[2]*n3[2]):0;
+  if(!(f2>(S*.5)**2&&f2<(S*2.5)**2)) f2=(S*.75)**2;
+  const len=n=>(n[0]*n[0]+n[1]*n[1])/f2+n[2]*n[2], r=Math.sqrt(len(n2)/len(n3));
+  return r>.05&&r<20?r:0;
+}
+// Endireita o quadrilátero (transformação projetiva, interpolação bilinear).
+function scanWarp(src,q){
+  const P=q.map(p=>({x:p.x*src.width,y:p.y*src.height})), L=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  let w=Math.max(L(P[0],P[1]),L(P[3],P[2])), hh=Math.max(L(P[0],P[3]),L(P[1],P[2]));
+  const ar=scanRatio(P,src.width,src.height); if(ar){ if(w/hh>ar) hh=w/ar; else w=hh*ar; }
+  const r=Math.max(w,hh)/Math.min(w,hh); if(Math.abs(r-Math.SQRT2)<0.09){ if(hh>=w) hh=w*Math.SQRT2; else w=hh*Math.SQRT2; } // perto de A4: fica A4
+  const s=Math.min(1,SCAN_OUT/Math.max(w,hh)); w=Math.max(8,Math.round(w*s)); hh=Math.max(8,Math.round(hh*s));
+  const [a,b,c,d]=P, dx1=b.x-c.x, dx2=d.x-c.x, sx=a.x-b.x+c.x-d.x, dy1=b.y-c.y, dy2=d.y-c.y, sy=a.y-b.y+c.y-d.y, den=dx1*dy2-dx2*dy1;
+  const g=(sx*dy2-dx2*sy)/den, k=(dx1*sy-sx*dy1)/den, A=b.x-a.x+g*b.x, B=d.x-a.x+k*d.x, D=b.y-a.y+g*b.y, E=d.y-a.y+k*d.y;
+  const S0=src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,src.width,src.height), sd=S0.data, sw=src.width, sh=src.height;
+  const out=scanCanvas(w,hh), ox=out.getContext('2d',{willReadFrequently:true}), im=ox.createImageData(w,hh), o=im.data;
+  const e=q.every(p=>(p.x<.002||p.x>.998)&&(p.y<.002||p.y>.998))?0:.006; // apara a orla, para não apanhar a mesa
+  for(let j=0,i=0;j<hh;j++){ const v=e+(1-2*e)*(j+.5)/hh;
+    for(let m=0;m<w;m++,i+=4){ const u=e+(1-2*e)*(m+.5)/w, z=g*u+k*v+1;
+      const fx=Math.max(0,Math.min(sw-1.001,(A*u+B*v+a.x)/z-.5)), fy=Math.max(0,Math.min(sh-1.001,(D*u+E*v+a.y)/z-.5)), x0=fx|0, y0=fy|0, tx=fx-x0, ty=fy-y0;
+      const p=(y0*sw+x0)*4, p1=x0+1<sw?p+4:p, p2=y0+1<sh?p+sw*4:p, p3=p2+(p1-p);
+      for(let n=0;n<3;n++) o[i+n]=(sd[p+n]*(1-tx)+sd[p1+n]*tx)*(1-ty)+(sd[p2+n]*(1-tx)+sd[p3+n]*tx)*ty;
+      o[i+3]=255; } }
+  ox.putImageData(im,0,0); return out;
+}
+// Tira sombras e amarelados: estima a cor do papel por zonas e divide por ela, para o fundo ficar branco.
+function scanClean(cv,mode){
+  if(mode==='orig') return cv;
+  const W=cv.width, H=cv.height, x=cv.getContext('2d',{willReadFrequently:true}), im=x.getImageData(0,0,W,H), d=im.data;
+  const gw=Math.max(4,Math.round(W/48)), gh=Math.max(4,Math.round(H/48)), bg=[0,1,2].map(()=>new Float32Array(gw*gh));
+  for(let j=0;j<gh;j++) for(let i=0;i<gw;i++){
+    const x0=i*W/gw|0, x1=(i+1)*W/gw|0, y0=j*H/gh|0, y1=(j+1)*H/gh|0;
+    for(let k=0;k<3;k++){ const hs=new Uint32Array(64); let n=0; for(let yy=y0;yy<y1;yy+=3) for(let xx=x0;xx<x1;xx+=3){ hs[d[(yy*W+xx)*4+k]>>2]++; n++; }
+      let t=n*0.15, v=63; for(;v>0;v--){ t-=hs[v]; if(t<=0) break; } bg[k][j*gw+i]=v*4+2; } }
+  const near=(f,pick)=>{ const o=new Float32Array(f.length); for(let j=0;j<gh;j++) for(let i=0;i<gw;i++){ const l=[]; for(let b=-1;b<2;b++) for(let a=-1;a<2;a++){ const ii=i+a, jj=j+b; if(ii>=0&&jj>=0&&ii<gw&&jj<gh) l.push(f[jj*gw+ii]); } o[j*gw+i]=pick(l); } return o; };
+  const max=l=>Math.max(...l), avg=l=>l.reduce((a,b)=>a+b,0)/l.length;
+  for(let k=0;k<3;k++) bg[k]=near(near(bg[k],max),avg);
+  const lo=mode==='pb'?0.38:0.16, hi=mode==='pb'?0.84:0.93, lut=new Uint8ClampedArray(1025); for(let i=0;i<=1024;i++) lut[i]=255*Math.max(0,Math.min(1,(i/1024-lo)/(hi-lo)));
+  for(let j=0,p=0;j<H;j++){ const gy=Math.max(0,Math.min(gh-1.001,(j+.5)*gh/H-.5)), jy=gy|0, ty=gy-jy;
+    for(let i=0;i<W;i++,p+=4){ const gx=Math.max(0,Math.min(gw-1.001,(i+.5)*gw/W-.5)), ix=gx|0, tx=gx-ix, q=jy*gw+ix, r=[0,0,0];
+      for(let k=0;k<3;k++){ const f=bg[k], b=(f[q]*(1-tx)+f[q+1]*tx)*(1-ty)+(f[q+gw]*(1-tx)+f[q+gw+1]*tx)*ty; r[k]=Math.min(1,d[p+k]/Math.max(40,b)); }
+      if(mode==='pb'){ const l=lut[(r[0]*.3+r[1]*.59+r[2]*.11)*1024|0]; d[p]=d[p+1]=d[p+2]=l; }
+      else { d[p]=lut[r[0]*1024|0]; d[p+1]=lut[r[1]*1024|0]; d[p+2]=lut[r[2]*1024|0]; } } }
+  x.putImageData(im,0,0); return cv;
+}
+function scanTurn(cv,rot){
+  if(!rot) return cv; const o=scanCanvas(rot%2?cv.height:cv.width,rot%2?cv.width:cv.height), x=o.getContext('2d');
+  x.translate(o.width/2,o.height/2); x.rotate(rot*Math.PI/2); x.drawImage(cv,-cv.width/2,-cv.height/2); return o;
+}
+// PDF com uma imagem JPEG por página (A4 quando a proporção o permite).
+async function scanPdf(pages){
+  const enc=new TextEncoder(), parts=[], off=[]; let len=0;
+  const add=x=>{ const b=typeof x==='string'?enc.encode(x):x; parts.push(b); len+=b.length; }, obj=(n,f)=>{ off[n]=len; add(n+' 0 obj\n'); f(); add('\nendobj\n'); };
+  add('%PDF-1.4\n'); add(new Uint8Array([37,226,227,207,211,10]));
+  obj(1,()=>add('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>add('<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((p,i)=>(3+i*3)+' 0 R').join(' ')+'] >>'));
+  for(let i=0;i<pages.length;i++){
+    const p=pages[i], n=3+i*3, land=p.w>p.h, r=Math.max(p.w,p.h)/Math.min(p.w,p.h), long=841.89, short=Math.abs(r-Math.SQRT2)<0.02?595.28:Math.round(long/r*100)/100, w=land?long:short, hh=land?short:long;
+    const cs='q '+w+' 0 0 '+hh+' 0 0 cm /I Do Q', jpg=new Uint8Array(await p.blob.arrayBuffer());
+    obj(n,()=>add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+w+' '+hh+'] /Resources << /XObject << /I '+(n+1)+' 0 R >> >> /Contents '+(n+2)+' 0 R >>'));
+    obj(n+1,()=>{ add('<< /Type /XObject /Subtype /Image /Width '+p.w+' /Height '+p.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>\nstream\n'); add(jpg); add('\nendstream'); });
+    obj(n+2,()=>add('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream'));
+  }
+  const at=len; add('xref\n0 '+off.length+'\n0000000000 65535 f \n'); for(let i=1;i<off.length;i++) add(String(off[i]).padStart(10,'0')+' 00000 n \n');
+  add('trailer\n<< /Size '+off.length+' /Root 1 0 R >>\nstartxref\n'+at+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
+}
+// Janela de digitalização. done(file) recebe o PDF; back() é chamado ao cancelar (ex.: voltar a um formulário).
+function scanModal(o){
+  const touch=matchMedia('(pointer:coarse)').matches, pages=[]; let cur=0, busy=false, closed=false, screen=null;
+  const body=h('div',{class:'scan'}), name=h('input',{type:'text',id:'scan-nome',autocomplete:'off',maxlength:'80',value:(o.nome||'Digitalização')+' '+todayISO()});
+  const take=ev=>{ const fs=Array.from(ev.target.files||[]); ev.target.value=''; if(fs.length) addImgs(fs); };
+  const cam=h('input',{type:'file',accept:'image/*',capture:'environment',hidden:true,onchange:take}), pick=h('input',{type:'file',accept:'image/*',multiple:true,hidden:true,onchange:take});
+  const box=h('div',{class:'scan-b'}); body.append(cam,pick,box);
+  const pause=()=>new Promise(r=>setTimeout(r,30)); // deixa o ecrã mostrar o estado antes de um cálculo pesado
+  const leave=()=>{ closed=true; modalGuard=null; closeModal(); if(o.back) o.back(); };
+  const ask=()=>{ if(busy) return; if(!pages.length) return leave();
+    box.replaceChildren(h('div',{class:'scan-w',style:'flex-direction:column;color:var(--fg)',role:'alert'},h('strong',{text:'Deitar fora esta digitalização?'}),h('span',{class:'sub',text:pages.length===1?'A página ainda não foi guardada.':'As '+pages.length+' páginas ainda não foram guardadas.'})),
+      h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Continuar a digitalizar',onclick:()=>screen()}),h('button',{type:'button',class:'btn danger solid',text:'Deitar fora',onclick:()=>{ pages.forEach(drop); leave(); }}))); };
+  const wait=t=>box.replaceChildren(h('div',{class:'scan-w',role:'status'},h('span',{class:'scan-sp','aria-hidden':'true'}),t));
+  const drop=pg=>{ if(pg.url) URL.revokeObjectURL(pg.url); pg.url=null; };
+  async function make(pg){
+    const c=scanTurn(scanClean(scanWarp(pg.src,pg.q),pg.mode),pg.rot), b=await toBlobP(c,'image/jpeg',SCAN_Q); if(!b) throw new Error('IMG');
+    drop(pg); pg.blob=b; pg.w=c.width; pg.h=c.height; pg.url=URL.createObjectURL(b); c.width=c.height=0;
+  }
+  async function remake(pg){ busy=true; wait('A tratar a página…'); await pause(); try{ await make(pg); }catch(e){ toast('Não foi possível tratar esta página.',true); } busy=false; if(!closed) review(); }
+  async function addImgs(fs){
+    if(pages.length+fs.length>SCAN_MAX){ toast('Cada digitalização pode ter até '+SCAN_MAX+' páginas.',true); fs=fs.slice(0,SCAN_MAX-pages.length); if(!fs.length) return; }
+    busy=true; let last=null, bad=0;
+    for(let i=0;i<fs.length;i++){
+      wait(fs.length>1?'A preparar a página '+(i+1)+' de '+fs.length+'…':'A procurar os cantos da folha…'); await pause();
+      try{ const src=await ivImageCanvas(fs[i],SCAN_SRC), q=scanDetect(src), pg={src,q:q||[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}],found:!!q,mode:pages.length?pages[pages.length-1].mode:'doc',rot:0};
+        if(fs.length>1) await make(pg); if(closed) return; pages.push(pg); last=pg; }catch(e){ bad++; }
+    }
+    busy=false; if(closed) return;
+    if(bad) toast(bad===1?'Uma das imagens não pôde ser lida.':bad+' imagens não puderam ser lidas.',true);
+    if(last) cur=pages.length-1;
+    if(last&&fs.length===1) crop(last,true); else if(pages.length) review(); else start();
+  }
+  function start(){
+    screen=start;
+    const ico=h('span',{class:'ivdrop-i'}); ico.innerHTML=SCAN_ICO;
+    const dz=h('div',{class:'ivdrop',ondragover:ev=>{ ev.preventDefault(); dz.classList.add('on'); },ondragleave:()=>dz.classList.remove('on'),
+      ondrop:ev=>{ ev.preventDefault(); dz.classList.remove('on'); const fs=Array.from(ev.dataTransfer?ev.dataTransfer.files:[]).filter(f=>/^image\//.test(f.type)); if(fs.length) addImgs(fs); }},ico,
+      h('p',{class:'ivdrop-t',text:touch?'Fotografe o documento':'Arraste fotografias do documento para aqui'}),
+      h('p',{class:'sub',text:'Ponha a folha sobre um fundo mais escuro, com boa luz e os quatro cantos à vista.'}),
+      h('div',{class:'ivdrop-b'},touch?h('button',{type:'button',class:'btn primary',text:'Tirar fotografia',onclick:()=>cam.click()}):null,
+        h('button',{type:'button',class:'btn'+(touch?'':' primary'),text:'Escolher fotografias',onclick:()=>pick.click()})));
+    box.replaceChildren(dz,h('p',{class:'sub',style:'margin:0',text:'A página é endireitada e limpa no seu dispositivo, e guardada em PDF. Pode juntar várias páginas.'+(touch?'':' No telemóvel, pode fotografar diretamente.')}),
+      h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Cancelar',onclick:leave})));
+  }
+  // Acertar os cantos: arrastar, ou setas do teclado com o canto selecionado.
+  function crop(pg,isNew){
+    screen=()=>crop(pg,isNew);
+    const q=pg.q.map(p=>({x:p.x,y:p.y})), view=scanCanvas(pg.src.width*Math.min(1,1100/Math.max(pg.src.width,pg.src.height)),pg.src.height*Math.min(1,1100/Math.max(pg.src.width,pg.src.height)));
+    view.className='scan-img'; view.getContext('2d').drawImage(pg.src,0,0,view.width,view.height);
+    const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg'), poly=document.createElementNS(ns,'polygon'), shade=document.createElementNS(ns,'path');
+    svg.setAttribute('viewBox','0 0 1 1'); svg.setAttribute('preserveAspectRatio','none'); svg.setAttribute('aria-hidden','true'); shade.setAttribute('class','scan-sh'); shade.setAttribute('fill-rule','evenodd'); svg.append(shade,poly);
+    const loupe=scanCanvas(240,240); loupe.className='scan-lp'; loupe.hidden=true;
+    const err=h('p',{class:'form-err',role:'alert',hidden:true});
+    const place=()=>{ const s=q.map(p=>p.x+','+p.y).join(' '); poly.setAttribute('points',s); shade.setAttribute('d','M0 0H1V1H0Z M'+q.map(p=>p.x+' '+p.y).join('L')+'Z'); hs.forEach((b,i)=>{ b.style.left=q[i].x*100+'%'; b.style.top=q[i].y*100+'%'; }); const ok=quadOk(q); poly.setAttribute('class',ok?'':'bad'); err.hidden=ok; err.textContent=ok?'':'Os cantos estão cruzados. Ponha cada um no seu canto da folha.'; use.disabled=!ok; };
+    const zoom=i=>{ const x=loupe.getContext('2d'), r=Math.max(pg.src.width,pg.src.height)*0.045, px=q[i].x*pg.src.width, py=q[i].y*pg.src.height; x.fillStyle='#222'; x.fillRect(0,0,240,240); x.drawImage(pg.src,px-r,py-r,2*r,2*r,0,0,240,240); x.strokeStyle='#1F5FD6'; x.lineWidth=3; x.beginPath(); x.moveTo(120,88); x.lineTo(120,152); x.moveTo(88,120); x.lineTo(152,120); x.stroke(); loupe.style.left=q[i].x<.5?'auto':'8px'; loupe.style.right=q[i].x<.5?'8px':'auto'; loupe.hidden=false; };
+    const set=(i,x,y)=>{ q[i]={x:Math.max(0,Math.min(1,x)),y:Math.max(0,Math.min(1,y))}; place(); };
+    const hs=['superior esquerdo','superior direito','inferior direito','inferior esquerdo'].map((t,i)=>{
+      let off=null; const b=h('button',{type:'button',class:'scan-h','aria-label':'Canto '+t+' (arraste, ou use as setas)',
+        onpointerdown:ev=>{ ev.preventDefault(); b.focus({preventScroll:true}); const r=view.getBoundingClientRect(); off={x:q[i].x-(ev.clientX-r.left)/r.width,y:q[i].y-(ev.clientY-r.top)/r.height}; b.setPointerCapture(ev.pointerId); zoom(i); },
+        onpointermove:ev=>{ if(!off) return; const r=view.getBoundingClientRect(); set(i,(ev.clientX-r.left)/r.width+off.x,(ev.clientY-r.top)/r.height+off.y); zoom(i); },
+        onpointerup:()=>{ off=null; loupe.hidden=true; },onpointercancel:()=>{ off=null; loupe.hidden=true; },
+        onkeydown:ev=>{ const s=ev.shiftKey?.02:.004, m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[ev.key]; if(m){ ev.preventDefault(); set(i,q[i].x+m[0],q[i].y+m[1]); } }}); return b; });
+    const use=h('button',{type:'button',class:'btn primary',text:isNew?'Usar página':'Aplicar',onclick:()=>{ pg.q=q; remake(pg); }});
+    const all=()=>{ [[0,0],[1,0],[1,1],[0,1]].forEach((c,i)=>{ q[i]={x:c[0],y:c[1]}; }); place(); };
+    box.replaceChildren(
+      h('p',{class:'sub',style:'margin:0',text:isNew&&!pg.found?'Não encontrei os cantos da folha. Arraste cada ponto para o canto certo, ou use a imagem inteira.':'Confirme os quatro cantos. Arraste os pontos para acertar.'}),
+      h('div',{class:'scan-s'},h('div',{class:'scan-f',style:'--ar:'+(pg.src.width/pg.src.height).toFixed(4)},view,svg,hs,loupe)),err,
+      h('div',null,h('button',{type:'button',class:'linkbtn',text:'Usar a imagem inteira',onclick:all})),
+      h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:isNew?'Descartar':'Voltar',onclick:()=>{ if(isNew){ pages.splice(pages.indexOf(pg),1); cur=Math.max(0,pages.length-1); } if(pages.length) review(); else start(); }}),use));
+    place();
+  }
+  function review(){
+    const pg=pages[cur]; if(!pg) return start();
+    if(!pg.blob) return crop(pg,true);
+    screen=review;
+    const move=s=>{ const t=cur+s; pages.splice(t,0,pages.splice(cur,1)[0]); cur=t; review(); }, total=pages.reduce((t,p)=>t+p.blob.size,0);
+    const save=async()=>{
+      if(busy) return; busy=true; const nm=(name.value.trim()||'Digitalização').replace(/[\\/:*?"<>|]+/g,'-').replace(/\.pdf$/i,'');
+      try{ const f=new File([await scanPdf(pages)],nm+'.pdf',{type:'application/pdf'}); busy=false;
+        if(f.size>ATT_MAX){ toast('O PDF tem '+fsize(f.size)+'; o máximo é '+fsize(ATT_MAX)+'. Retire algumas páginas.',true); return; }
+        closed=true; pages.forEach(drop); modalGuard=null; closeModal(); o.done(f); }
+      catch(e){ busy=false; toast('Não foi possível criar o PDF.',true); } };
+    box.replaceChildren(
+      h('div',{class:'scan-p'},h('img',{src:pg.url,alt:'Página '+(cur+1)+' digitalizada'})),
+      h('div',{class:'seg scan-m',role:'group','aria-label':'Aspeto da página'},SCAN_MODES.map(m=>h('button',{type:'button','aria-pressed':String(pg.mode===m[0]),text:m[1],onclick:()=>{ if(pg.mode!==m[0]){ pg.mode=m[0]; remake(pg); } }}))),
+      h('div',{class:'scan-t'},
+        h('button',{type:'button',class:'btn sm',text:'Acertar cantos',onclick:()=>crop(pg)}),
+        h('button',{type:'button',class:'btn sm',text:'Rodar',onclick:()=>{ pg.rot=(pg.rot+1)%4; remake(pg); }}),
+        pages.length>1?h('button',{type:'button',class:'btn sm','aria-label':'Mover a página para antes',disabled:cur===0,text:'←',onclick:()=>move(-1)}):null,
+        pages.length>1?h('button',{type:'button',class:'btn sm','aria-label':'Mover a página para depois',disabled:cur===pages.length-1,text:'→',onclick:()=>move(1)}):null,
+        h('button',{type:'button',class:'btn sm danger ghost',text:'Retirar',onclick:()=>{ drop(pg); pages.splice(cur,1); cur=Math.min(cur,pages.length-1); if(pages.length) review(); else { cur=0; start(); } }})),
+      h('div',{class:'scan-l'},pages.map((p,i)=>h('button',{type:'button',class:'scan-th','aria-label':'Página '+(i+1)+' de '+pages.length,'aria-current':String(i===cur),onclick:()=>{ cur=i; review(); }},p.url?h('img',{src:p.url,alt:''}):null,h('span',{text:String(i+1)}))),
+        touch?h('button',{type:'button',class:'btn sm',text:'+ Fotografar',onclick:()=>cam.click()}):null,
+        h('button',{type:'button',class:'btn sm'+(touch?' ghost':''),text:touch?'Da galeria':'+ Adicionar páginas',onclick:()=>pick.click()})),
+      h('div',{class:'form'},h('div',{class:'f full'},h('label',{for:'scan-nome',text:'Nome do ficheiro'}),name,h('span',{class:'hint',text:'PDF · '+pages.length+(pages.length===1?' página':' páginas')+' · cerca de '+fsize(total)}))),
+      h('div',{class:'dfoot'},h('button',{type:'button',class:'btn',text:'Cancelar',onclick:ask}),h('button',{type:'button',class:'btn primary',text:o.label||'Guardar PDF',onclick:save})));
+  }
+  start(); openModal('Digitalizar documento',body,true); modalGuard=ask;
+  if(touch) cam.click(); // no telemóvel abre logo a câmara
+}
+const SCAN_ICO='<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 13V8a2 2 0 0 1 2-2h5M27 6h5a2 2 0 0 1 2 2v5M34 27v5a2 2 0 0 1-2 2h-5M13 34H8a2 2 0 0 1-2-2v-5"/><path d="M13 12h14v16H13zM17 17h6M17 21h6"/></svg>';
+
 function attSection(c,t,items){
   const jobs=att.jobs.filter(j=>j.tid===c.id&&j.tipo===t.k);
   const inp=h('input',{type:'file',multiple:true,hidden:true,accept:ATT_ACCEPT,
@@ -2921,7 +3185,9 @@ function attSection(c,t,items){
   return h('section',{class:'attsec'},
     h('div',{class:'attsec-h'},
       h('h3',null,t.l,items.length?pill(String(items.length)):null),
-      inp,h('button',{type:'button',id:'att-add-'+t.k,class:'btn sm',disabled:c.missing,text:'Adicionar',onclick:()=>inp.click()})),
+      inp,h('div',{class:'attsec-b'},
+        h('button',{type:'button',id:'att-scan-'+t.k,class:'btn sm',disabled:c.missing,text:'Digitalizar','aria-label':'Digitalizar: '+t.l,onclick:()=>scanModal({nome:(t.one||t.l).replace(/^./,x=>x.toUpperCase()),done:f=>addFiles(c,t.k,[f])})}),
+        h('button',{type:'button',id:'att-add-'+t.k,class:'btn sm',disabled:c.missing,text:'Adicionar','aria-label':'Adicionar: '+t.l,onclick:()=>inp.click()}))),
     !items.length&&!jobs.length?h('p',{class:'sub',text:'Sem '+t.many+'.'}):
       h('ul',{class:'attlist'},items.map(attRow),
         jobs.map(j=>h('li',{class:'job'},h('div',{class:'attn'},h('div',{class:'nm',text:j.f.name}),h('div',{class:'sub',text:j.estado+' · '+fsize(j.f.size)}))))));
@@ -3306,24 +3572,33 @@ function eqExtraErr(e){
   if((e&&e.code==='23514')||/tipo_check|descricao|notas|PGRST204/.test(m)) return 'Os anexos extra ainda não estão configurados: corra o ficheiro supabase/anexos_equipamentos.sql no Supabase.';
   return attErr(e);
 }
-function eqExtraForm(q,a){
-  const isNew=!a;
+// kept: o que já estava preenchido ({files, v}) ao voltar da digitalização
+function eqExtraForm(q,a,kept){
+  const isNew=!a, pre=(kept&&kept.files)||[];
   const fileIn=isNew?h('input',{id:'xa-files',type:'file',multiple:true,accept:ATT_ACCEPT}):null;
+  const scan=()=>{
+    const f=document.querySelector('#modal-root form').elements, v={tipo:f.tipo.value,descricao:f.descricao.value,notas:f.notas.value}, have=pre.concat(Array.from(fileIn.files||[]));
+    scanModal({nome:lbl(EQ_EXTRA_TYPES.map(t=>({v:t.k,l:t.l})),v.tipo),label:'Usar PDF',done:f=>eqExtraForm(q,null,{files:have.concat(f),v}),back:()=>eqExtraForm(q,null,{files:have,v})});
+  };
+  const preList=h('ul',{class:'attlist',hidden:!pre.length},pre.map(f=>{ const li=h('li',null,h('div',{class:'attn'},h('div',{class:'nm',text:f.name}),h('div',{class:'sub',text:fsize(f.size)})),
+    h('button',{type:'button',class:'btn sm ghost',text:'Retirar','aria-label':'Retirar '+f.name,onclick:()=>{ pre.splice(pre.indexOf(f),1); li.remove(); preList.hidden=!pre.length; }})); return li; }));
+  const fileBox=isNew?h('div',{class:'xa-f'},preList,h('div',{class:'xa-fb'},fileIn,h('button',{type:'button',class:'btn sm',text:'Digitalizar documento',onclick:scan}))):null;
+  if(fileBox) fileBox.id='xa-files-box';
   formModal({title:isNew?'Adicionar anexo':'Editar anexo',intro:isNew?'Identifique o que é, para o encontrar mais tarde (ex.: apólice do seguro, contrato de assistência).':null,
     fields:[
-      isNew?{k:'_files',label:'Ficheiros',type:'el',el:fileIn,required:true,full:true,hint:'Imagens, PDF, Word, Excel ou texto, até '+fsize(ATT_MAX)+' cada. As imagens são reduzidas e o resto é compactado.'}:null,
+      isNew?{k:'_files',label:'Ficheiros',type:'el',el:fileBox,required:true,full:true,hint:'Imagens, PDF, Word, Excel ou texto, até '+fsize(ATT_MAX)+' cada. As imagens são reduzidas e o resto é compactado.'}:null,
       {k:'tipo',label:'Tipo',type:'select',required:true,options:EQ_EXTRA_TYPES.map(t=>({v:t.k,l:t.l}))},
       {k:'descricao',label:'Descrição',hint:'Ex.: Apólice Fidelidade 2026'},
       {k:'notas',label:'Notas',type:'textarea',full:true,hint:'Ex.: n.º da apólice, contacto, o que cobre.'}].filter(Boolean),
-    initial:a?{tipo:a.tipo,descricao:a.descricao,notas:a.notas}:{tipo:'seguro'},submitLabel:isNew?'Adicionar':'Guardar',
+    initial:a?{tipo:a.tipo,descricao:a.descricao,notas:a.notas}:(kept&&kept.v)||{tipo:'seguro'},submitLabel:isNew?'Adicionar':'Guardar',
     onSubmit:async v=>{
       const extra={descricao:v.descricao,notas:v.notas,extra:true};
       if(!isNew){
         try{ await put('eqAttachments',Object.assign({},a,{tipo:v.tipo},extra)); }catch(e){ return eqExtraErr(e); }
         toast('Anexo atualizado'); return;
       }
-      const fs=Array.from(fileIn.files||[]);
-      if(!fs.length) return 'Escolha pelo menos um ficheiro.';
+      const fs=pre.concat(Array.from(fileIn.files||[]));
+      if(!fs.length) return 'Escolha ou digitalize pelo menos um ficheiro.';
       ui.eqTab='anexos';
       // grava em fundo; a lista mostra o progresso de cada ficheiro
       setTimeout(()=>addFilesExtra(q,v.tipo,fs,extra),0);
